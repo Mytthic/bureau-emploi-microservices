@@ -1,0 +1,125 @@
+# ==================================================================
+#  Infrastructure for the bureau-emploi microservices project
+#
+#  Start everything :  docker compose up -d      (run inside docker/)
+#  See status       :  docker compose ps
+#  Stop             :  docker compose down
+#  Stop + wipe data :  docker compose down -v
+#
+#  Passwords come from the .env file next to this one
+#  (copy .env.example to .env the first time).
+# ==================================================================
+
+name: bureau-emploi
+
+services:
+
+  # ----------------------------------------------------------------
+  # PostgreSQL: the relational database.
+  # One server, but one separate database per microservice
+  # (database-per-service pattern), plus one for Keycloak.
+  # The databases are created by postgres/init-databases.sql.
+  # ----------------------------------------------------------------
+  postgres:
+    image: postgres:16
+    container_name: postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"                 # host:container
+    volumes:
+      - postgres_data:/var/lib/postgresql/data              # keeps data after restart
+      - ./postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:                    # "healthy" once Postgres accepts connections
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------
+  # RabbitMQ: the message broker for asynchronous communication.
+  # A service publishes an event (e.g. "application created"),
+  # other services consume it without calling each other directly.
+  # 5672  = AMQP port used by Spring Boot
+  # 15672 = web management UI
+  # ----------------------------------------------------------------
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------
+  # Keycloak: the identity server (login, users, roles, JWT tokens).
+  # The API Gateway and services will check the JWT it issues.
+  # It stores its own data in keycloak_db inside Postgres.
+  # "start-dev" = development mode (HTTP, no certificates needed).
+  # --import-realm loads any realm JSON placed in keycloak/realm/.
+  # Host port 8180 so it doesn't clash with the gateway on 8080.
+  # ----------------------------------------------------------------
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    container_name: keycloak
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak_db   # "postgres" = service name above
+      KC_DB_USERNAME: ${POSTGRES_USER}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_HTTP_PORT: 8080
+      KC_HEALTH_ENABLED: "true"     # exposes /health/ready on port 9000
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./keycloak/realm:/opt/keycloak/data/import
+    depends_on:
+      postgres:
+        condition: service_healthy  # wait until Postgres is ready
+    healthcheck:                    # the image has no curl, so we use bash's /dev/tcp
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------
+  # pgAdmin: a web interface to browse the Postgres databases.
+  # In pgAdmin, add a server with host "postgres", port 5432.
+  # ----------------------------------------------------------------
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+# Named volumes: Docker keeps this data even when containers are removed.
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  pgadmin_data:

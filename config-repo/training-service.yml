@@ -1,0 +1,12 @@
+# =====================================================================
+#  MS4 Training Service - training sessions offered by trainers
+#  Settings ONLY for training-service (they are added to / override application.yml).
+# =====================================================================
+
+server:
+  port: 8084
+
+spring:
+  datasource:
+    # Each microservice has its own database (database-per-service pattern)
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/training_db

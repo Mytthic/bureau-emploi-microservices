@@ -1,0 +1,13 @@
+# =====================================================================
+#  test-service - small service used to check the whole chain
+#  (Keycloak -> Gateway -> Eureka -> service). Not a business service.
+# =====================================================================
+
+server:
+  port: 8089
+
+spring:
+  # No database for this test service: switch off the shared datasource settings
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration

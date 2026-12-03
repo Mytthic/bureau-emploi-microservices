@@ -1,0 +1,117 @@
+{
+  "realm": "bureau-emploi",
+  "displayName": "Bureau d'Emploi",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "verifyEmail": false,
+  "accessTokenLifespan": 1800,
+  "roles": {
+    "realm": [
+      { "name": "CANDIDAT", "description": "Job seeker" },
+      { "name": "RECRUTEUR", "description": "Recruiter / employer" },
+      { "name": "FORMATEUR", "description": "Trainer" },
+      { "name": "AGENT_MEDIATION", "description": "Mediation agent of the job office" },
+      { "name": "ADMIN", "description": "Platform administrator" },
+      { "name": "offline_access", "description": "${role_offline-access}" },
+      { "name": "uma_authorization", "description": "${role_uma_authorization}" },
+      {
+        "name": "default-roles-bureau-emploi",
+        "description": "Roles given to every new user",
+        "composite": true,
+        "composites": { "realm": ["offline_access", "uma_authorization", "CANDIDAT"] }
+      }
+    ]
+  },
+  "defaultRole": { "name": "default-roles-bureau-emploi" },
+  "clients": [
+    {
+      "clientId": "frontend",
+      "name": "Frontend (Angular / React)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "rootUrl": "http://localhost:4200",
+      "redirectUris": ["http://localhost:4200/*", "http://localhost:3000/*", "http://localhost:5173/*"],
+      "webOrigins": ["http://localhost:4200", "http://localhost:3000", "http://localhost:5173"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*##http://localhost:3000/*##http://localhost:5173/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "api-gateway-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "api-gateway",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "api-gateway",
+      "name": "API Gateway",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "api-gateway-dev-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "redirectUris": [],
+      "webOrigins": []
+    }
+  ],
+  "users": [
+    {
+      "username": "ahmed", "firstName": "Ahmed", "lastName": "Candidat",
+      "email": "ahmed@bureau-emploi.test", "emailVerified": true, "enabled": true,
+      "credentials": [{ "type": "password", "value": "ahmed123", "temporary": false }],
+      "realmRoles": ["default-roles-bureau-emploi", "CANDIDAT"]
+    },
+    {
+      "username": "sarah", "firstName": "Sarah", "lastName": "Recruteur",
+      "email": "sarah@bureau-emploi.test", "emailVerified": true, "enabled": true,
+      "credentials": [{ "type": "password", "value": "sarah123", "temporary": false }],
+      "realmRoles": ["offline_access", "uma_authorization", "RECRUTEUR"]
+    },
+    {
+      "username": "mohamed", "firstName": "Mohamed", "lastName": "Formateur",
+      "email": "mohamed@bureau-emploi.test", "emailVerified": true, "enabled": true,
+      "credentials": [{ "type": "password", "value": "mohamed123", "temporary": false }],
+      "realmRoles": ["offline_access", "uma_authorization", "FORMATEUR"]
+    },
+    {
+      "username": "nadia", "firstName": "Nadia", "lastName": "Agent",
+      "email": "nadia@bureau-emploi.test", "emailVerified": true, "enabled": true,
+      "credentials": [{ "type": "password", "value": "nadia123", "temporary": false }],
+      "realmRoles": ["offline_access", "uma_authorization", "AGENT_MEDIATION"]
+    },
+    {
+      "username": "admin", "firstName": "Admin", "lastName": "Plateforme",
+      "email": "admin@bureau-emploi.test", "emailVerified": true, "enabled": true,
+      "credentials": [{ "type": "password", "value": "admin123", "temporary": false }],
+      "realmRoles": ["offline_access", "uma_authorization", "ADMIN"]
+    },
+    {
+      "username": "service-account-api-gateway",
+      "enabled": true,
+      "serviceAccountClientId": "api-gateway",
+      "realmRoles": ["offline_access", "uma_authorization"]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+# Only the minimum is here: the real configuration (port 8080, routes,
+# CORS, Keycloak, Eureka) is downloaded from the Config Server at startup,
+# from config-repo/api-gateway.yml + config-repo/application.yml.
+
+spring:
+  application:
+    # This name decides which file the Config Server sends: api-gateway.yml
+    name: api-gateway
+  config:
+    # Ask the Config Server for the configuration.
+    # The Config Server must be running BEFORE you start the gateway.
+    import: configserver:http://localhost:8888

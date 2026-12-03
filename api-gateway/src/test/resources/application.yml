@@ -1,0 +1,17 @@
+# Used only by the tests (replaces src/main/resources/application.yml):
+# the tests must run without the Config Server, Eureka or Keycloak.
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    config:
+      enabled: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # only contacted when a token arrives, so Keycloak doesn't need to run
+          jwk-set-uri: http://localhost:8180/realms/bureau-emploi/protocol/openid-connect/certs
+eureka:
+  client:
+    enabled: false

@@ -1,0 +1,36 @@
+# Config Server runs on port 8888 (the standard port for Spring Cloud Config)
+server:
+  port: 8888
+
+spring:
+  application:
+    name: config-server
+  profiles:
+    # "native" = read the config files from a local folder
+    # (instead of from a separate Git repository).
+    active: native
+  cloud:
+    config:
+      server:
+        native:
+          # Where the config files are. Two relative paths so it works both
+          # when started from the config-server folder (mvnw, IntelliJ module)
+          # and from the repository root (IntelliJ project opened at the root).
+          search-locations:
+            - file:../config-repo/
+            - file:./config-repo/
+
+# Register this server in Eureka so it shows on http://localhost:8761
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+# Expose the health endpoint: http://localhost:8888/actuator/health
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

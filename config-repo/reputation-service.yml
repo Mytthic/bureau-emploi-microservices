@@ -1,0 +1,12 @@
+# =====================================================================
+#  MS5 Reputation Service - ratings and reviews
+#  Settings ONLY for reputation-service (they are added to / override application.yml).
+# =====================================================================
+
+server:
+  port: 8085
+
+spring:
+  datasource:
+    # Each microservice has its own database (database-per-service pattern)
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/reputation_db

@@ -1,0 +1,12 @@
+# =====================================================================
+#  MS1 Candidate Service - candidate profiles, CVs, skills
+#  Settings ONLY for candidate-service (they are added to / override application.yml).
+# =====================================================================
+
+server:
+  port: 8081
+
+spring:
+  datasource:
+    # Each microservice has its own database (database-per-service pattern)
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/candidate_db

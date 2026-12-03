@@ -1,0 +1,17 @@
+# Used only by the tests: start without Config Server, Eureka or Keycloak.
+spring:
+  application:
+    name: test-service
+  cloud:
+    config:
+      enabled: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:8180/realms/bureau-emploi/protocol/openid-connect/certs
+server:
+  port: 0
+eureka:
+  client:
+    enabled: false

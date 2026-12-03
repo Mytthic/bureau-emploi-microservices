@@ -1,1 +1,127 @@
 # bureau-emploi-microservices
+
+A job-office ("bureau d'emploi") platform built with a **Spring Boot microservices** architecture.
+Student team project (5 members): each member owns one business microservice.
+
+## Architecture
+
+```
+                    ┌──────────────────────┐
+   Frontend  ─────► │  API Gateway (8080)  │ ◄──── Keycloak (8180)  (OAuth2 / JWT)
+ (Angular/React)    └──────────┬───────────┘
+                               │ routes requests
+       ┌───────────┬───────────┼────────────┬──────────────┐
+       ▼           ▼           ▼            ▼              ▼
+  candidate     job        application   training      reputation
+  (MS1 8081)  (MS2 8082)   (MS3 8083)   (MS4 8084)    (MS5 8085)
+       │           │           │            │              │
+       └──── OpenFeign (sync) / RabbitMQ (async events) ───┘
+                               │
+                         PostgreSQL (one DB per service)
+
+  Discovery Server — Eureka (8761): every service registers here
+  Config Server (8888): serves configuration from config-repo/
+```
+
+## Tech stack
+
+| Concern | Technology |
+|---|---|
+| Services | Java 17, Spring Boot, Maven |
+| Service discovery | Spring Cloud Netflix Eureka |
+| Centralized config | Spring Cloud Config Server |
+| Routing | Spring Cloud Gateway |
+| Security | Keycloak (OAuth2 / OpenID Connect, JWT) |
+| Sync communication | OpenFeign |
+| Async communication | RabbitMQ |
+| Database | PostgreSQL |
+| Containers | Docker, Docker Compose |
+| Frontend | Angular or React |
+
+## Services and ports
+
+| Service | Folder | Port | Owner |
+|---|---|---|---|
+| API Gateway | `api-gateway/` | 8080 | _TBD_ |
+| Discovery Server (Eureka) | `discovery-server/` | 8761 | _TBD_ |
+| Config Server | `config-server/` | 8888 | _TBD_ |
+| MS1 – Candidate Service | `candidate-service/` | 8081 | _TBD_ |
+| MS2 – Job Service | `job-service/` | 8082 | _TBD_ |
+| MS3 – Application Service | `application-service/` | 8083 | _TBD_ |
+| MS4 – Training Service | `training-service/` | 8084 | _TBD_ |
+| MS5 – Reputation Service | `reputation-service/` | 8085 | _TBD_ |
+| Keycloak | `docker/keycloak/` | 8180 | _TBD_ |
+| RabbitMQ | (docker) | 5672 / 15672 (UI) | _TBD_ |
+| PostgreSQL | (docker) | 5432 | _TBD_ |
+| pgAdmin | (docker) | 5050 | _TBD_ |
+| Test service (chain check, template) | `test-service/` | 8089 | _TBD_ |
+| Frontend | `frontend/` | 4200 (Angular) / 5173 (React) | _TBD_ |
+
+## Repository layout
+
+```
+.
+├── api-gateway/          Spring Cloud Gateway
+├── discovery-server/     Eureka server
+├── config-server/        Spring Cloud Config server
+├── config-repo/          Config files (*.yml) served by the config server
+├── candidate-service/    MS1
+├── job-service/          MS2
+├── application-service/  MS3
+├── training-service/     MS4
+├── reputation-service/   MS5
+├── frontend/             Angular or React app
+├── docker/
+│   └── keycloak/realm/   Keycloak realm export (imported at startup)
+└── docs/                 Diagrams, reports, API docs
+```
+
+## Prerequisites
+
+- JDK 17, Maven 3.9+
+- Docker Desktop (with docker compose)
+- Node.js + npm (frontend)
+- Git, IntelliJ IDEA (or VS Code), Postman
+
+## Getting started
+
+Start the infrastructure (PostgreSQL, RabbitMQ, Keycloak, pgAdmin):
+
+```bash
+cd docker
+cp .env.example .env      # first time only (Windows: copy .env.example .env); keep the dev passwords
+docker compose up -d
+docker compose ps         # all containers should be "Up" / "healthy"
+```
+
+### Keycloak (realm `bureau-emploi`)
+
+The realm is imported automatically at startup from `docker/keycloak/realm/bureau-emploi-realm.json`
+(only if it doesn't exist yet — to re-import after editing the file, delete the realm in the admin console or run `docker compose down -v`).
+
+- Roles: `CANDIDAT` (default for new users), `RECRUTEUR`, `FORMATEUR`, `AGENT_MEDIATION`, `ADMIN`
+- Clients: `frontend` (public, authorization code + PKCE), `api-gateway` (confidential, dev secret `api-gateway-dev-secret`)
+- Dev test users (password = username + `123`): `ahmed` CANDIDAT, `sarah` RECRUTEUR, `mohamed` FORMATEUR, `nadia` AGENT_MEDIATION, `admin` ADMIN
+- Issuer URI: `http://localhost:8180/realms/bureau-emploi`
+
+Planned startup order: PostgreSQL / RabbitMQ / Keycloak → Config Server → Discovery Server → business services → API Gateway → Frontend.
+
+## Guides for each service
+
+Every service folder has its own `README.md` with everything needed to start: setup, ports, logins, how to create the service from the MS0 template, security, OpenFeign/RabbitMQ examples and troubleshooting.
+
+| Service | Guide |
+|---|---|
+| MS0 test-service (template) | [test-service/README.md](test-service/README.md) |
+| MS1 candidate-service | [candidate-service/README.md](candidate-service/README.md) |
+| MS2 job-service | [job-service/README.md](job-service/README.md) |
+| MS3 application-service | [application-service/README.md](application-service/README.md) |
+| MS4 training-service | [training-service/README.md](training-service/README.md) |
+| MS5 reputation-service | [reputation-service/README.md](reputation-service/README.md) |
+| Eureka / Config / Gateway | [discovery-server](discovery-server/README.md) · [config-server](config-server/README.md) · [api-gateway](api-gateway/README.md) |
+
+## Team workflow
+
+- One branch per feature: `feature/<service>-<short-description>`
+- Open a pull request into `main`; at least one teammate reviews before merging.
+- Never commit secrets (`.env` files are ignored).

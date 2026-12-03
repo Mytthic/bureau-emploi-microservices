@@ -1,0 +1,56 @@
+# =====================================================================
+#  SHARED configuration: every microservice receives these settings.
+#  A service-specific file (e.g. candidate-service.yml) can override them.
+#
+#  ${NAME:default} means: use the environment variable NAME if it exists,
+#  otherwise use the default value (the local dev values from docker/.env).
+# =====================================================================
+
+# ---- Service discovery: where Eureka is ----
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+spring:
+  # ---- RabbitMQ: message broker for asynchronous events ----
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_USER:admin}
+    password: ${RABBITMQ_PASSWORD:rabbit_dev}
+
+  # ---- Security: services check the JWT tokens issued by Keycloak ----
+  # issuer-uri = the realm that signs the tokens. Spring downloads the public
+  # keys from it and rejects any token not signed by this realm.
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/bureau-emploi}
+
+  # ---- Database connection: common part (each service sets its own DB name) ----
+  datasource:
+    username: ${POSTGRES_USER:postgres}
+    password: ${POSTGRES_PASSWORD:postgres_dev}
+    driver-class-name: org.postgresql.Driver
+
+  # ---- JPA / Hibernate defaults ----
+  jpa:
+    hibernate:
+      # update = create/alter tables automatically from the @Entity classes (dev only)
+      ddl-auto: update
+    show-sql: true                 # print SQL queries in the console (useful to learn)
+    open-in-view: false            # good practice: no DB access from the web layer
+    properties:
+      hibernate:
+        format_sql: true
+
+# ---- Actuator: health and info endpoints for every service ----
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

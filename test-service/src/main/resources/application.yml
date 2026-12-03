@@ -1,0 +1,11 @@
+# Only the minimum is here. Everything else (port, Eureka, Keycloak...)
+# comes from the Config Server: config-repo/test-service.yml + application.yml.
+
+spring:
+  application:
+    # This name = the file the Config Server sends (test-service.yml)
+    #           = the name in Eureka (the gateway uses lb://test-service)
+    name: test-service
+  config:
+    # The Config Server must be running BEFORE this service starts.
+    import: configserver:http://localhost:8888
