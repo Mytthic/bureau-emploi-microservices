@@ -32,6 +32,14 @@
     {
       "key": "current_user",
       "value": ""
+    },
+    {
+      "key": "job_offer_id",
+      "value": ""
+    },
+    {
+      "key": "application_id",
+      "value": ""
     }
   ],
   "item": [
@@ -814,6 +822,295 @@
               ]
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "4. MS3 - Applications (log in as ahmed first)",
+      "description": "MS3 application-service, candidate side. Run '1. Keycloak tokens > Token ahmed' first, then run these requests IN ORDER (or run the whole folder).",
+      "item": [
+        {
+          "name": "1. Postuler -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/api/applications",
+            "description": "Submit an application. A new random jobOfferId is generated each time, so you can run it again.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobOfferId\": \"{{job_offer_id}}\",\n  \"cvId\": \"22222222-2222-2222-2222-222222222222\",\n  \"coverLetter\": \"Je suis tres motive par ce poste.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// new job offer id each run (MS2 is not connected yet, any UUID is accepted)",
+                  "pm.collectionVariables.set('job_offer_id', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('status SUBMITTED', () => pm.expect(body.status).to.eql('SUBMITTED'));",
+                  "// remember the id for the next requests",
+                  "pm.collectionVariables.set('application_id', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Postuler encore (doublon) -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/api/applications",
+            "description": "Same job offer again: one application per candidate and per offer.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobOfferId\": \"{{job_offer_id}}\",\n  \"cvId\": \"22222222-2222-2222-2222-222222222222\",\n  \"coverLetter\": \"Je suis tres motive par ce poste.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Postuler sans jobOfferId -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/api/applications",
+            "description": "Validation error: jobOfferId is required.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cvId\": \"22222222-2222-2222-2222-222222222222\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('field error on jobOfferId', () => pm.expect(pm.response.json().fieldErrors.jobOfferId).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Mes candidatures -> 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway_url}}/api/applications/me",
+            "description": "Applications of the logged-in candidate.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is a list', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Historique -> 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway_url}}/api/applications/{{application_id}}/history",
+            "description": "Status history of the application created by request 1.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Retirer -> 200 WITHDRAWN",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/api/applications/{{application_id}}/withdraw",
+            "description": "Withdraw the application created by request 1 (allowed before a final decision).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"J'ai trouve un autre poste\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('status WITHDRAWN', () => pm.expect(pm.response.json().status).to.eql('WITHDRAWN'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Retirer encore -> 409",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{gateway_url}}/api/applications/{{application_id}}/withdraw",
+            "description": "WITHDRAWN is final: cannot withdraw twice.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

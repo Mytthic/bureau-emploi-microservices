@@ -15,3 +15,13 @@ spring:
       # MS3 creates its tables with Flyway (application-service/src/main/resources/db/migration).
       # validate = Hibernate only CHECKS that the @Entity classes match the tables, it never changes them.
       ddl-auto: validate
+
+# ---- Address announced to Eureka (the gateway uses it to call this service) ----
+# By default the service announces the PC's network IP (e.g. 192.168.1.18). That IP changes
+# when the PC changes network (or wakes up with another Wi-Fi address), and the gateway then
+# waits ~21 s and answers 500. All services run on the same PC in dev, so we announce 127.0.0.1.
+# To run MS3 on another machine, set the environment variable EUREKA_INSTANCE_IP.
+eureka:
+  instance:
+    prefer-ip-address: true
+    ip-address: ${EUREKA_INSTANCE_IP:127.0.0.1}

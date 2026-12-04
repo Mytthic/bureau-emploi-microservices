@@ -89,6 +89,13 @@
 			<scope>test</scope>
 		</dependency>
 
+		<!-- Spring Security test helpers: fake Keycloak tokens in the tests (jwt()) -->
+		<dependency>
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
 		<!-- H2: in-memory database used ONLY by the tests (mvnw package works without Postgres) -->
 		<dependency>
 			<groupId>com.h2database</groupId>
