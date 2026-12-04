@@ -10,3 +10,8 @@ spring:
   datasource:
     # Each microservice has its own database (database-per-service pattern)
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/application_db
+  jpa:
+    hibernate:
+      # MS3 creates its tables with Flyway (application-service/src/main/resources/db/migration).
+      # validate = Hibernate only CHECKS that the @Entity classes match the tables, it never changes them.
+      ddl-auto: validate

@@ -1,0 +1,102 @@
+package tn.bureauemploi.applicationservice.entity;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+
+/**
+ * A candidate applies to a job offer with one of their CVs.
+ *
+ * candidateId, jobOfferId and cvId come from OTHER services (MS1, MS2):
+ * they are simple UUID references, there is NO foreign key between databases.
+ *
+ * Business rule: one application per candidate and per job offer
+ * -> UNIQUE(candidate_id, job_offer_id), also in the SQL migration.
+ */
+@Entity
+@Table(name = "applications",
+		uniqueConstraints = @UniqueConstraint(name = "uk_applications_candidate_job",
+				columnNames = {"candidate_id", "job_offer_id"}))
+public class Application {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.UUID)
+	private UUID id;
+
+	/** The candidate (Keycloak user id = "sub" claim of the token). */
+	@Column(name = "candidate_id", nullable = false)
+	private UUID candidateId;
+
+	/** The job offer in MS2 (job-service). */
+	@Column(name = "job_offer_id", nullable = false)
+	private UUID jobOfferId;
+
+	/** The CV chosen by the candidate in MS1 (candidate-service). */
+	@Column(name = "cv_id", nullable = false)
+	private UUID cvId;
+
+	/** Frozen reference to the exact CV version that was submitted (never changes). */
+	@Column(name = "submitted_cv_ref", nullable = false)
+	private String submittedCvRef;
+
+	/** Optional cover letter. */
+	@Column(name = "cover_letter", length = 5000)
+	private String coverLetter;
+
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)   // stored as text ("SUBMITTED"), not as a DB enum type
+	@Column(name = "status", nullable = false, length = 30)
+	private ApplicationStatus status;
+
+	@Column(name = "applied_at", nullable = false)
+	private LocalDateTime appliedAt;
+
+	/** Fills the default values just before the first INSERT. */
+	@PrePersist
+	void onCreate() {
+		if (appliedAt == null) {
+			appliedAt = LocalDateTime.now();
+		}
+		if (status == null) {
+			status = ApplicationStatus.SUBMITTED;
+		}
+	}
+
+	// ----- getters / setters -----
+
+	public UUID getId() { return id; }
+
+	public UUID getCandidateId() { return candidateId; }
+	public void setCandidateId(UUID candidateId) { this.candidateId = candidateId; }
+
+	public UUID getJobOfferId() { return jobOfferId; }
+	public void setJobOfferId(UUID jobOfferId) { this.jobOfferId = jobOfferId; }
+
+	public UUID getCvId() { return cvId; }
+	public void setCvId(UUID cvId) { this.cvId = cvId; }
+
+	public String getSubmittedCvRef() { return submittedCvRef; }
+	public void setSubmittedCvRef(String submittedCvRef) { this.submittedCvRef = submittedCvRef; }
+
+	public String getCoverLetter() { return coverLetter; }
+	public void setCoverLetter(String coverLetter) { this.coverLetter = coverLetter; }
+
+	public ApplicationStatus getStatus() { return status; }
+	public void setStatus(ApplicationStatus status) { this.status = status; }
+
+	public LocalDateTime getAppliedAt() { return appliedAt; }
+	public void setAppliedAt(LocalDateTime appliedAt) { this.appliedAt = appliedAt; }
+}
