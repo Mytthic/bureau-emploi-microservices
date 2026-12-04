@@ -25,6 +25,8 @@ import com.jayway.jsonpath.JsonPath;
 
 import tn.bureauemploi.applicationservice.repository.ApplicationHistoryRepository;
 import tn.bureauemploi.applicationservice.repository.ApplicationRepository;
+import tn.bureauemploi.applicationservice.repository.InterviewEvaluationRepository;
+import tn.bureauemploi.applicationservice.repository.InterviewRepository;
 
 /**
  * Step 3 tests: recruiter side (list by job offer, status changes, ownership of the offer).
@@ -49,9 +51,15 @@ class RecruiterApplicationControllerTest {
 	private ApplicationRepository applicationRepository;
 	@Autowired
 	private ApplicationHistoryRepository historyRepository;
+	@Autowired
+	private InterviewRepository interviewRepository;
+	@Autowired
+	private InterviewEvaluationRepository evaluationRepository;
 
 	@BeforeEach
 	void cleanDatabase() {
+		evaluationRepository.deleteAll();   // children first (foreign keys)
+		interviewRepository.deleteAll();
 		historyRepository.deleteAll();
 		applicationRepository.deleteAll();
 	}

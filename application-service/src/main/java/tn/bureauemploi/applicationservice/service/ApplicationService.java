@@ -16,6 +16,7 @@ import tn.bureauemploi.applicationservice.dto.CreateApplicationRequest;
 import tn.bureauemploi.applicationservice.entity.Application;
 import tn.bureauemploi.applicationservice.entity.ApplicationHistory;
 import tn.bureauemploi.applicationservice.entity.ApplicationStatus;
+import tn.bureauemploi.applicationservice.entity.InterviewStatus;
 import tn.bureauemploi.applicationservice.exception.ConflictException;
 import tn.bureauemploi.applicationservice.exception.ForbiddenOperationException;
 import tn.bureauemploi.applicationservice.exception.InvalidRequestException;
@@ -23,6 +24,7 @@ import tn.bureauemploi.applicationservice.exception.ResourceNotFoundException;
 import tn.bureauemploi.applicationservice.mapper.ApplicationMapper;
 import tn.bureauemploi.applicationservice.repository.ApplicationHistoryRepository;
 import tn.bureauemploi.applicationservice.repository.ApplicationRepository;
+import tn.bureauemploi.applicationservice.repository.InterviewRepository;
 
 /**
  * Business logic of applications (the controller only receives HTTP requests and calls this class).
@@ -39,12 +41,15 @@ public class ApplicationService {
 
 	private final ApplicationRepository applicationRepository;
 	private final ApplicationHistoryRepository historyRepository;
+	private final InterviewRepository interviewRepository;
 	private final JobOfferClient jobOfferClient;
 
 	public ApplicationService(ApplicationRepository applicationRepository,
-			ApplicationHistoryRepository historyRepository, JobOfferClient jobOfferClient) {
+			ApplicationHistoryRepository historyRepository, InterviewRepository interviewRepository,
+			JobOfferClient jobOfferClient) {
 		this.applicationRepository = applicationRepository;
 		this.historyRepository = historyRepository;
+		this.interviewRepository = interviewRepository;
 		this.jobOfferClient = jobOfferClient;
 	}
 
@@ -156,15 +161,15 @@ public class ApplicationService {
 				.toList();
 	}
 
-	// ------------------------------------------------------------------ helpers
+	// ------------------------------------------------------------------ helpers (also used by InterviewService)
 
-	Application getOrThrow(UUID applicationId) {
+	public Application getOrThrow(UUID applicationId) {
 		return applicationRepository.findById(applicationId)
 				.orElseThrow(() -> new ResourceNotFoundException("Application " + applicationId + " not found"));
 	}
 
 	/** MS3 document: "check the ownership of the offer before any action of the recruiter". */
-	void requireRecruiterOwnsOffer(UUID jobOfferId, String recruiterId) {
+	public void requireRecruiterOwnsOffer(UUID jobOfferId, String recruiterId) {
 		if (!jobOfferClient.isOwnedBy(jobOfferId, recruiterId)) {
 			throw new ForbiddenOperationException("You are not the recruiter of this job offer.");
 		}
@@ -172,14 +177,22 @@ public class ApplicationService {
 
 	/**
 	 * The ONLY place where a status changes: checks the transition rules, then writes the history.
+	 * When the application reaches a final status (ACCEPTED, REJECTED, WITHDRAWN),
+	 * its interviews that are still planned are cancelled.
 	 */
-	void changeStatus(Application application, ApplicationStatus newStatus, String changedBy, String comment) {
+	public void changeStatus(Application application, ApplicationStatus newStatus, String changedBy, String comment) {
 		ApplicationStatus oldStatus = application.getStatus();
 		if (!oldStatus.canMoveTo(newStatus)) {
 			throw new ConflictException("Status change not allowed: " + oldStatus + " -> " + newStatus);
 		}
 		application.setStatus(newStatus);   // saved automatically at the end of the transaction
 		addHistory(application, oldStatus, newStatus, changedBy, comment);
+
+		if (newStatus.isFinal()) {
+			interviewRepository.findByApplicationIdOrderByScheduledAtAsc(application.getId()).stream()
+					.filter(i -> i.getStatus() == InterviewStatus.SCHEDULED || i.getStatus() == InterviewStatus.CONFIRMED)
+					.forEach(i -> i.setStatus(InterviewStatus.CANCELLED));
+		}
 	}
 
 	private void addHistory(Application application, ApplicationStatus oldStatus, ApplicationStatus newStatus,

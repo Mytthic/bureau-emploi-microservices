@@ -1,0 +1,194 @@
+package tn.bureauemploi.applicationservice.service;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import tn.bureauemploi.applicationservice.dto.EvaluationRequest;
+import tn.bureauemploi.applicationservice.dto.EvaluationResponse;
+import tn.bureauemploi.applicationservice.dto.InterviewResponse;
+import tn.bureauemploi.applicationservice.dto.RescheduleInterviewRequest;
+import tn.bureauemploi.applicationservice.dto.ScheduleInterviewRequest;
+import tn.bureauemploi.applicationservice.entity.Application;
+import tn.bureauemploi.applicationservice.entity.ApplicationStatus;
+import tn.bureauemploi.applicationservice.entity.Interview;
+import tn.bureauemploi.applicationservice.entity.InterviewEvaluation;
+import tn.bureauemploi.applicationservice.entity.InterviewStatus;
+import tn.bureauemploi.applicationservice.exception.ConflictException;
+import tn.bureauemploi.applicationservice.exception.ForbiddenOperationException;
+import tn.bureauemploi.applicationservice.exception.ResourceNotFoundException;
+import tn.bureauemploi.applicationservice.mapper.InterviewMapper;
+import tn.bureauemploi.applicationservice.repository.InterviewEvaluationRepository;
+import tn.bureauemploi.applicationservice.repository.InterviewRepository;
+
+/**
+ * Interviews and evaluations (MS3 document, sections 3 and 7, steps 6-7).
+ *
+ * Interview lifecycle:
+ *   SCHEDULED --confirm (candidate)--> CONFIRMED --complete (recruiter)--> COMPLETED --> evaluation
+ *   SCHEDULED / CONFIRMED --reschedule (recruiter)--> SCHEDULED (the candidate confirms again)
+ *   SCHEDULED / CONFIRMED --cancel (recruiter)--> CANCELLED
+ */
+@Service
+public class InterviewService {
+
+	private final InterviewRepository interviewRepository;
+	private final InterviewEvaluationRepository evaluationRepository;
+	private final ApplicationService applicationService;
+
+	public InterviewService(InterviewRepository interviewRepository,
+			InterviewEvaluationRepository evaluationRepository, ApplicationService applicationService) {
+		this.interviewRepository = interviewRepository;
+		this.evaluationRepository = evaluationRepository;
+		this.applicationService = applicationService;
+	}
+
+	/**
+	 * The recruiter of the offer plans an interview. The application must be SHORTLISTED
+	 * (it then moves automatically to INTERVIEWING) or already INTERVIEWING (second interview).
+	 */
+	@Transactional
+	public InterviewResponse schedule(UUID applicationId, String recruiterId, ScheduleInterviewRequest request) {
+		Application application = applicationService.getOrThrow(applicationId);
+		applicationService.requireRecruiterOwnsOffer(application.getJobOfferId(), recruiterId);
+
+		ApplicationStatus status = application.getStatus();
+		if (status != ApplicationStatus.SHORTLISTED && status != ApplicationStatus.INTERVIEWING) {
+			throw new ConflictException("An interview can only be planned for a SHORTLISTED or INTERVIEWING application (current: "
+					+ status + ")");
+		}
+		if (status == ApplicationStatus.SHORTLISTED) {
+			applicationService.changeStatus(application, ApplicationStatus.INTERVIEWING, recruiterId, "Interview scheduled");
+		}
+
+		Interview interview = new Interview();
+		interview.setApplication(application);
+		interview.setScheduledAt(request.scheduledAt());
+		interview.setDurationMinutes(request.durationMinutes());
+		interview.setMode(request.mode());
+		interview.setStatus(InterviewStatus.SCHEDULED);
+		interview.setRecruiterKeycloakId(recruiterId);
+		return InterviewMapper.toResponse(interviewRepository.save(interview));
+	}
+
+	/** Interviews of an application: for its candidate, the recruiter of the offer, or ADMIN. */
+	@Transactional(readOnly = true)
+	public List<InterviewResponse> listForApplication(UUID applicationId, String userId, boolean isAdmin,
+			boolean isRecruiter) {
+		Application application = applicationService.getOrThrow(applicationId);
+		if (!isAdmin && !isCandidateOf(application, userId)) {
+			if (!isRecruiter) {
+				throw new ForbiddenOperationException("You are not allowed to see this application.");
+			}
+			applicationService.requireRecruiterOwnsOffer(application.getJobOfferId(), userId);
+		}
+		return interviewRepository.findByApplicationIdOrderByScheduledAtAsc(applicationId).stream()
+				.map(InterviewMapper::toResponse)
+				.toList();
+	}
+
+	/** The candidate confirms a SCHEDULED interview. */
+	@Transactional
+	public InterviewResponse confirm(UUID interviewId, String candidateId) {
+		Interview interview = getOrThrow(interviewId);
+		if (!isCandidateOf(interview.getApplication(), candidateId)) {
+			throw new ForbiddenOperationException("Only the candidate of this application can confirm the interview.");
+		}
+		requireStatus(interview, InterviewStatus.SCHEDULED);
+		interview.setStatus(InterviewStatus.CONFIRMED);
+		return InterviewMapper.toResponse(interview);
+	}
+
+	/** The recruiter moves the interview to another date: the candidate must confirm again. */
+	@Transactional
+	public InterviewResponse reschedule(UUID interviewId, String recruiterId, RescheduleInterviewRequest request) {
+		Interview interview = getForRecruiter(interviewId, recruiterId);
+		requireStatus(interview, InterviewStatus.SCHEDULED, InterviewStatus.CONFIRMED);
+		interview.setScheduledAt(request.scheduledAt());
+		if (request.durationMinutes() != null) {
+			interview.setDurationMinutes(request.durationMinutes());
+		}
+		if (request.mode() != null) {
+			interview.setMode(request.mode());
+		}
+		interview.setStatus(InterviewStatus.SCHEDULED);
+		return InterviewMapper.toResponse(interview);
+	}
+
+	/** The recruiter cancels a planned interview. */
+	@Transactional
+	public InterviewResponse cancel(UUID interviewId, String recruiterId) {
+		Interview interview = getForRecruiter(interviewId, recruiterId);
+		requireStatus(interview, InterviewStatus.SCHEDULED, InterviewStatus.CONFIRMED);
+		interview.setStatus(InterviewStatus.CANCELLED);
+		return InterviewMapper.toResponse(interview);
+	}
+
+	/** The recruiter marks a CONFIRMED interview as done. */
+	@Transactional
+	public InterviewResponse complete(UUID interviewId, String recruiterId) {
+		Interview interview = getForRecruiter(interviewId, recruiterId);
+		requireStatus(interview, InterviewStatus.CONFIRMED);
+		interview.setStatus(InterviewStatus.COMPLETED);
+		return InterviewMapper.toResponse(interview);
+	}
+
+	/** The recruiter evaluates a COMPLETED interview. At most one evaluation per interview. */
+	@Transactional
+	public EvaluationResponse evaluate(UUID interviewId, String recruiterId, EvaluationRequest request) {
+		Interview interview = getForRecruiter(interviewId, recruiterId);
+		requireStatus(interview, InterviewStatus.COMPLETED);
+		if (evaluationRepository.existsByInterviewId(interviewId)) {
+			throw new ConflictException("This interview has already been evaluated.");
+		}
+		InterviewEvaluation evaluation = new InterviewEvaluation();
+		evaluation.setInterview(interview);
+		evaluation.setScore(request.score());
+		evaluation.setFeedback(request.feedback());
+		evaluation.setRecommendation(request.recommendation());
+		evaluation.setEvaluatorKeycloakId(recruiterId);
+		// saveAndFlush: the UNIQUE(interview_id) constraint protects against two evaluations at the same time
+		return InterviewMapper.toResponse(evaluationRepository.saveAndFlush(evaluation));
+	}
+
+	/** The evaluation of an interview: for the recruiter of the offer or ADMIN. */
+	@Transactional(readOnly = true)
+	public EvaluationResponse getEvaluation(UUID interviewId, String userId, boolean isAdmin) {
+		Interview interview = getOrThrow(interviewId);
+		if (!isAdmin) {
+			applicationService.requireRecruiterOwnsOffer(interview.getApplication().getJobOfferId(), userId);
+		}
+		return evaluationRepository.findByInterviewId(interviewId)
+				.map(InterviewMapper::toResponse)
+				.orElseThrow(() -> new ResourceNotFoundException("This interview has no evaluation yet"));
+	}
+
+	// ------------------------------------------------------------------ helpers
+
+	private Interview getOrThrow(UUID interviewId) {
+		return interviewRepository.findById(interviewId)
+				.orElseThrow(() -> new ResourceNotFoundException("Interview " + interviewId + " not found"));
+	}
+
+	/** Loads the interview and checks that the caller is the recruiter of the job offer. */
+	private Interview getForRecruiter(UUID interviewId, String recruiterId) {
+		Interview interview = getOrThrow(interviewId);
+		applicationService.requireRecruiterOwnsOffer(interview.getApplication().getJobOfferId(), recruiterId);
+		return interview;
+	}
+
+	private static boolean isCandidateOf(Application application, String userId) {
+		return application.getCandidateId().toString().equals(userId);
+	}
+
+	private static void requireStatus(Interview interview, InterviewStatus... allowed) {
+		for (InterviewStatus s : allowed) {
+			if (interview.getStatus() == s) {
+				return;
+			}
+		}
+		throw new ConflictException("Not allowed when the interview is " + interview.getStatus());
+	}
+}
