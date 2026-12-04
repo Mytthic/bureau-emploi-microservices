@@ -22,6 +22,7 @@ import tn.bureauemploi.applicationservice.exception.ForbiddenOperationException;
 import tn.bureauemploi.applicationservice.exception.InvalidRequestException;
 import tn.bureauemploi.applicationservice.exception.ResourceNotFoundException;
 import tn.bureauemploi.applicationservice.mapper.ApplicationMapper;
+import tn.bureauemploi.applicationservice.messaging.OutboxService;
 import tn.bureauemploi.applicationservice.repository.ApplicationHistoryRepository;
 import tn.bureauemploi.applicationservice.repository.ApplicationRepository;
 import tn.bureauemploi.applicationservice.repository.InterviewRepository;
@@ -43,14 +44,16 @@ public class ApplicationService {
 	private final ApplicationHistoryRepository historyRepository;
 	private final InterviewRepository interviewRepository;
 	private final JobOfferClient jobOfferClient;
+	private final OutboxService outboxService;
 
 	public ApplicationService(ApplicationRepository applicationRepository,
 			ApplicationHistoryRepository historyRepository, InterviewRepository interviewRepository,
-			JobOfferClient jobOfferClient) {
+			JobOfferClient jobOfferClient, OutboxService outboxService) {
 		this.applicationRepository = applicationRepository;
 		this.historyRepository = historyRepository;
 		this.interviewRepository = interviewRepository;
 		this.jobOfferClient = jobOfferClient;
+		this.outboxService = outboxService;
 	}
 
 	// =================================================================== candidate side
@@ -136,7 +139,6 @@ public class ApplicationService {
 		Application application = getOrThrow(applicationId);
 		requireRecruiterOwnsOffer(application.getJobOfferId(), recruiterId);
 		changeStatus(application, newStatus, recruiterId, comment);
-		// TODO RabbitMQ: publish ApplicationAccepted / ApplicationRejected for MS5
 		return ApplicationMapper.toResponse(application);
 	}
 
@@ -195,6 +197,10 @@ public class ApplicationService {
 		}
 	}
 
+	/**
+	 * Writes the history line AND the event for RabbitMQ (outbox), in the same transaction.
+	 * Every status change therefore produces exactly one event (e.g. ApplicationAccepted for MS5).
+	 */
 	private void addHistory(Application application, ApplicationStatus oldStatus, ApplicationStatus newStatus,
 			String changedBy, String comment) {
 		ApplicationHistory line = new ApplicationHistory();
@@ -205,5 +211,7 @@ public class ApplicationService {
 		line.setChangedAt(LocalDateTime.now());
 		line.setComment(comment);
 		historyRepository.save(line);
+
+		outboxService.recordStatusChange(application, oldStatus, newStatus, changedBy, comment);
 	}
 }

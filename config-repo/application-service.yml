@@ -38,3 +38,12 @@ ms3:
     # Job offer owners: "[jobOfferId]": <Keycloak id of the recruiter>.
     # An offer that is not listed here is accepted for ANY recruiter.
     job-offer-owners: {}
+
+# ---- RabbitMQ events (transactional outbox) ----
+# Every status change of an application is sent to the topic exchange below,
+# with routing key application.<status> (e.g. application.accepted). See application-service/EVENTS.md.
+  messaging:
+    exchange: bureau.exchange
+    monitor-queue: ms3.application-events.monitor
+  outbox:
+    publish-interval-ms: 5000

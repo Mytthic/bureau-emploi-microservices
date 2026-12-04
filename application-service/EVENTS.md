@@ -1,0 +1,66 @@
+# MS3 – Events published on RabbitMQ
+
+MS3 (application-service) publishes **one event each time an application changes status**.
+MS5 (reputation-service) can listen to `application.accepted` to start a follow-up
+(after checking that the hiring really happened, MS3 document, step 8).
+
+## Where
+
+| | |
+|---|---|
+| Exchange | `bureau.exchange` (type **topic**, durable) |
+| Routing key | `application.<status>` (see table) |
+| Content type | `application/json` (UTF-8) |
+| Message id | `eventId` (same value as in the JSON): use it to ignore a duplicate |
+
+| Status | Event type (`eventType`, also in the AMQP `type` header) | Routing key |
+|---|---|---|
+| SUBMITTED | `ApplicationSubmitted` | `application.submitted` |
+| UNDER_REVIEW | `ApplicationUnderReview` | `application.under-review` |
+| SHORTLISTED | `ApplicationShortlisted` | `application.shortlisted` |
+| INTERVIEWING | `ApplicationInterviewing` | `application.interviewing` |
+| ACCEPTED | `ApplicationAccepted` | `application.accepted` |
+| REJECTED | `ApplicationRejected` | `application.rejected` |
+| WITHDRAWN | `ApplicationWithdrawn` | `application.withdrawn` |
+
+## JSON
+
+```json
+{
+  "eventId": "7c4e...",
+  "eventType": "ApplicationAccepted",
+  "occurredAt": "2026-12-04T12:30:00.123",
+  "applicationId": "0b1f...",
+  "candidateId": "2071b730-bc1c-4432-bd32-b01b462859d5",
+  "jobOfferId": "1111...",
+  "oldStatus": "INTERVIEWING",
+  "newStatus": "ACCEPTED",
+  "changedBy": "<Keycloak id of the recruiter>",
+  "comment": "Evaluation positive"
+}
+```
+
+`candidateId` = Keycloak user id (`sub`) of the candidate. `oldStatus` is `null` for `ApplicationSubmitted`.
+
+## How to listen (in MS5)
+
+```java
+// Your own queue, bound to the routing keys you need
+@Bean Queue acceptedQueue() { return QueueBuilder.durable("ms5.application-accepted").build(); }
+@Bean Binding acceptedBinding(Queue acceptedQueue) {
+    return BindingBuilder.bind(acceptedQueue).to(new TopicExchange("bureau.exchange")).with("application.accepted");
+}
+
+@RabbitListener(queues = "ms5.application-accepted")
+public void onAccepted(String json) { ... }   // or a record + Jackson2JsonMessageConverter
+```
+
+## Reliability: transactional outbox
+
+The event is written in the table `outbox_events` **in the same transaction** as the status change,
+then `OutboxPublisher` sends the pending rows every 5 s. If RabbitMQ is down, the rows stay
+pending (`published_at` is NULL) and are sent when it is back: no event is lost.
+Delivery is **at least once**: a consumer may receive the same `eventId` twice.
+
+For development, MS3 also creates the queue `ms3.application-events.monitor` (bound to `application.#`,
+max 1000 messages) so you can see the events in the RabbitMQ UI (http://localhost:15672, Queues tab).

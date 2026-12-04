@@ -21,3 +21,8 @@ server:
 eureka:
   client:
     enabled: false
+
+# No RabbitMQ during the tests: the outbox publisher is not scheduled (tests call it themselves).
+ms3:
+  outbox:
+    scheduling-enabled: false
