@@ -38,6 +38,11 @@ public class GlobalExceptionHandler {
 		return build(HttpStatus.CONFLICT, ex.getMessage(), req, null);
 	}
 
+	@ExceptionHandler(InvalidRequestException.class)
+	public ResponseEntity<ApiError> invalid(InvalidRequestException ex, HttpServletRequest req) {
+		return build(HttpStatus.BAD_REQUEST, ex.getMessage(), req, null);
+	}
+
 	/** Two identical requests at the same moment: the UNIQUE constraint of the database stops the second one. */
 	@ExceptionHandler(DataIntegrityViolationException.class)
 	public ResponseEntity<ApiError> dataIntegrity(DataIntegrityViolationException ex, HttpServletRequest req) {

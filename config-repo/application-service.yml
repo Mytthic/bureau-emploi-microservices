@@ -25,3 +25,16 @@ eureka:
   instance:
     prefer-ip-address: true
     ip-address: ${EUREKA_INSTANCE_IP:127.0.0.1}
+
+# ---- Other microservices (MS1 candidate-service, MS2 job-service) ----
+# MS2 is not written yet: "static" = MS3 uses fixed data instead of calling it (StaticJobOfferClient).
+# When MS2 is ready, an OpenFeign client will be added and this will become "remote".
+ms3:
+  job-service:
+    mode: static
+  stub:
+    # Job offers that are NOT open for applications (candidates get 409):
+    closed-job-offers: []
+    # Job offer owners: "[jobOfferId]": <Keycloak id of the recruiter>.
+    # An offer that is not listed here is accepted for ANY recruiter.
+    job-offer-owners: {}

@@ -1,12 +1,15 @@
 package tn.bureauemploi.applicationservice.service;
 
 import java.time.LocalDateTime;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import tn.bureauemploi.applicationservice.client.JobOfferClient;
 import tn.bureauemploi.applicationservice.dto.ApplicationHistoryResponse;
 import tn.bureauemploi.applicationservice.dto.ApplicationResponse;
 import tn.bureauemploi.applicationservice.dto.CreateApplicationRequest;
@@ -15,6 +18,7 @@ import tn.bureauemploi.applicationservice.entity.ApplicationHistory;
 import tn.bureauemploi.applicationservice.entity.ApplicationStatus;
 import tn.bureauemploi.applicationservice.exception.ConflictException;
 import tn.bureauemploi.applicationservice.exception.ForbiddenOperationException;
+import tn.bureauemploi.applicationservice.exception.InvalidRequestException;
 import tn.bureauemploi.applicationservice.exception.ResourceNotFoundException;
 import tn.bureauemploi.applicationservice.mapper.ApplicationMapper;
 import tn.bureauemploi.applicationservice.repository.ApplicationHistoryRepository;
@@ -28,21 +32,34 @@ import tn.bureauemploi.applicationservice.repository.ApplicationRepository;
 @Service
 public class ApplicationService {
 
+	/** Statuses a recruiter may set with PATCH /status (SUBMITTED and WITHDRAWN are not theirs to set). */
+	private static final Set<ApplicationStatus> RECRUITER_STATUSES = EnumSet.of(
+			ApplicationStatus.UNDER_REVIEW, ApplicationStatus.SHORTLISTED, ApplicationStatus.INTERVIEWING,
+			ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED);
+
 	private final ApplicationRepository applicationRepository;
 	private final ApplicationHistoryRepository historyRepository;
+	private final JobOfferClient jobOfferClient;
 
 	public ApplicationService(ApplicationRepository applicationRepository,
-			ApplicationHistoryRepository historyRepository) {
+			ApplicationHistoryRepository historyRepository, JobOfferClient jobOfferClient) {
 		this.applicationRepository = applicationRepository;
 		this.historyRepository = historyRepository;
+		this.jobOfferClient = jobOfferClient;
 	}
+
+	// =================================================================== candidate side
 
 	/**
 	 * A candidate applies to a job offer (scenario steps 3-4).
-	 * TODO step 5: check with MS1 that the CV belongs to the candidate, and with MS2 that the offer is PUBLISHED.
+	 * TODO MS1: check that the CV belongs to the candidate and get its immutable version.
 	 */
 	@Transactional
 	public ApplicationResponse submit(UUID candidateId, CreateApplicationRequest request) {
+		// MS2: the offer must be open (PUBLISHED)
+		if (!jobOfferClient.isOpenForApplications(request.jobOfferId())) {
+			throw new ConflictException("This job offer is not open for applications.");
+		}
 		// Rule: one application per candidate and per job offer
 		if (applicationRepository.existsByCandidateIdAndJobOfferId(candidateId, request.jobOfferId())) {
 			throw new ConflictException("You have already applied to this job offer.");
@@ -56,7 +73,7 @@ public class ApplicationService {
 		application.setCoverLetter(request.coverLetter());
 		application.setStatus(ApplicationStatus.SUBMITTED);
 		application.setAppliedAt(now);
-		// Frozen reference to the submitted CV. TODO step 5: use the immutable CV version returned by MS1.
+		// Frozen reference to the submitted CV. TODO MS1: use the immutable CV version returned by MS1.
 		application.setSubmittedCvRef("cv:" + request.cvId() + "@" + now);
 
 		// saveAndFlush: if two identical requests arrive together, the UNIQUE constraint fails here (-> 409)
@@ -85,14 +102,53 @@ public class ApplicationService {
 		return ApplicationMapper.toResponse(application);
 	}
 
+	// =================================================================== recruiter side
+
 	/**
-	 * Status history. Allowed for the candidate who owns the application and for ADMIN.
-	 * (The recruiter of the offer is added at step 3.)
+	 * GET /api/applications/job/{jobId}: applications to one job offer.
+	 * The recruiter must own the offer; ADMIN can look (supervision).
 	 */
 	@Transactional(readOnly = true)
-	public List<ApplicationHistoryResponse> history(UUID applicationId, UUID userId, boolean isAdmin) {
+	public List<ApplicationResponse> findByJobOffer(UUID jobOfferId, String userId, boolean isAdmin) {
+		if (!isAdmin) {
+			requireRecruiterOwnsOffer(jobOfferId, userId);
+		}
+		return applicationRepository.findByJobOfferIdOrderByAppliedAtDesc(jobOfferId).stream()
+				.map(ApplicationMapper::toResponse)
+				.toList();
+	}
+
+	/**
+	 * PATCH /api/applications/{id}/status: the recruiter of the offer moves the application forward
+	 * (SUBMITTED -> UNDER_REVIEW -> SHORTLISTED -> INTERVIEWING -> ACCEPTED) or rejects it.
+	 */
+	@Transactional
+	public ApplicationResponse updateStatus(UUID applicationId, String recruiterId,
+			ApplicationStatus newStatus, String comment) {
+		if (!RECRUITER_STATUSES.contains(newStatus)) {
+			throw new InvalidRequestException("A recruiter cannot set the status " + newStatus);
+		}
 		Application application = getOrThrow(applicationId);
-		if (!isAdmin && !application.getCandidateId().equals(userId)) {
+		requireRecruiterOwnsOffer(application.getJobOfferId(), recruiterId);
+		changeStatus(application, newStatus, recruiterId, comment);
+		// TODO RabbitMQ: publish ApplicationAccepted / ApplicationRejected for MS5
+		return ApplicationMapper.toResponse(application);
+	}
+
+	// =================================================================== shared
+
+	/**
+	 * Status history. Allowed for: the candidate who owns the application,
+	 * the recruiter who owns the job offer, and ADMIN.
+	 */
+	@Transactional(readOnly = true)
+	public List<ApplicationHistoryResponse> history(UUID applicationId, String userId,
+			boolean isAdmin, boolean isRecruiter) {
+		Application application = getOrThrow(applicationId);
+		boolean allowed = isAdmin
+				|| application.getCandidateId().toString().equals(userId)
+				|| (isRecruiter && jobOfferClient.isOwnedBy(application.getJobOfferId(), userId));
+		if (!allowed) {
 			throw new ForbiddenOperationException("You are not allowed to see this application.");
 		}
 		return historyRepository.findByApplicationIdOrderByChangedAtAsc(applicationId).stream()
@@ -102,14 +158,20 @@ public class ApplicationService {
 
 	// ------------------------------------------------------------------ helpers
 
-	private Application getOrThrow(UUID applicationId) {
+	Application getOrThrow(UUID applicationId) {
 		return applicationRepository.findById(applicationId)
 				.orElseThrow(() -> new ResourceNotFoundException("Application " + applicationId + " not found"));
 	}
 
+	/** MS3 document: "check the ownership of the offer before any action of the recruiter". */
+	void requireRecruiterOwnsOffer(UUID jobOfferId, String recruiterId) {
+		if (!jobOfferClient.isOwnedBy(jobOfferId, recruiterId)) {
+			throw new ForbiddenOperationException("You are not the recruiter of this job offer.");
+		}
+	}
+
 	/**
 	 * The ONLY place where a status changes: checks the transition rules, then writes the history.
-	 * Used by withdraw now, and by the recruiter's status changes at step 3.
 	 */
 	void changeStatus(Application application, ApplicationStatus newStatus, String changedBy, String comment) {
 		ApplicationStatus oldStatus = application.getStatus();
