@@ -4,6 +4,24 @@ Manages **reviews**, **recommendations**, **follow-ups**, **complaint requests**
 
 **Owner:** _TBD_ (write your name here and in the main README)
 
+## What MS5 does (implemented)
+
+| Feature | Main paths | Who |
+|---|---|---|
+| Mediation agents (Nadia's profile) | `/api/agents` | AGENT_MEDIATION, ADMIN |
+| Company reviews: write, moderate, dispute, recruiter reply | `/api/reviews` | CANDIDAT writes, AGENT_MEDIATION moderates, RECRUTEUR disputes/replies |
+| Candidate recommendations: write, moderate, dispute | `/api/recommendations` | CANDIDAT / RECRUTEUR write, AGENT_MEDIATION moderates, the candidate disputes |
+| Complaint requests → official complaints → mediation actions | `/api/complaint-requests`, `/api/complaints` | CANDIDAT files, AGENT_MEDIATION handles, ADMIN reads |
+| Follow-ups after hiring | `/api/follow-ups` | AGENT_MEDIATION (also created by the `application.accepted` event) |
+| Nadia's dashboard (what is waiting for her) | `GET /api/mediation/dashboard` | AGENT_MEDIATION |
+| RabbitMQ | listens `application.accepted`, publishes `complaint.opened` | see [EVENTS.md](EVENTS.md) |
+
+- Design decisions, tables, statuses and the full endpoint list: [DESIGN.md](DESIGN.md)
+- Events contract (RabbitMQ): [EVENTS.md](EVENTS.md)
+- Postman tests (one folder per step, all with automatic tests): [postman/reputation-service.postman_collection.json](postman/reputation-service.postman_collection.json). Import it, then right-click the collection → **Run**.
+- API contract (OpenAPI): http://localhost:8085/swagger-ui.html (JSON: http://localhost:8085/v3/api-docs). Click **Authorize** and paste a Keycloak token to try the endpoints.
+- Automatic tests: `mvnw test` (H2 in memory, no Docker needed).
+
 ## Your service at a glance
 
 | | |
@@ -31,6 +49,8 @@ Paths the gateway sends to your service (`config-repo/api-gateway.yml`):
 Public without a token (rule in the gateway `SecurityConfig`):
 
 - none: every endpoint needs a token
+
+Public only when you call the service directly on 8085 (not through the gateway): `/actuator/health`, `/swagger-ui.html`, `/v3/api-docs`.
 
 Every other path needs a valid token. `/api/admin/**` is reserved for `ADMIN`.
 

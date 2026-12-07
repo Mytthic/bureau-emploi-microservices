@@ -1,0 +1,22 @@
+# Used only by the tests: start without Config Server, Eureka or Keycloak.
+spring:
+  application:
+    name: reputation-service
+  cloud:
+    config:
+      enabled: false
+  # Tests don't need a real RabbitMQ: don't start the listeners
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:8180/realms/bureau-emploi/protocol/openid-connect/certs
+server:
+  port: 0
+eureka:
+  client:
+    enabled: false

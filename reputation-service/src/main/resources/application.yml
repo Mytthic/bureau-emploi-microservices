@@ -1,0 +1,11 @@
+# Only the minimum is here. Everything else (port, Eureka, Keycloak...)
+# comes from the Config Server: config-repo/reputation-service.yml + application.yml.
+
+spring:
+  application:
+    # This name = the file the Config Server sends (reputation-service.yml)
+    #           = the name in Eureka (the gateway uses lb://reputation-service)
+    name: reputation-service
+  config:
+    # The Config Server must be running BEFORE this service starts.
+    import: configserver:http://localhost:8888

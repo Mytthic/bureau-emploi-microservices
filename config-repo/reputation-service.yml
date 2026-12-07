@@ -10,3 +10,10 @@ spring:
   datasource:
     # Each microservice has its own database (database-per-service pattern)
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/reputation_db
+
+  # ---- RabbitMQ: a message that fails is NOT retried forever,
+  #      it goes to the dead-letter queue (reputation.application-accepted.dlq)
+  rabbitmq:
+    listener:
+      simple:
+        default-requeue-rejected: false
