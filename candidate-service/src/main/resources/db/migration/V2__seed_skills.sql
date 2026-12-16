@@ -1,0 +1,15 @@
+INSERT INTO skill (id, name, category) VALUES
+ (gen_random_uuid(), 'Java', 'Programmation'),
+ (gen_random_uuid(), 'Spring Boot', 'Framework'),
+ (gen_random_uuid(), 'SQL', 'Base de données'),
+ (gen_random_uuid(), 'PostgreSQL', 'Base de données'),
+ (gen_random_uuid(), 'Python', 'Programmation'),
+ (gen_random_uuid(), 'JavaScript', 'Programmation'),
+ (gen_random_uuid(), 'Angular', 'Framework'),
+ (gen_random_uuid(), 'React', 'Framework'),
+ (gen_random_uuid(), 'Docker', 'DevOps'),
+ (gen_random_uuid(), 'Git', 'Outils'),
+ (gen_random_uuid(), 'Power BI', 'Business Intelligence'),
+ (gen_random_uuid(), 'Excel', 'Bureautique'),
+ (gen_random_uuid(), 'Communication', 'Compétence transversale'),
+ (gen_random_uuid(), 'Travail en équipe', 'Compétence transversale');

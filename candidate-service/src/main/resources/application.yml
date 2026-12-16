@@ -1,0 +1,18 @@
+# Port (8081), base candidate_db, Eureka, RabbitMQ, issuer Keycloak et JPA
+# viennent du Config Server : config-repo/application.yml + config-repo/candidate-service.yml
+spring:
+  application:
+    name: candidate-service
+  config:
+    import: configserver:http://localhost:8888
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+app:
+  storage:
+    # Dossier des CV (hors base SQL). Surcharge possible par la variable CV_STORAGE_PATH.
+    location: ${CV_STORAGE_PATH:./uploads}
+  outbox:
+    enabled: ${OUTBOX_ENABLED:true}
+    poll-delay-ms: ${OUTBOX_POLL_DELAY_MS:5000}
