@@ -1,0 +1,72 @@
+<app-page-header title="All applications" subtitle="Supervision of every application (administrator)" icon="admin_panel_settings">
+  <button matButton="outlined" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
+</app-page-header>
+
+<mat-card appearance="outlined">
+  <mat-card-content>
+    <mat-button-toggle-group
+      class="filters"
+      [value]="filter()"
+      (change)="setFilter($event.value)"
+      aria-label="Filter by status"
+    >
+      @for (f of filters; track f.label) {
+        <mat-button-toggle [value]="f.value">{{ f.label }}</mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+
+    @if (loading()) {
+      <app-loading-state message="Loading applications..." />
+    } @else if (failed()) {
+      <app-empty-state
+        icon="cloud_off"
+        title="Could not load the applications"
+        message="Check that application-service (8083) and the gateway (8080) are running."
+      >
+        <button matButton="filled" (click)="load()">Try again</button>
+      </app-empty-state>
+    } @else if (count() === 0) {
+      <app-empty-state icon="inbox" title="No applications" message="Nothing matches this filter." />
+    } @else {
+      <p class="count">{{ count() }} application(s)</p>
+      <div class="table-wrapper">
+        <table mat-table [dataSource]="applications()">
+          <ng-container matColumnDef="candidate">
+            <th mat-header-cell *matHeaderCellDef>Candidate</th>
+            <td mat-cell *matCellDef="let a"><code>{{ a.candidateId.slice(0, 8) }}</code></td>
+          </ng-container>
+
+          <ng-container matColumnDef="jobOffer">
+            <th mat-header-cell *matHeaderCellDef>Job offer</th>
+            <td mat-cell *matCellDef="let a"><code>{{ a.jobOfferId.slice(0, 8) }}</code></td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let a"><app-status-badge [status]="a.status" /></td>
+          </ng-container>
+
+          <ng-container matColumnDef="appliedAt">
+            <th mat-header-cell *matHeaderCellDef>Applied on</th>
+            <td mat-cell *matCellDef="let a">{{ a.appliedAt | date: 'medium' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef></th>
+            <td mat-cell *matCellDef="let a">
+              <a matIconButton [routerLink]="['/applications', a.id]" matTooltip="Details, history and interviews">
+                <mat-icon>visibility</mat-icon>
+              </a>
+              <button matIconButton (click)="remove(a)" matTooltip="Delete">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        </table>
+      </div>
+    }
+  </mat-card-content>
+</mat-card>

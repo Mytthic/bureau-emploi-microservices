@@ -1,0 +1,101 @@
+<app-page-header title="Application" subtitle="Details, history and interviews" icon="description">
+  <a matButton="outlined" [routerLink]="backLink"><mat-icon>arrow_back</mat-icon> Back</a>
+  <button matButton="outlined" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
+  @if (application(); as a) {
+    @if (isMine() && !isFinal(a.status)) {
+      <button matButton="filled" class="danger-button" (click)="withdraw()"><mat-icon>undo</mat-icon> Withdraw</button>
+    }
+  }
+</app-page-header>
+
+@if (loading()) {
+  <app-loading-state message="Loading the application..." />
+} @else if (failed() || !application()) {
+  <mat-card appearance="outlined">
+    <mat-card-content>
+      <app-empty-state
+        icon="cloud_off"
+        title="Could not load this application"
+        message="It may not exist, or you are not allowed to see it."
+      >
+        <button matButton="filled" (click)="load()">Try again</button>
+      </app-empty-state>
+    </mat-card-content>
+  </mat-card>
+} @else {
+  @let a = application()!;
+  <div class="detail-grid">
+    <!-- Information -->
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Information</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <dl class="info">
+          <dt>Status</dt>
+          <dd><app-status-badge [status]="a.status" /></dd>
+          <dt>Applied on</dt>
+          <dd>{{ a.appliedAt | date: 'medium' }}</dd>
+          <dt>Job offer</dt>
+          <dd><code>{{ a.jobOfferId }}</code></dd>
+          <dt>CV</dt>
+          <dd><code>{{ a.cvId }}</code></dd>
+          <dt>Submitted CV version</dt>
+          <dd><code>{{ a.submittedCvRef }}</code></dd>
+        </dl>
+        <h3>Cover letter</h3>
+        <p class="letter">{{ a.coverLetter || 'No cover letter.' }}</p>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- History -->
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Status history</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <ol class="timeline">
+          @for (h of history(); track h.id) {
+            <li>
+              <div class="timeline__head">
+                <app-status-badge [status]="h.newStatus" />
+                <span class="muted">{{ h.changedAt | date: 'medium' }}</span>
+              </div>
+              @if (h.comment) {
+                <p>{{ h.comment }}</p>
+              }
+            </li>
+          }
+        </ol>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- Interviews -->
+  <mat-card appearance="outlined" class="interviews">
+    <mat-card-header>
+      <mat-card-title>Interviews</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      @if (interviews().length === 0) {
+        <app-empty-state icon="event_busy" title="No interview planned" />
+      } @else {
+        <mat-list>
+          @for (i of interviews(); track i.id) {
+            <mat-list-item>
+              <mat-icon matListItemIcon>event</mat-icon>
+              <span matListItemTitle>
+                {{ i.scheduledAt | date: 'EEEE d MMMM y, HH:mm' }} · {{ i.durationMinutes }} min ·
+                {{ modeLabels[i.mode] }}
+              </span>
+              <span matListItemLine><app-status-badge [status]="i.status" /></span>
+              @if (isMine() && i.status === 'SCHEDULED') {
+                <button matButton="filled" matListItemMeta (click)="confirmInterview(i)">Confirm</button>
+              }
+            </mat-list-item>
+          }
+        </mat-list>
+      }
+    </mat-card-content>
+  </mat-card>
+}

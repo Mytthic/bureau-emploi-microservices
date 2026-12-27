@@ -1,22 +1,41 @@
-<app-page-header
-  title="Applications"
-  subtitle="Job applications and interviews"
-  icon="assignment"
-/>
+<app-page-header title="Applications" subtitle="Job applications, interviews and evaluations (MS3)" icon="assignment" />
 
-<mat-card appearance="outlined">
-  <mat-card-content>
-    <app-empty-state
-      icon="construction"
-      title="This page is ready to be built"
-      message="MS3 application-service owner: replace this starter page with your screens."
-    >
-      <p class="hint">Gateway paths for this service (http://localhost:8080 + path):</p>
-      <div class="chip-row">
-        @for (path of gatewayPaths; track path) {
-          <code>{{ path }}</code>
-        }
-      </div>
-    </app-empty-state>
-  </mat-card-content>
-</mat-card>
+<div class="card-grid">
+  @if (isCandidate) {
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-icon matCardAvatar>assignment_ind</mat-icon>
+        <mat-card-title>My applications</mat-card-title>
+        <mat-card-subtitle>Apply, follow, edit or withdraw</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-actions>
+        <a matButton="filled" routerLink="/applications/mine">Open</a>
+      </mat-card-actions>
+    </mat-card>
+  }
+
+  @if (isAdmin) {
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-icon matCardAvatar>admin_panel_settings</mat-icon>
+        <mat-card-title>All applications</mat-card-title>
+        <mat-card-subtitle>Supervise, filter by status, delete</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-actions>
+        <a matButton="filled" routerLink="/applications/all">Open</a>
+      </mat-card-actions>
+    </mat-card>
+  }
+
+  @if (isRecruiter) {
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <app-empty-state
+          icon="construction"
+          title="Recruiter screens: next step"
+          message="Applications of a job offer, status changes, interviews and evaluations."
+        />
+      </mat-card-content>
+    </mat-card>
+  }
+</div>
