@@ -26,6 +26,7 @@ import tn.bureauemploi.applicationservice.dto.ApplicationResponse;
 import tn.bureauemploi.applicationservice.dto.CreateApplicationRequest;
 import tn.bureauemploi.applicationservice.dto.UpdateApplicationRequest;
 import tn.bureauemploi.applicationservice.dto.UpdateStatusRequest;
+import tn.bureauemploi.applicationservice.dto.WarningRequest;
 import tn.bureauemploi.applicationservice.dto.WithdrawRequest;
 import tn.bureauemploi.applicationservice.entity.ApplicationStatus;
 import tn.bureauemploi.applicationservice.security.CurrentUser;
@@ -84,7 +85,25 @@ public class ApplicationController {
 		return applicationService.update(id, CurrentUser.id(jwt), request);
 	}
 
+	/**
+	 * DELETE /api/applications/{id} : delete MY application (CANDIDAT owner), except once ACCEPTED.
+	 * It disappears for everybody, with its history and interviews. 204 No Content.
+	 */
+	@DeleteMapping("/{id}")
+	@PreAuthorize("hasRole('CANDIDAT')")
+	public ResponseEntity<Void> delete(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+		applicationService.deleteByCandidate(id, CurrentUser.id(jwt));
+		return ResponseEntity.noContent().build();
+	}
+
 	// ----------------------------------------------------------------- RECRUTEUR
+
+	/** GET /api/applications/received : applications in progress or accepted on MY job offers (RECRUTEUR). */
+	@GetMapping("/received")
+	@PreAuthorize("hasRole('RECRUTEUR')")
+	public List<ApplicationResponse> received(@AuthenticationPrincipal Jwt jwt) {
+		return applicationService.findReceived(jwt.getSubject());
+	}
 
 	/** GET /api/applications/job/{jobId} : applications to my job offer (RECRUTEUR owner, or ADMIN). */
 	@GetMapping("/job/{jobId}")
@@ -116,12 +135,22 @@ public class ApplicationController {
 		return applicationService.findAll(status);
 	}
 
-	/** DELETE /api/applications/{id} : delete an application and everything attached to it (ADMIN). 204 No Content. */
-	@DeleteMapping("/{id}")
+	/**
+	 * POST /api/applications/{id}/warning : put a warning with a reason (ADMIN).
+	 * The recruiter no longer sees the application; the candidate can edit it (lifts the warning) or delete it.
+	 */
+	@PostMapping("/{id}/warning")
 	@PreAuthorize("hasRole('ADMIN')")
-	public ResponseEntity<Void> delete(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-		applicationService.delete(id, jwt.getSubject());
-		return ResponseEntity.noContent().build();
+	public ApplicationResponse warn(@PathVariable UUID id, @Valid @RequestBody WarningRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
+		return applicationService.warn(id, jwt.getSubject(), request.reason());
+	}
+
+	/** DELETE /api/applications/{id}/warning : lift the warning (ADMIN). */
+	@DeleteMapping("/{id}/warning")
+	@PreAuthorize("hasRole('ADMIN')")
+	public ApplicationResponse liftWarning(@PathVariable UUID id) {
+		return applicationService.liftWarning(id);
 	}
 
 	// ----------------------------------------------------------------- shared

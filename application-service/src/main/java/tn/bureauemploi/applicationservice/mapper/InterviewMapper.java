@@ -14,7 +14,7 @@ public final class InterviewMapper {
 	public static InterviewResponse toResponse(Interview i) {
 		return new InterviewResponse(
 				i.getId(), i.getApplication().getId(), i.getScheduledAt(), i.getDurationMinutes(),
-				i.getMode(), i.getStatus(), i.getRecruiterKeycloakId());
+				i.getMode(), i.getStatus(), i.getMeetingLink(), i.getRecruiterKeycloakId());
 	}
 
 	public static EvaluationResponse toResponse(InterviewEvaluation e) {

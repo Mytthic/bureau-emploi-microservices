@@ -6,6 +6,8 @@ import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import tn.bureauemploi.applicationservice.entity.InterviewMode;
 
 /**
@@ -22,5 +24,10 @@ public record RescheduleInterviewRequest(
 		@Max(value = 480, message = "durationMinutes must be at most 480 (8 hours)")
 		Integer durationMinutes,
 
-		InterviewMode mode) {
+		InterviewMode mode,
+
+		/** Optional: your own meeting link (e.g. Google Meet). Empty = a Jitsi Meet link is created for VIDEO. */
+		@Size(max = 500, message = "meetingLink must be at most 500 characters")
+		@Pattern(regexp = "^https://\\S+$", message = "meetingLink must be an https:// link")
+		String meetingLink) {
 }

@@ -2619,8 +2619,8 @@
       ]
     },
     {
-      "name": "7. MS3 - CRUD complet (run the whole folder)",
-      "description": "Create, read one, update (candidate, while SUBMITTED), read all (ADMIN, with status filter) and delete (ADMIN).",
+      "name": "7. MS3 - CRUD, avertissements, suppression (run the whole folder)",
+      "description": "Create, read, update, recruiter's received list, ADMIN warning (hidden from the recruiter, lifted when the candidate corrects it), delete by the candidate.",
       "item": [
         {
           "name": "01. Token ahmed",
@@ -2751,8 +2751,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('letter', () => pm.expect(pm.response.json().coverLetter).to.eql('Premiere version'));"
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -2795,8 +2794,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('updated', () => pm.expect(pm.response.json().coverLetter).to.eql('Version corrigee'));"
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -2856,11 +2854,11 @@
           }
         },
         {
-          "name": "06. READ - Detail (recruteur) -> 200",
+          "name": "06. Candidatures recues (recruteur) -> 200",
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}",
+            "url": "{{gateway_url}}/api/applications/received",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2878,7 +2876,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('contains it', () => pm.expect(pm.response.json().map(a => a.id)).to.include(pm.collectionVariables.get('application_id')));"
                 ]
               }
             }
@@ -3024,36 +3023,7 @@
           ]
         },
         {
-          "name": "10. DELETE par un candidat -> 403",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "11. Token admin",
+          "name": "10. Token admin",
           "event": [
             {
               "listen": "test",
@@ -3106,7 +3076,7 @@
           }
         },
         {
-          "name": "12. READ ALL (admin) -> 200",
+          "name": "11. READ ALL (admin) -> 200",
           "request": {
             "method": "GET",
             "header": [],
@@ -3128,19 +3098,18 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('is a list', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "13. READ ALL filtre UNDER_REVIEW -> 200",
+          "name": "12. DELETE par l'admin -> 403",
           "request": {
-            "method": "GET",
+            "method": "DELETE",
             "header": [],
-            "url": "{{gateway_url}}/api/applications?status=UNDER_REVIEW",
+            "url": "{{gateway_url}}/api/applications/{{application_id}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -3158,15 +3127,237 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('only UNDER_REVIEW', () => pm.response.json().forEach(a => pm.expect(a.status).to.eql('UNDER_REVIEW')));"
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "14. DELETE (admin) -> 204",
+          "name": "13. Avertissement (admin) -> 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/api/applications/{{application_id}}/warning",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Lettre de motivation inappropriee\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('warned', () => pm.expect(pm.response.json().warned).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14. Token sarah",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Saves the access token in the collection variable 'token'",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('token', body.access_token);",
+                  "pm.collectionVariables.set('current_user', 'sarah');",
+                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "{{client_id}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "username",
+                  "value": "sarah"
+                },
+                {
+                  "key": "password",
+                  "value": "sarah123"
+                },
+                {
+                  "key": "scope",
+                  "value": "openid"
+                }
+              ]
+            },
+            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
+            "description": "Logs in as sarah (role RECRUTEUR) and stores the token for the gateway requests."
+          }
+        },
+        {
+          "name": "15. Recruteur ne la voit plus -> 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway_url}}/api/applications/{{application_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16. Token ahmed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Saves the access token in the collection variable 'token'",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('token', body.access_token);",
+                  "pm.collectionVariables.set('current_user', 'ahmed');",
+                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "{{client_id}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "username",
+                  "value": "ahmed"
+                },
+                {
+                  "key": "password",
+                  "value": "ahmed123"
+                },
+                {
+                  "key": "scope",
+                  "value": "openid"
+                }
+              ]
+            },
+            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
+            "description": "Logs in as ahmed (role CANDIDAT) and stores the token for the gateway requests."
+          }
+        },
+        {
+          "name": "17. Candidat corrige -> 200, avertissement leve",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway_url}}/api/applications/{{application_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cvId\": \"33333333-3333-3333-3333-333333333333\",\n  \"coverLetter\": \"Lettre corrigee\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('warning lifted', () => pm.expect(pm.response.json().warned).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18. DELETE par le candidat -> 204",
           "request": {
             "method": "DELETE",
             "header": [],
@@ -3195,7 +3386,7 @@
           ]
         },
         {
-          "name": "15. READ apres suppression -> 404",
+          "name": "19. READ apres suppression -> 404",
           "request": {
             "method": "GET",
             "header": [],

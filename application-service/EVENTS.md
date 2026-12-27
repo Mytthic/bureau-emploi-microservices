@@ -22,7 +22,7 @@ MS5 (reputation-service) can listen to `application.accepted` to start a follow-
 | ACCEPTED | `ApplicationAccepted` | `application.accepted` |
 | REJECTED | `ApplicationRejected` | `application.rejected` |
 | WITHDRAWN | `ApplicationWithdrawn` | `application.withdrawn` |
-| (deleted by ADMIN) | `ApplicationDeleted` | `application.deleted` (`oldStatus` = last status, `newStatus` = null) |
+| (deleted by the candidate) | `ApplicationDeleted` | `application.deleted` (`oldStatus` = last status, `newStatus` = null) |
 
 ## JSON
 

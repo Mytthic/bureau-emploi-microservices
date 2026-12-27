@@ -15,7 +15,8 @@ public final class ApplicationMapper {
 		return new ApplicationResponse(
 				a.getId(), a.getCandidateId(), a.getCandidateUsername(), a.getCandidateName(),
 				a.getJobOfferId(), a.getCvId(),
-				a.getSubmittedCvRef(), a.getCoverLetter(), a.getStatus(), a.getAppliedAt());
+				a.getSubmittedCvRef(), a.getCoverLetter(), a.getStatus(), a.getAppliedAt(),
+				a.isWarned(), a.getWarningReason(), a.getWarnedAt());
 	}
 
 	public static ApplicationHistoryResponse toResponse(ApplicationHistory h) {

@@ -55,6 +55,10 @@ public class Interview {
 	@Column(name = "recruiter_keycloak_id", nullable = false, length = 100)
 	private String recruiterKeycloakId;
 
+	/** Link of the online meeting (VIDEO interviews only), e.g. https://meet.jit.si/... or a Google Meet link. */
+	@Column(name = "meeting_link", length = 500)
+	private String meetingLink;
+
 	@PrePersist
 	void onCreate() {
 		if (status == null) {
@@ -80,6 +84,9 @@ public class Interview {
 
 	public InterviewStatus getStatus() { return status; }
 	public void setStatus(InterviewStatus status) { this.status = status; }
+
+	public String getMeetingLink() { return meetingLink; }
+	public void setMeetingLink(String meetingLink) { this.meetingLink = meetingLink; }
 
 	public String getRecruiterKeycloakId() { return recruiterKeycloakId; }
 	public void setRecruiterKeycloakId(String recruiterKeycloakId) { this.recruiterKeycloakId = recruiterKeycloakId; }

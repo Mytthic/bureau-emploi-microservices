@@ -2,7 +2,9 @@ package tn.bureauemploi.applicationservice.service;
 
 import java.time.LocalDateTime;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -41,6 +43,11 @@ public class ApplicationService {
 	private static final Set<ApplicationStatus> RECRUITER_STATUSES = EnumSet.of(
 			ApplicationStatus.UNDER_REVIEW, ApplicationStatus.SHORTLISTED, ApplicationStatus.INTERVIEWING,
 			ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED);
+
+	/** What the recruiter sees in "received applications": still in progress, or accepted. */
+	private static final Set<ApplicationStatus> RECEIVED_STATUSES = EnumSet.of(
+			ApplicationStatus.SUBMITTED, ApplicationStatus.UNDER_REVIEW, ApplicationStatus.SHORTLISTED,
+			ApplicationStatus.INTERVIEWING, ApplicationStatus.ACCEPTED);
 
 	private final ApplicationRepository applicationRepository;
 	private final ApplicationHistoryRepository historyRepository;
@@ -120,8 +127,9 @@ public class ApplicationService {
 	}
 
 	/**
-	 * PUT /api/applications/{id}: the candidate replaces the CV and the cover letter of their own application,
-	 * only while it is SUBMITTED (once the recruiter started examining it, it can no longer change).
+	 * PUT /api/applications/{id}: the candidate replaces the CV and the cover letter of their own application.
+	 * Allowed while it is SUBMITTED (not yet examined), or while an ADMIN warning is on it:
+	 * correcting it then LIFTS the warning, and the recruiter sees it again.
 	 */
 	@Transactional
 	public ApplicationResponse update(UUID applicationId, UUID candidateId, UpdateApplicationRequest request) {
@@ -129,7 +137,8 @@ public class ApplicationService {
 		if (!application.getCandidateId().equals(candidateId)) {
 			throw new ForbiddenOperationException("You can only modify your own applications.");
 		}
-		if (application.getStatus() != ApplicationStatus.SUBMITTED) {
+		boolean correctingWarning = application.isWarned() && !application.getStatus().isFinal();
+		if (application.getStatus() != ApplicationStatus.SUBMITTED && !correctingWarning) {
 			throw new ConflictException("An application can only be modified while it is SUBMITTED (current: "
 					+ application.getStatus() + ")");
 		}
@@ -139,7 +148,27 @@ public class ApplicationService {
 			application.setSubmittedCvRef("cv:" + request.cvId() + "@" + LocalDateTime.now());
 		}
 		application.setCoverLetter(request.coverLetter());
+		if (correctingWarning) {
+			application.clearWarning();   // corrected by the candidate: the recruiter sees it again
+		}
 		return ApplicationMapper.toResponse(application);   // saved at the end of the transaction
+	}
+
+	/**
+	 * DELETE /api/applications/{id} (CANDIDAT owner): the application disappears for everybody
+	 * (candidate, recruiter, admin), with its history, interviews and evaluations.
+	 * Not allowed once ACCEPTED: a hiring decision is kept.
+	 */
+	@Transactional
+	public void deleteByCandidate(UUID applicationId, UUID candidateId) {
+		Application application = getOrThrow(applicationId);
+		if (!application.getCandidateId().equals(candidateId)) {
+			throw new ForbiddenOperationException("You can only delete your own applications.");
+		}
+		if (application.getStatus() == ApplicationStatus.ACCEPTED) {
+			throw new ConflictException("An accepted application cannot be deleted.");
+		}
+		deleteEverything(application, candidateId.toString(), "Deleted by the candidate");
 	}
 
 	// =================================================================== recruiter side
@@ -154,6 +183,22 @@ public class ApplicationService {
 			requireRecruiterOwnsOffer(jobOfferId, userId);
 		}
 		return applicationRepository.findByJobOfferIdOrderByAppliedAtDesc(jobOfferId).stream()
+				.filter(a -> isAdmin || !a.isWarned())   // a warned application is hidden from the recruiter
+				.map(ApplicationMapper::toResponse)
+				.toList();
+	}
+
+	/**
+	 * GET /api/applications/received (RECRUTEUR): every application, in progress or accepted,
+	 * sent to the job offers of this recruiter. Warned applications are hidden.
+	 * (MS2 is asked once per job offer whether it belongs to the recruiter.)
+	 */
+	@Transactional(readOnly = true)
+	public List<ApplicationResponse> findReceived(String recruiterId) {
+		Map<UUID, Boolean> ownedOffers = new HashMap<>();
+		return applicationRepository.findByStatusInAndWarnedFalseOrderByAppliedAtDesc(RECEIVED_STATUSES).stream()
+				.filter(a -> ownedOffers.computeIfAbsent(a.getJobOfferId(),
+						jobId -> jobOfferClient.isOwnedBy(jobId, recruiterId)))
 				.map(ApplicationMapper::toResponse)
 				.toList();
 	}
@@ -169,7 +214,7 @@ public class ApplicationService {
 			throw new InvalidRequestException("A recruiter cannot set the status " + newStatus);
 		}
 		Application application = getOrThrow(applicationId);
-		requireRecruiterOwnsOffer(application.getJobOfferId(), recruiterId);
+		requireRecruiterAccess(application, recruiterId);
 		changeStatus(application, newStatus, recruiterId, comment);
 		return ApplicationMapper.toResponse(application);
 	}
@@ -186,19 +231,27 @@ public class ApplicationService {
 	}
 
 	/**
-	 * DELETE /api/applications/{id} (ADMIN): removes the application and everything attached to it
-	 * (evaluations, interviews, history), children first because of the foreign keys.
-	 * An ApplicationDeleted event is written in the outbox so other services can forget it too.
+	 * POST /api/applications/{id}/warning (ADMIN): puts a warning with a reason.
+	 * The recruiter no longer sees the application; the candidate sees the reason
+	 * and can edit it (which lifts the warning) or delete it.
 	 */
 	@Transactional
-	public void delete(UUID applicationId, String adminId) {
+	public ApplicationResponse warn(UUID applicationId, String adminId, String reason) {
 		Application application = getOrThrow(applicationId);
-		var interviews = interviewRepository.findByApplicationIdOrderByScheduledAtAsc(applicationId);
-		interviews.forEach(i -> evaluationRepository.findByInterviewId(i.getId()).ifPresent(evaluationRepository::delete));
-		interviewRepository.deleteAll(interviews);
-		historyRepository.deleteAll(historyRepository.findByApplicationIdOrderByChangedAtAsc(applicationId));
-		outboxService.recordDeletion(application, adminId);
-		applicationRepository.delete(application);
+		if (application.getStatus().isFinal()) {
+			throw new ConflictException("A warning can only be put on an application in progress (current: "
+					+ application.getStatus() + ")");
+		}
+		application.warn(reason.trim(), adminId);
+		return ApplicationMapper.toResponse(application);
+	}
+
+	/** DELETE /api/applications/{id}/warning (ADMIN): lifts the warning, the recruiter sees it again. */
+	@Transactional
+	public ApplicationResponse liftWarning(UUID applicationId) {
+		Application application = getOrThrow(applicationId);
+		application.clearWarning();
+		return ApplicationMapper.toResponse(application);
 	}
 
 	// =================================================================== shared
@@ -232,14 +285,30 @@ public class ApplicationService {
 				.orElseThrow(() -> new ResourceNotFoundException("Application " + applicationId + " not found"));
 	}
 
-	/** Read access: ADMIN, the candidate of the application, or the recruiter who owns the job offer. */
+	/**
+	 * Read access: ADMIN, the candidate of the application, or the recruiter who owns the job offer.
+	 * While an ADMIN warning is on it, the recruiter does not see it at all (404).
+	 */
 	public void requireCanView(Application application, String userId, boolean isAdmin, boolean isRecruiter) {
-		boolean allowed = isAdmin
-				|| application.getCandidateId().toString().equals(userId)
-				|| (isRecruiter && jobOfferClient.isOwnedBy(application.getJobOfferId(), userId));
-		if (!allowed) {
-			throw new ForbiddenOperationException("You are not allowed to see this application.");
+		if (isAdmin || application.getCandidateId().toString().equals(userId)) {
+			return;
 		}
+		if (isRecruiter) {
+			requireRecruiterAccess(application, userId);
+			return;
+		}
+		throw new ForbiddenOperationException("You are not allowed to see this application.");
+	}
+
+	/**
+	 * Before any action of a recruiter on an application: it must not be warned (then it is hidden: 404),
+	 * and the job offer must belong to the recruiter (403).
+	 */
+	public void requireRecruiterAccess(Application application, String recruiterId) {
+		if (application.isWarned()) {
+			throw new ResourceNotFoundException("Application " + application.getId() + " not found");
+		}
+		requireRecruiterOwnsOffer(application.getJobOfferId(), recruiterId);
 	}
 
 	/** MS3 document: "check the ownership of the offer before any action of the recruiter". */
@@ -267,6 +336,20 @@ public class ApplicationService {
 					.filter(i -> i.getStatus() == InterviewStatus.SCHEDULED || i.getStatus() == InterviewStatus.CONFIRMED)
 					.forEach(i -> i.setStatus(InterviewStatus.CANCELLED));
 		}
+	}
+
+	/**
+	 * Removes the application and everything attached to it (evaluations, interviews, history),
+	 * children first because of the foreign keys. An ApplicationDeleted event goes to the outbox.
+	 */
+	private void deleteEverything(Application application, String deletedBy, String comment) {
+		UUID applicationId = application.getId();
+		var interviews = interviewRepository.findByApplicationIdOrderByScheduledAtAsc(applicationId);
+		interviews.forEach(i -> evaluationRepository.findByInterviewId(i.getId()).ifPresent(evaluationRepository::delete));
+		interviewRepository.deleteAll(interviews);
+		historyRepository.deleteAll(historyRepository.findByApplicationIdOrderByChangedAtAsc(applicationId));
+		outboxService.recordDeletion(application, deletedBy, comment);
+		applicationRepository.delete(application);
 	}
 
 	/**
