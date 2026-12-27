@@ -16,6 +16,7 @@ import {
   ApplicationHistory,
   INTERVIEW_MODE_LABELS,
   Interview,
+  candidateLabel,
   isFinal,
 } from '../../models/application.model';
 import { ApplicationsApi } from '../../services/applications.api';
@@ -67,6 +68,7 @@ export class ApplicationDetail implements OnInit {
   protected readonly interviews = signal<Interview[]>([]);
 
   protected readonly isFinal = isFinal;
+  protected readonly candidateLabel = candidateLabel;
   protected readonly modeLabels = INTERVIEW_MODE_LABELS;
 
   ngOnInit(): void {

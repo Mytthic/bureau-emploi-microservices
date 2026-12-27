@@ -32,6 +32,13 @@
       </mat-card-header>
       <mat-card-content>
         <dl class="info">
+          <dt>Candidate</dt>
+          <dd>
+            {{ candidateLabel(a) }}
+            @if (a.candidateName && a.candidateUsername) {
+              <span class="muted">&#64;{{ a.candidateUsername }}</span>
+            }
+          </dd>
           <dt>Status</dt>
           <dd><app-status-badge [status]="a.status" /></dd>
           <dt>Applied on</dt>

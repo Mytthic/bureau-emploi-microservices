@@ -23,12 +23,21 @@ export function isFinal(status: ApplicationStatus): boolean {
 export interface Application {
   id: string;
   candidateId: string;
+  /** Keycloak username ("ahmed"), copied when applying. null for older applications. */
+  candidateUsername: string | null;
+  /** Full name ("Ahmed Candidat"), copied when applying. null for older applications. */
+  candidateName: string | null;
   jobOfferId: string;
   cvId: string;
   submittedCvRef: string;
   coverLetter: string | null;
   status: ApplicationStatus;
   appliedAt: string;
+}
+
+/** Name to show for the candidate: full name, else username, else the start of the id. */
+export function candidateLabel(a: Pick<Application, 'candidateId' | 'candidateName' | 'candidateUsername'>): string {
+  return a.candidateName || a.candidateUsername || a.candidateId.slice(0, 8);
 }
 
 /** ApplicationHistoryResponse: one status change. */

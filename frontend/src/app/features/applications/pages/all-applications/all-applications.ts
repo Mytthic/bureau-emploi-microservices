@@ -10,7 +10,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ConfirmService } from '@shared/services/confirm.service';
 import { NotificationService } from '@shared/services/notification.service';
 import { EmptyState, LoadingState, PageHeader, StatusBadge } from '@shared/ui';
-import { Application, ApplicationStatus } from '../../models/application.model';
+import { Application, ApplicationStatus, candidateLabel } from '../../models/application.model';
 import { ApplicationsApi } from '../../services/applications.api';
 
 /**
@@ -35,6 +35,7 @@ import { ApplicationsApi } from '../../services/applications.api';
     StatusBadge,
   ],
   templateUrl: './all-applications.html',
+  styleUrl: './all-applications.scss',
 })
 export class AllApplications implements OnInit {
   private readonly api = inject(ApplicationsApi);
@@ -60,6 +61,7 @@ export class AllApplications implements OnInit {
   protected readonly count = computed(() => this.applications().length);
 
   protected readonly columns = ['candidate', 'jobOffer', 'status', 'appliedAt', 'actions'];
+  protected readonly candidateLabel = candidateLabel;
 
   ngOnInit(): void {
     this.load();
