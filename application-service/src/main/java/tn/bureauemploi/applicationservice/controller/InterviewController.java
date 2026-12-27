@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -58,6 +59,14 @@ public class InterviewController {
 				CurrentUser.hasRole(authentication, "ADMIN"), CurrentUser.hasRole(authentication, "RECRUTEUR"));
 	}
 
+	/** GET /api/interviews/{id} : one interview (candidate, recruiter of the offer, ADMIN). */
+	@GetMapping("/interviews/{id}")
+	@PreAuthorize("hasAnyRole('CANDIDAT', 'RECRUTEUR', 'ADMIN')")
+	public InterviewResponse one(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt, Authentication authentication) {
+		return interviewService.findById(id, jwt.getSubject(),
+				CurrentUser.hasRole(authentication, "ADMIN"), CurrentUser.hasRole(authentication, "RECRUTEUR"));
+	}
+
 	/** POST /api/interviews/{id}/confirm : the candidate confirms. */
 	@PostMapping("/interviews/{id}/confirm")
 	@PreAuthorize("hasRole('CANDIDAT')")
@@ -94,6 +103,14 @@ public class InterviewController {
 			@Valid @RequestBody EvaluationRequest request, @AuthenticationPrincipal Jwt jwt) {
 		EvaluationResponse created = interviewService.evaluate(id, jwt.getSubject(), request);
 		return ResponseEntity.created(URI.create("/api/interviews/" + id + "/evaluation")).body(created);
+	}
+
+	/** PUT /api/interviews/{id}/evaluation : correct the evaluation before the final decision (RECRUTEUR). */
+	@PutMapping("/interviews/{id}/evaluation")
+	@PreAuthorize("hasRole('RECRUTEUR')")
+	public EvaluationResponse updateEvaluation(@PathVariable UUID id, @Valid @RequestBody EvaluationRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
+		return interviewService.updateEvaluation(id, jwt.getSubject(), request);
 	}
 
 	/** GET /api/interviews/{id}/evaluation : read the evaluation (RECRUTEUR of the offer, ADMIN). */

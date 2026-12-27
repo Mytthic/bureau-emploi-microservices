@@ -47,6 +47,18 @@ public class OutboxService {
 				toJson(event), now));
 	}
 
+	/** An ADMIN deleted the application: event ApplicationDeleted, routing key application.deleted. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void recordDeletion(Application application, String deletedBy) {
+		UUID eventId = UUID.randomUUID();
+		LocalDateTime now = LocalDateTime.now();
+		ApplicationEvent event = new ApplicationEvent(eventId, "ApplicationDeleted", now, application.getId(),
+				application.getCandidateId(), application.getJobOfferId(), application.getStatus(), null, deletedBy,
+				"Deleted by an administrator");
+		outboxRepository.save(new OutboxEvent(eventId, application.getId(), "ApplicationDeleted", "application.deleted",
+				toJson(event), now));
+	}
+
 	/** ACCEPTED -> "ApplicationAccepted", UNDER_REVIEW -> "ApplicationUnderReview" */
 	static String eventType(ApplicationStatus status) {
 		StringBuilder sb = new StringBuilder("Application");

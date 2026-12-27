@@ -9,20 +9,25 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
 import tn.bureauemploi.applicationservice.dto.ApplicationHistoryResponse;
 import tn.bureauemploi.applicationservice.dto.ApplicationResponse;
 import tn.bureauemploi.applicationservice.dto.CreateApplicationRequest;
+import tn.bureauemploi.applicationservice.dto.UpdateApplicationRequest;
 import tn.bureauemploi.applicationservice.dto.UpdateStatusRequest;
 import tn.bureauemploi.applicationservice.dto.WithdrawRequest;
+import tn.bureauemploi.applicationservice.entity.ApplicationStatus;
 import tn.bureauemploi.applicationservice.security.CurrentUser;
 import tn.bureauemploi.applicationservice.service.ApplicationService;
 
@@ -70,6 +75,14 @@ public class ApplicationController {
 		return applicationService.withdraw(id, CurrentUser.id(jwt), reason);
 	}
 
+	/** PUT /api/applications/{id} : replace CV + cover letter of my application while it is SUBMITTED (CANDIDAT). */
+	@PutMapping("/{id}")
+	@PreAuthorize("hasRole('CANDIDAT')")
+	public ApplicationResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateApplicationRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
+		return applicationService.update(id, CurrentUser.id(jwt), request);
+	}
+
 	// ----------------------------------------------------------------- RECRUTEUR
 
 	/** GET /api/applications/job/{jobId} : applications to my job offer (RECRUTEUR owner, or ADMIN). */
@@ -93,7 +106,33 @@ public class ApplicationController {
 		return applicationService.updateStatus(id, jwt.getSubject(), request.status(), request.comment());
 	}
 
+	// ----------------------------------------------------------------- ADMIN
+
+	/** GET /api/applications?status=... : every application, optional status filter (ADMIN). */
+	@GetMapping
+	@PreAuthorize("hasRole('ADMIN')")
+	public List<ApplicationResponse> all(@RequestParam(required = false) ApplicationStatus status) {
+		return applicationService.findAll(status);
+	}
+
+	/** DELETE /api/applications/{id} : delete an application and everything attached to it (ADMIN). 204 No Content. */
+	@DeleteMapping("/{id}")
+	@PreAuthorize("hasRole('ADMIN')")
+	public ResponseEntity<Void> delete(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+		applicationService.delete(id, jwt.getSubject());
+		return ResponseEntity.noContent().build();
+	}
+
 	// ----------------------------------------------------------------- shared
+
+	/** GET /api/applications/{id} : one application (its candidate, the recruiter of the offer, ADMIN). */
+	@GetMapping("/{id}")
+	@PreAuthorize("hasAnyRole('CANDIDAT', 'RECRUTEUR', 'ADMIN')")
+	public ApplicationResponse one(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt,
+			Authentication authentication) {
+		return applicationService.findById(id, jwt.getSubject(),
+				CurrentUser.hasRole(authentication, "ADMIN"), CurrentUser.hasRole(authentication, "RECRUTEUR"));
+	}
 
 	/** GET /api/applications/{id}/history : status history (owner candidate, recruiter of the offer, ADMIN). */
 	@GetMapping("/{id}/history")

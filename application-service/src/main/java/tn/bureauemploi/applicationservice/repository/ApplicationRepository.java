@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import tn.bureauemploi.applicationservice.entity.Application;
+import tn.bureauemploi.applicationservice.entity.ApplicationStatus;
 
 /** Database access for applications. Spring writes the SQL from the method names. */
 public interface ApplicationRepository extends JpaRepository<Application, UUID> {
@@ -18,4 +19,10 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
 
 	/** All applications to one job offer, newest first (for the recruiter). */
 	List<Application> findByJobOfferIdOrderByAppliedAtDesc(UUID jobOfferId);
+
+	/** Every application, newest first (ADMIN supervision). */
+	List<Application> findAllByOrderByAppliedAtDesc();
+
+	/** Every application with this status, newest first (ADMIN supervision). */
+	List<Application> findByStatusOrderByAppliedAtDesc(ApplicationStatus status);
 }

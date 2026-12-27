@@ -89,6 +89,14 @@ public class InterviewService {
 				.toList();
 	}
 
+	/** GET /api/interviews/{id}: one interview (candidate of the application, recruiter of the offer, ADMIN). */
+	@Transactional(readOnly = true)
+	public InterviewResponse findById(UUID interviewId, String userId, boolean isAdmin, boolean isRecruiter) {
+		Interview interview = getOrThrow(interviewId);
+		applicationService.requireCanView(interview.getApplication(), userId, isAdmin, isRecruiter);
+		return InterviewMapper.toResponse(interview);
+	}
+
 	/** The candidate confirms a SCHEDULED interview. */
 	@Transactional
 	public InterviewResponse confirm(UUID interviewId, String candidateId) {
@@ -151,6 +159,27 @@ public class InterviewService {
 		evaluation.setEvaluatorKeycloakId(recruiterId);
 		// saveAndFlush: the UNIQUE(interview_id) constraint protects against two evaluations at the same time
 		return InterviewMapper.toResponse(evaluationRepository.saveAndFlush(evaluation));
+	}
+
+	/**
+	 * PUT /api/interviews/{id}/evaluation: the recruiter corrects the evaluation,
+	 * as long as no final decision was taken on the application.
+	 */
+	@Transactional
+	public EvaluationResponse updateEvaluation(UUID interviewId, String recruiterId, EvaluationRequest request) {
+		Interview interview = getForRecruiter(interviewId, recruiterId);
+		InterviewEvaluation evaluation = evaluationRepository.findByInterviewId(interviewId)
+				.orElseThrow(() -> new ResourceNotFoundException("This interview has no evaluation yet"));
+		ApplicationStatus status = interview.getApplication().getStatus();
+		if (status.isFinal()) {
+			throw new ConflictException("The evaluation can no longer be modified: the application is " + status);
+		}
+		evaluation.setScore(request.score());
+		evaluation.setFeedback(request.feedback());
+		evaluation.setRecommendation(request.recommendation());
+		evaluation.setEvaluatorKeycloakId(recruiterId);
+		evaluation.setEvaluatedAt(java.time.LocalDateTime.now());
+		return InterviewMapper.toResponse(evaluation);
 	}
 
 	/** The evaluation of an interview: for the recruiter of the offer or ADMIN. */

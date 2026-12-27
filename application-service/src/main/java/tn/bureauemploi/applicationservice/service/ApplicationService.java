@@ -13,6 +13,7 @@ import tn.bureauemploi.applicationservice.client.JobOfferClient;
 import tn.bureauemploi.applicationservice.dto.ApplicationHistoryResponse;
 import tn.bureauemploi.applicationservice.dto.ApplicationResponse;
 import tn.bureauemploi.applicationservice.dto.CreateApplicationRequest;
+import tn.bureauemploi.applicationservice.dto.UpdateApplicationRequest;
 import tn.bureauemploi.applicationservice.entity.Application;
 import tn.bureauemploi.applicationservice.entity.ApplicationHistory;
 import tn.bureauemploi.applicationservice.entity.ApplicationStatus;
@@ -25,6 +26,7 @@ import tn.bureauemploi.applicationservice.mapper.ApplicationMapper;
 import tn.bureauemploi.applicationservice.messaging.OutboxService;
 import tn.bureauemploi.applicationservice.repository.ApplicationHistoryRepository;
 import tn.bureauemploi.applicationservice.repository.ApplicationRepository;
+import tn.bureauemploi.applicationservice.repository.InterviewEvaluationRepository;
 import tn.bureauemploi.applicationservice.repository.InterviewRepository;
 
 /**
@@ -43,15 +45,18 @@ public class ApplicationService {
 	private final ApplicationRepository applicationRepository;
 	private final ApplicationHistoryRepository historyRepository;
 	private final InterviewRepository interviewRepository;
+	private final InterviewEvaluationRepository evaluationRepository;
 	private final JobOfferClient jobOfferClient;
 	private final OutboxService outboxService;
 
 	public ApplicationService(ApplicationRepository applicationRepository,
 			ApplicationHistoryRepository historyRepository, InterviewRepository interviewRepository,
-			JobOfferClient jobOfferClient, OutboxService outboxService) {
+			InterviewEvaluationRepository evaluationRepository, JobOfferClient jobOfferClient,
+			OutboxService outboxService) {
 		this.applicationRepository = applicationRepository;
 		this.historyRepository = historyRepository;
 		this.interviewRepository = interviewRepository;
+		this.evaluationRepository = evaluationRepository;
 		this.jobOfferClient = jobOfferClient;
 		this.outboxService = outboxService;
 	}
@@ -110,6 +115,29 @@ public class ApplicationService {
 		return ApplicationMapper.toResponse(application);
 	}
 
+	/**
+	 * PUT /api/applications/{id}: the candidate replaces the CV and the cover letter of their own application,
+	 * only while it is SUBMITTED (once the recruiter started examining it, it can no longer change).
+	 */
+	@Transactional
+	public ApplicationResponse update(UUID applicationId, UUID candidateId, UpdateApplicationRequest request) {
+		Application application = getOrThrow(applicationId);
+		if (!application.getCandidateId().equals(candidateId)) {
+			throw new ForbiddenOperationException("You can only modify your own applications.");
+		}
+		if (application.getStatus() != ApplicationStatus.SUBMITTED) {
+			throw new ConflictException("An application can only be modified while it is SUBMITTED (current: "
+					+ application.getStatus() + ")");
+		}
+		if (!request.cvId().equals(application.getCvId())) {
+			application.setCvId(request.cvId());
+			// new frozen reference for the new CV. TODO MS1: immutable CV version returned by MS1.
+			application.setSubmittedCvRef("cv:" + request.cvId() + "@" + LocalDateTime.now());
+		}
+		application.setCoverLetter(request.coverLetter());
+		return ApplicationMapper.toResponse(application);   // saved at the end of the transaction
+	}
+
 	// =================================================================== recruiter side
 
 	/**
@@ -142,7 +170,42 @@ public class ApplicationService {
 		return ApplicationMapper.toResponse(application);
 	}
 
+	// =================================================================== admin
+
+	/** GET /api/applications (ADMIN): every application, optionally only one status. */
+	@Transactional(readOnly = true)
+	public List<ApplicationResponse> findAll(ApplicationStatus status) {
+		List<Application> applications = status == null
+				? applicationRepository.findAllByOrderByAppliedAtDesc()
+				: applicationRepository.findByStatusOrderByAppliedAtDesc(status);
+		return applications.stream().map(ApplicationMapper::toResponse).toList();
+	}
+
+	/**
+	 * DELETE /api/applications/{id} (ADMIN): removes the application and everything attached to it
+	 * (evaluations, interviews, history), children first because of the foreign keys.
+	 * An ApplicationDeleted event is written in the outbox so other services can forget it too.
+	 */
+	@Transactional
+	public void delete(UUID applicationId, String adminId) {
+		Application application = getOrThrow(applicationId);
+		var interviews = interviewRepository.findByApplicationIdOrderByScheduledAtAsc(applicationId);
+		interviews.forEach(i -> evaluationRepository.findByInterviewId(i.getId()).ifPresent(evaluationRepository::delete));
+		interviewRepository.deleteAll(interviews);
+		historyRepository.deleteAll(historyRepository.findByApplicationIdOrderByChangedAtAsc(applicationId));
+		outboxService.recordDeletion(application, adminId);
+		applicationRepository.delete(application);
+	}
+
 	// =================================================================== shared
+
+	/** GET /api/applications/{id}: one application (its candidate, the recruiter of the offer, ADMIN). */
+	@Transactional(readOnly = true)
+	public ApplicationResponse findById(UUID applicationId, String userId, boolean isAdmin, boolean isRecruiter) {
+		Application application = getOrThrow(applicationId);
+		requireCanView(application, userId, isAdmin, isRecruiter);
+		return ApplicationMapper.toResponse(application);
+	}
 
 	/**
 	 * Status history. Allowed for: the candidate who owns the application,
@@ -152,12 +215,7 @@ public class ApplicationService {
 	public List<ApplicationHistoryResponse> history(UUID applicationId, String userId,
 			boolean isAdmin, boolean isRecruiter) {
 		Application application = getOrThrow(applicationId);
-		boolean allowed = isAdmin
-				|| application.getCandidateId().toString().equals(userId)
-				|| (isRecruiter && jobOfferClient.isOwnedBy(application.getJobOfferId(), userId));
-		if (!allowed) {
-			throw new ForbiddenOperationException("You are not allowed to see this application.");
-		}
+		requireCanView(application, userId, isAdmin, isRecruiter);
 		return historyRepository.findByApplicationIdOrderByChangedAtAsc(applicationId).stream()
 				.map(ApplicationMapper::toResponse)
 				.toList();
@@ -168,6 +226,16 @@ public class ApplicationService {
 	public Application getOrThrow(UUID applicationId) {
 		return applicationRepository.findById(applicationId)
 				.orElseThrow(() -> new ResourceNotFoundException("Application " + applicationId + " not found"));
+	}
+
+	/** Read access: ADMIN, the candidate of the application, or the recruiter who owns the job offer. */
+	public void requireCanView(Application application, String userId, boolean isAdmin, boolean isRecruiter) {
+		boolean allowed = isAdmin
+				|| application.getCandidateId().toString().equals(userId)
+				|| (isRecruiter && jobOfferClient.isOwnedBy(application.getJobOfferId(), userId));
+		if (!allowed) {
+			throw new ForbiddenOperationException("You are not allowed to see this application.");
+		}
 	}
 
 	/** MS3 document: "check the ownership of the offer before any action of the recruiter". */
