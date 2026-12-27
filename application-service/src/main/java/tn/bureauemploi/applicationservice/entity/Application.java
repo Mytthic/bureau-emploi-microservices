@@ -40,6 +40,14 @@ public class Application {
 	@Column(name = "candidate_id", nullable = false)
 	private UUID candidateId;
 
+	/** Keycloak username of the candidate (e.g. "ahmed"), copied from the token when applying. */
+	@Column(name = "candidate_username", length = 100)
+	private String candidateUsername;
+
+	/** Full name of the candidate (e.g. "Ahmed Candidat"), copied from the token when applying. */
+	@Column(name = "candidate_name", length = 200)
+	private String candidateName;
+
 	/** The job offer in MS2 (job-service). */
 	@Column(name = "job_offer_id", nullable = false)
 	private UUID jobOfferId;
@@ -81,6 +89,12 @@ public class Application {
 
 	public UUID getCandidateId() { return candidateId; }
 	public void setCandidateId(UUID candidateId) { this.candidateId = candidateId; }
+
+	public String getCandidateUsername() { return candidateUsername; }
+	public void setCandidateUsername(String candidateUsername) { this.candidateUsername = candidateUsername; }
+
+	public String getCandidateName() { return candidateName; }
+	public void setCandidateName(String candidateName) { this.candidateName = candidateName; }
 
 	public UUID getJobOfferId() { return jobOfferId; }
 	public void setJobOfferId(UUID jobOfferId) { this.jobOfferId = jobOfferId; }
