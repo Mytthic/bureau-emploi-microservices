@@ -6,10 +6,10 @@
 
 <mat-card appearance="outlined">
   <mat-card-content>
-    <form class="search" (ngSubmit)="search()">
+    <form class="search" [formGroup]="searchForm" (ngSubmit)="search()">
       <mat-form-field class="search__field">
         <mat-label>Job offer id</mat-label>
-        <input matInput [formControl]="jobOfferId" placeholder="11111111-1111-1111-1111-111111111111" />
+        <input matInput formControlName="jobOfferId" placeholder="11111111-1111-1111-1111-111111111111" />
         <mat-hint>Until MS2 has its "My job offers" page, paste the id of your offer here.</mat-hint>
         @if (jobOfferId.hasError('pattern')) {
           <mat-error>Must be a UUID (36 characters)</mat-error>

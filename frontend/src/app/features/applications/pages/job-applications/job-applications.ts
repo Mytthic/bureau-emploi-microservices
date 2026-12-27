@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -54,6 +54,11 @@ export class JobApplications implements OnInit {
     nonNullable: true,
     validators: [Validators.required, Validators.pattern(UUID_PATTERN)],
   });
+  /**
+   * The <form> MUST be bound to a FormGroup: Angular then handles (ngSubmit) itself.
+   * Without it, the browser does a classic form submit and RELOADS the page (the field becomes empty).
+   */
+  protected readonly searchForm = new FormGroup({ jobOfferId: this.jobOfferId });
 
   /** The job offer whose applications are shown (null = nothing searched yet). */
   protected readonly shownJob = signal<string | null>(null);
