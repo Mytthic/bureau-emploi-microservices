@@ -1,0 +1,29 @@
+<footer class="app-footer">
+  <div class="app-footer__inner">
+    <div class="app-footer__about">
+      <div class="brand">
+        <span class="brand__logo"><mat-icon>work_history</mat-icon></span>
+        <span class="brand__name">{{ appName }}</span>
+      </div>
+      <p>
+        The employment office platform that connects candidates, recruiters, trainers and mediation
+        agents.
+      </p>
+    </div>
+
+    <div class="app-footer__column">
+      <h3>Platform</h3>
+      @for (link of links(); track link.route) {
+        <a [routerLink]="link.route">{{ link.label }}</a>
+      }
+    </div>
+
+    <div class="app-footer__column">
+      <h3>Developers</h3>
+      <a routerLink="/ui-kit">UI kit</a>
+      <a href="http://localhost:8085/swagger-ui.html" target="_blank">MS5 API (Swagger)</a>
+    </div>
+  </div>
+
+  <div class="app-footer__bottom">© {{ year }} {{ appName }}. Student microservices project.</div>
+</footer>

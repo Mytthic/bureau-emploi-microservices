@@ -1,0 +1,18 @@
+<app-page-header title="Candidates" subtitle="Candidate profiles and skills" icon="badge" />
+
+<mat-card appearance="outlined">
+  <mat-card-content>
+    <app-empty-state
+      icon="construction"
+      title="This page is ready to be built"
+      message="MS1 candidate-service owner: replace this starter page with your screens."
+    >
+      <p class="hint">Gateway paths for this service (http://localhost:8080 + path):</p>
+      <div class="chip-row">
+        @for (path of gatewayPaths; track path) {
+          <code>{{ path }}</code>
+        }
+      </div>
+    </app-empty-state>
+  </mat-card-content>
+</mat-card>
