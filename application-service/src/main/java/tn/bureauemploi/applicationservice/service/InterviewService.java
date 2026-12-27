@@ -3,6 +3,7 @@ package tn.bureauemploi.applicationservice.service;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +16,7 @@ import tn.bureauemploi.applicationservice.entity.Application;
 import tn.bureauemploi.applicationservice.entity.ApplicationStatus;
 import tn.bureauemploi.applicationservice.entity.Interview;
 import tn.bureauemploi.applicationservice.entity.InterviewEvaluation;
+import tn.bureauemploi.applicationservice.entity.InterviewMode;
 import tn.bureauemploi.applicationservice.entity.InterviewStatus;
 import tn.bureauemploi.applicationservice.exception.ConflictException;
 import tn.bureauemploi.applicationservice.exception.ForbiddenOperationException;
@@ -37,9 +39,13 @@ public class InterviewService {
 	private final InterviewRepository interviewRepository;
 	private final InterviewEvaluationRepository evaluationRepository;
 	private final ApplicationService applicationService;
+	/** Where automatic meeting rooms are created (Jitsi Meet: free, real, no account needed). */
+	private final String meetingBaseUrl;
 
 	public InterviewService(InterviewRepository interviewRepository,
-			InterviewEvaluationRepository evaluationRepository, ApplicationService applicationService) {
+			InterviewEvaluationRepository evaluationRepository, ApplicationService applicationService,
+			@Value("${ms3.meeting.base-url:https://meet.jit.si}") String meetingBaseUrl) {
+		this.meetingBaseUrl = meetingBaseUrl.endsWith("/") ? meetingBaseUrl : meetingBaseUrl + "/";
 		this.interviewRepository = interviewRepository;
 		this.evaluationRepository = evaluationRepository;
 		this.applicationService = applicationService;
@@ -52,7 +58,7 @@ public class InterviewService {
 	@Transactional
 	public InterviewResponse schedule(UUID applicationId, String recruiterId, ScheduleInterviewRequest request) {
 		Application application = applicationService.getOrThrow(applicationId);
-		applicationService.requireRecruiterOwnsOffer(application.getJobOfferId(), recruiterId);
+		applicationService.requireRecruiterAccess(application, recruiterId);
 
 		ApplicationStatus status = application.getStatus();
 		if (status != ApplicationStatus.SHORTLISTED && status != ApplicationStatus.INTERVIEWING) {
@@ -68,6 +74,7 @@ public class InterviewService {
 		interview.setScheduledAt(request.scheduledAt());
 		interview.setDurationMinutes(request.durationMinutes());
 		interview.setMode(request.mode());
+		interview.setMeetingLink(meetingLinkFor(request.mode(), request.meetingLink(), null));
 		interview.setStatus(InterviewStatus.SCHEDULED);
 		interview.setRecruiterKeycloakId(recruiterId);
 		return InterviewMapper.toResponse(interviewRepository.save(interview));
@@ -82,7 +89,7 @@ public class InterviewService {
 			if (!isRecruiter) {
 				throw new ForbiddenOperationException("You are not allowed to see this application.");
 			}
-			applicationService.requireRecruiterOwnsOffer(application.getJobOfferId(), userId);
+			applicationService.requireRecruiterAccess(application, userId);
 		}
 		return interviewRepository.findByApplicationIdOrderByScheduledAtAsc(applicationId).stream()
 				.map(InterviewMapper::toResponse)
@@ -121,6 +128,7 @@ public class InterviewService {
 		if (request.mode() != null) {
 			interview.setMode(request.mode());
 		}
+		interview.setMeetingLink(meetingLinkFor(interview.getMode(), request.meetingLink(), interview.getMeetingLink()));
 		interview.setStatus(InterviewStatus.SCHEDULED);
 		return InterviewMapper.toResponse(interview);
 	}
@@ -187,7 +195,7 @@ public class InterviewService {
 	public EvaluationResponse getEvaluation(UUID interviewId, String userId, boolean isAdmin) {
 		Interview interview = getOrThrow(interviewId);
 		if (!isAdmin) {
-			applicationService.requireRecruiterOwnsOffer(interview.getApplication().getJobOfferId(), userId);
+			applicationService.requireRecruiterAccess(interview.getApplication(), userId);
 		}
 		return evaluationRepository.findByInterviewId(interviewId)
 				.map(InterviewMapper::toResponse)
@@ -204,8 +212,28 @@ public class InterviewService {
 	/** Loads the interview and checks that the caller is the recruiter of the job offer. */
 	private Interview getForRecruiter(UUID interviewId, String recruiterId) {
 		Interview interview = getOrThrow(interviewId);
-		applicationService.requireRecruiterOwnsOffer(interview.getApplication().getJobOfferId(), recruiterId);
+		applicationService.requireRecruiterAccess(interview.getApplication(), recruiterId);
 		return interview;
+	}
+
+	/**
+	 * Meeting link of an interview:
+	 * - not a VIDEO interview: no link;
+	 * - the recruiter gave a link (e.g. Google Meet): keep it;
+	 * - otherwise keep the current one, or create a new Jitsi Meet room
+	 *   (https://meet.jit.si/BureauEmploi-xxxx: a real meeting, nothing to install, no account).
+	 */
+	private String meetingLinkFor(InterviewMode mode, String requestedLink, String currentLink) {
+		if (mode != InterviewMode.VIDEO) {
+			return null;
+		}
+		if (requestedLink != null && !requestedLink.isBlank()) {
+			return requestedLink.trim();
+		}
+		if (currentLink != null && !currentLink.isBlank()) {
+			return currentLink;
+		}
+		return meetingBaseUrl + "BureauEmploi-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
 	}
 
 	private static boolean isCandidateOf(Application application, String userId) {

@@ -13,5 +13,6 @@ public record InterviewResponse(
 		Integer durationMinutes,
 		InterviewMode mode,
 		InterviewStatus status,
+		String meetingLink,
 		String recruiterKeycloakId) {
 }

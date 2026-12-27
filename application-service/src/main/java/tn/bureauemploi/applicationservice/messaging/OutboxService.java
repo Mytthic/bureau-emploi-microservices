@@ -47,14 +47,14 @@ public class OutboxService {
 				toJson(event), now));
 	}
 
-	/** An ADMIN deleted the application: event ApplicationDeleted, routing key application.deleted. */
+	/** The application was deleted: event ApplicationDeleted, routing key application.deleted. */
 	@Transactional(propagation = Propagation.MANDATORY)
-	public void recordDeletion(Application application, String deletedBy) {
+	public void recordDeletion(Application application, String deletedBy, String comment) {
 		UUID eventId = UUID.randomUUID();
 		LocalDateTime now = LocalDateTime.now();
 		ApplicationEvent event = new ApplicationEvent(eventId, "ApplicationDeleted", now, application.getId(),
 				application.getCandidateId(), application.getJobOfferId(), application.getStatus(), null, deletedBy,
-				"Deleted by an administrator");
+				comment);
 		outboxRepository.save(new OutboxEvent(eventId, application.getId(), "ApplicationDeleted", "application.deleted",
 				toJson(event), now));
 	}

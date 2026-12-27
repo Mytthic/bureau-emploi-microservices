@@ -47,3 +47,7 @@ ms3:
     monitor-queue: ms3.application-events.monitor
   outbox:
     publish-interval-ms: 5000
+  # Video interviews: a real meeting room is created here when the recruiter gives no link of their own
+  # (Jitsi Meet: free, nothing to install, no account). The recruiter can paste a Google Meet link instead.
+  meeting:
+    base-url: https://meet.jit.si

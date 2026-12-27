@@ -35,7 +35,7 @@ import tn.bureauemploi.applicationservice.repository.InterviewRepository;
 import tn.bureauemploi.applicationservice.repository.OutboxEventRepository;
 
 /**
- * Complete CRUD: read one / read all (ADMIN), update by the candidate, delete (ADMIN),
+ * Complete CRUD: read one / read all (ADMIN), update and delete by the candidate,
  * read one interview, update an evaluation.
  * Same static MS2 data as the recruiter tests: SARAH_JOB belongs to SARAH.
  */
@@ -176,17 +176,19 @@ class CrudControllerTest {
 				.contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isConflict());
 	}
 
-	// ------------------------------------------------------------------ DELETE
+	// ------------------------------------------------------------------ DELETE (by the candidate)
 
 	@Test
-	void delete_byAdmin_removesEverything_andPublishesAnEvent() throws Exception {
+	void delete_byCandidate_removesEverything_andPublishesAnEvent() throws Exception {
 		String[] ids = evaluatedInterview();
 		UUID appId = UUID.fromString(ids[0]);
 
-		mvc.perform(delete("/api/applications/" + appId).with(user(ADMIN, "ADMIN"))).andExpect(status().isNoContent());
+		mvc.perform(delete("/api/applications/" + appId).with(user(AHMED, "CANDIDAT"))).andExpect(status().isNoContent());
 
+		// it disappears for everybody
 		mvc.perform(get("/api/applications/" + appId).with(user(ADMIN, "ADMIN"))).andExpect(status().isNotFound());
-		assertThat(applicationRepository.count()).isZero();
+		mvc.perform(get("/api/applications/me").with(user(AHMED, "CANDIDAT"))).andExpect(jsonPath("$", hasSize(0)));
+		mvc.perform(get("/api/applications").with(user(ADMIN, "ADMIN"))).andExpect(jsonPath("$", hasSize(0)));
 		assertThat(historyRepository.count()).isZero();
 		assertThat(interviewRepository.count()).isZero();
 		assertThat(evaluationRepository.count()).isZero();
@@ -195,12 +197,25 @@ class CrudControllerTest {
 	}
 
 	@Test
-	void delete_refusedForCandidateAndRecruiter_404WhenUnknown() throws Exception {
+	void delete_refusedForAdminRecruiterOtherCandidate_andWhenAccepted() throws Exception {
 		String id = apply(AHMED);
-		mvc.perform(delete("/api/applications/" + id).with(user(AHMED, "CANDIDAT"))).andExpect(status().isForbidden());
+		mvc.perform(delete("/api/applications/" + id).with(user(ADMIN, "ADMIN"))).andExpect(status().isForbidden());
 		mvc.perform(delete("/api/applications/" + id).with(user(SARAH, "RECRUTEUR"))).andExpect(status().isForbidden());
-		mvc.perform(delete("/api/applications/" + UUID.randomUUID()).with(user(ADMIN, "ADMIN"))).andExpect(status().isNotFound());
+		mvc.perform(delete("/api/applications/" + id).with(user(OTHER_CANDIDATE, "CANDIDAT"))).andExpect(status().isForbidden());
+		mvc.perform(delete("/api/applications/" + UUID.randomUUID()).with(user(AHMED, "CANDIDAT"))).andExpect(status().isNotFound());
+
+		move(id, "UNDER_REVIEW", "SHORTLISTED", "INTERVIEWING", "ACCEPTED");
+		mvc.perform(delete("/api/applications/" + id).with(user(AHMED, "CANDIDAT")))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.message").value("An accepted application cannot be deleted."));
 		assertThat(applicationRepository.count()).isEqualTo(1);
+	}
+
+	@Test
+	void delete_rejectedApplication_isAllowed() throws Exception {
+		String id = apply(AHMED);
+		move(id, "REJECTED");
+		mvc.perform(delete("/api/applications/" + id).with(user(AHMED, "CANDIDAT"))).andExpect(status().isNoContent());
 	}
 
 	// ------------------------------------------------------------------ interviews / evaluations

@@ -72,6 +72,21 @@ public class Application {
 	@Column(name = "applied_at", nullable = false)
 	private LocalDateTime appliedAt;
 
+	/** true = an ADMIN put a warning: the recruiter no longer sees the application. */
+	@Column(name = "warned", nullable = false)
+	private boolean warned;
+
+	/** Why the ADMIN put the warning (shown to the candidate). */
+	@Column(name = "warning_reason", length = 1000)
+	private String warningReason;
+
+	@Column(name = "warned_at")
+	private LocalDateTime warnedAt;
+
+	/** Keycloak id of the ADMIN who put the warning. */
+	@Column(name = "warned_by", length = 100)
+	private String warnedBy;
+
 	/** Fills the default values just before the first INSERT. */
 	@PrePersist
 	void onCreate() {
@@ -113,4 +128,25 @@ public class Application {
 
 	public LocalDateTime getAppliedAt() { return appliedAt; }
 	public void setAppliedAt(LocalDateTime appliedAt) { this.appliedAt = appliedAt; }
+
+	public boolean isWarned() { return warned; }
+	public String getWarningReason() { return warningReason; }
+	public LocalDateTime getWarnedAt() { return warnedAt; }
+	public String getWarnedBy() { return warnedBy; }
+
+	/** An ADMIN puts a warning on the application. */
+	public void warn(String reason, String adminId) {
+		this.warned = true;
+		this.warningReason = reason;
+		this.warnedAt = LocalDateTime.now();
+		this.warnedBy = adminId;
+	}
+
+	/** The warning is lifted (by the ADMIN, or because the candidate corrected the application). */
+	public void clearWarning() {
+		this.warned = false;
+		this.warningReason = null;
+		this.warnedAt = null;
+		this.warnedBy = null;
+	}
 }

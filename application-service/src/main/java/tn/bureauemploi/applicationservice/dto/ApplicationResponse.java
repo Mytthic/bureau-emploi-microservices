@@ -16,5 +16,8 @@ public record ApplicationResponse(
 		String submittedCvRef,
 		String coverLetter,
 		ApplicationStatus status,
-		LocalDateTime appliedAt) {
+		LocalDateTime appliedAt,
+		boolean warned,
+		String warningReason,
+		LocalDateTime warnedAt) {
 }
