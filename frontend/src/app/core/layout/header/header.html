@@ -1,0 +1,89 @@
+<header class="app-header">
+  <div class="app-header__inner">
+    <a routerLink="/" class="brand">
+      <span class="brand__logo"><mat-icon>work_history</mat-icon></span>
+      <span class="brand__name">{{ appName }}</span>
+    </a>
+
+    <!-- Main menu (big screens) -->
+    <nav class="main-nav" aria-label="Main menu">
+      @for (section of sections(); track section.title) {
+        @if (section.items.length === 1) {
+          <a
+            class="main-nav__link"
+            [routerLink]="section.items[0].route"
+            routerLinkActive="is-active"
+            [routerLinkActiveOptions]="{ exact: section.items[0].route === '/' }"
+          >
+            {{ section.items[0].label }}
+          </a>
+        } @else {
+          <button class="main-nav__link" [matMenuTriggerFor]="sectionMenu">
+            {{ section.title }} <mat-icon>expand_more</mat-icon>
+          </button>
+          <mat-menu #sectionMenu="matMenu">
+            @for (item of section.items; track item.route) {
+              <a mat-menu-item [routerLink]="item.route">
+                <mat-icon>{{ item.icon }}</mat-icon><span>{{ item.label }}</span>
+              </a>
+            }
+          </mat-menu>
+        }
+      }
+    </nav>
+
+    <span class="spacer"></span>
+
+    @if (auth.isLoggedIn()) {
+      <button matButton [matMenuTriggerFor]="userMenu" class="user-button">
+        <span class="avatar">{{ initials() }}</span>
+        <span class="user-button__name">{{ auth.fullName() }}</span>
+        <mat-icon iconPositionEnd>expand_more</mat-icon>
+      </button>
+
+      <mat-menu #userMenu="matMenu" xPosition="before">
+        <div class="user-menu__info" (click)="$event.stopPropagation()">
+          <strong>{{ auth.fullName() }}</strong>
+          <span>{{ auth.email() || auth.username() }}</span>
+          <div class="user-menu__roles">
+            @for (role of auth.roles(); track role) {
+              <span class="role-pill">{{ roleLabels[role] }}</span>
+            }
+          </div>
+        </div>
+        <mat-divider />
+        <a mat-menu-item [href]="auth.accountUrl()" target="_blank">
+          <mat-icon>manage_accounts</mat-icon><span>My Keycloak account</span>
+        </a>
+        <button mat-menu-item (click)="auth.logout()">
+          <mat-icon>logout</mat-icon><span>Log out</span>
+        </button>
+      </mat-menu>
+    } @else {
+      <button matButton class="signup-button" (click)="auth.register()">Sign up</button>
+      <button matButton="filled" (click)="auth.login()"><mat-icon>login</mat-icon> Log in</button>
+    }
+
+    <!-- Menu button (phones): the same links in a dropdown -->
+    <button
+      matIconButton
+      class="mobile-menu-button"
+      [matMenuTriggerFor]="mobileMenu"
+      aria-label="Open the menu"
+    >
+      <mat-icon>menu</mat-icon>
+    </button>
+    <mat-menu #mobileMenu="matMenu" xPosition="before" class="mobile-menu">
+      @for (section of sections(); track section.title; let first = $first) {
+        @if (!first) {
+          <mat-divider />
+        }
+        @for (item of section.items; track item.route) {
+          <a mat-menu-item [routerLink]="item.route">
+            <mat-icon>{{ item.icon }}</mat-icon><span>{{ item.label }}</span>
+          </a>
+        }
+      }
+    </mat-menu>
+  </div>
+</header>

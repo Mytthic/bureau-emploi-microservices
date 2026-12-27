@@ -1,0 +1,67 @@
+<section class="hero">
+  <div>
+    <h1>
+      @if (auth.isLoggedIn()) {
+        Welcome back, {{ auth.fullName() }}
+      } @else {
+        Welcome to {{ appName }}
+      }
+    </h1>
+    <p>
+      Find a job, recruit candidates, follow trainings and build trust between candidates and
+      companies, all in one place.
+    </p>
+    @if (auth.isLoggedIn()) {
+      <div class="hero__roles">
+        @for (role of auth.roles(); track role) {
+          <span class="hero__role">{{ roleLabels[role] }}</span>
+        }
+      </div>
+    } @else {
+      <div class="hero__actions">
+        <button matButton="filled" (click)="auth.login()"><mat-icon>login</mat-icon> Log in</button>
+        <button matButton="outlined" (click)="auth.register()">Create an account</button>
+      </div>
+    }
+  </div>
+  <mat-icon class="hero__icon">diversity_3</mat-icon>
+</section>
+
+<app-page-header title="Shortcuts" subtitle="The spaces available with your role" />
+
+<div class="card-grid">
+  @for (item of shortcuts(); track item.route) {
+    <a [routerLink]="item.route" class="shortcut">
+      <mat-card appearance="outlined">
+        <mat-card-content>
+          <mat-icon>{{ item.icon }}</mat-icon>
+          <span>{{ item.label }}</span>
+        </mat-card-content>
+      </mat-card>
+    </a>
+  }
+</div>
+
+@if (auth.isLoggedIn()) {
+  <mat-card appearance="outlined" class="check">
+    <mat-card-header>
+      <mat-card-title>Backend connection check</mat-card-title>
+      <mat-card-subtitle>
+        Calls GET /api/test/hello (MS0 test-service) through the gateway with your token.
+      </mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      @if (checkResult(); as result) {
+        <p class="check__result" [class.check__result--ok]="result.ok">
+          <mat-icon>{{ result.ok ? 'check_circle' : 'error' }}</mat-icon>
+          {{ result.text }}
+        </p>
+      }
+    </mat-card-content>
+    <mat-card-actions>
+      <button matButton="tonal" (click)="checkBackend()" [disabled]="checking()">
+        <mat-icon>lan</mat-icon> {{ checking() ? 'Checking...' : 'Test the connection' }}
+      </button>
+    </mat-card-actions>
+  </mat-card>
+}

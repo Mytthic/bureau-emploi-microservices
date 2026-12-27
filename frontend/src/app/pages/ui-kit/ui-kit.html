@@ -1,0 +1,168 @@
+<app-page-header
+  title="UI kit"
+  subtitle="The shared design. Use these pieces in your pages so the whole app looks the same."
+  icon="palette"
+/>
+
+<section>
+  <h2 class="section-title">Colours</h2>
+  <div class="swatches">
+    @for (color of colors; track color.name) {
+      <div
+        class="swatch"
+        [style.background]="'var(' + color.variable + ')'"
+        [style.color]="'var(' + color.text + ')'"
+      >
+        <strong>{{ color.name }}</strong>
+        <code>{{ color.variable }}</code>
+      </div>
+    }
+  </div>
+</section>
+
+<section>
+  <h2 class="section-title">Buttons</h2>
+  <mat-card appearance="outlined">
+    <mat-card-content class="row">
+      <button matButton="filled">Main action</button>
+      <button matButton="tonal">Secondary</button>
+      <button matButton="outlined">Outlined</button>
+      <button matButton>Text</button>
+      <button matButton="filled" class="danger-button" (click)="askConfirm()">
+        <mat-icon>delete</mat-icon> Delete (confirm dialog)
+      </button>
+      <button matIconButton aria-label="Edit"><mat-icon>edit</mat-icon></button>
+      <button matButton="outlined" (click)="showError()">Show an error message</button>
+    </mat-card-content>
+  </mat-card>
+  <p class="hint">Rule: one <code>filled</code> button per screen for the main action.</p>
+</section>
+
+<section>
+  <h2 class="section-title">Status badges</h2>
+  <mat-card appearance="outlined">
+    <mat-card-content class="row">
+      @for (status of statuses; track status) {
+        <app-status-badge [status]="status" />
+      }
+    </mat-card-content>
+  </mat-card>
+</section>
+
+<section>
+  <h2 class="section-title">Form</h2>
+  <mat-card appearance="outlined">
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="submit()" class="form-grid">
+        <mat-form-field>
+          <mat-label>Job title</mat-label>
+          <input matInput formControlName="title" placeholder="e.g. Java developer" />
+          @if (form.controls.title.hasError('required')) {
+            <mat-error>The title is required</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>City</mat-label>
+          <input matInput formControlName="city" />
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Contract</mat-label>
+          <mat-select formControlName="contract">
+            <mat-option value="CDI">CDI</mat-option>
+            <mat-option value="CDD">CDD</mat-option>
+            <mat-option value="STAGE">Internship</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Start date</mat-label>
+          <input matInput [matDatepicker]="picker" formControlName="startDate" />
+          <mat-datepicker-toggle matIconSuffix [for]="picker" />
+          <mat-datepicker #picker />
+        </mat-form-field>
+
+        <mat-form-field class="full-width">
+          <mat-label>Description</mat-label>
+          <textarea matInput rows="3" formControlName="description"></textarea>
+          <mat-hint>Optional</mat-hint>
+        </mat-form-field>
+
+        <div class="form-actions full-width">
+          <button matButton type="button" (click)="form.reset()">Reset</button>
+          <button matButton="filled" type="submit">Save</button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</section>
+
+<section>
+  <h2 class="section-title">Table</h2>
+  <mat-card appearance="outlined">
+    <div class="table-wrapper">
+      <table mat-table [dataSource]="rows">
+        <ng-container matColumnDef="title">
+          <th mat-header-cell *matHeaderCellDef>Title</th>
+          <td mat-cell *matCellDef="let row">{{ row.title }}</td>
+        </ng-container>
+        <ng-container matColumnDef="company">
+          <th mat-header-cell *matHeaderCellDef>Company</th>
+          <td mat-cell *matCellDef="let row">{{ row.company }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let row"><app-status-badge [status]="row.status" /></td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    </div>
+  </mat-card>
+</section>
+
+<section>
+  <h2 class="section-title">Cards</h2>
+  <div class="card-grid">
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-icon matCardAvatar>work</mat-icon>
+        <mat-card-title>Java developer</mat-card-title>
+        <mat-card-subtitle>TechCorp · Tunis</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <p>Spring Boot, microservices, PostgreSQL. 2 years of experience.</p>
+      </mat-card-content>
+      <mat-card-actions align="end">
+        <button matButton>Details</button>
+        <button matButton="filled">Apply</button>
+      </mat-card-actions>
+    </mat-card>
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-icon matCardAvatar>school</mat-icon>
+        <mat-card-title>Angular training</mat-card-title>
+        <mat-card-subtitle>12 sessions · Online</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <p>Learn components, routing, forms and HTTP calls.</p>
+      </mat-card-content>
+      <mat-card-actions align="end">
+        <button matButton="tonal">Enroll</button>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+</section>
+
+<section>
+  <h2 class="section-title">Empty and loading states</h2>
+  <div class="card-grid">
+    <mat-card appearance="outlined">
+      <app-empty-state icon="inbox" title="No applications yet" message="They will appear here." />
+    </mat-card>
+    <mat-card appearance="outlined">
+      <app-loading-state message="Loading offers..." />
+    </mat-card>
+  </div>
+</section>
