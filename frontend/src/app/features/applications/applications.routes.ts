@@ -5,7 +5,7 @@ import { ApplicationHome } from './pages/application-home/application-home';
 import { MyApplications } from './pages/my-applications/my-applications';
 import { ApplicationDetail } from './pages/application-detail/application-detail';
 import { AllApplications } from './pages/all-applications/all-applications';
-import { JobApplications } from './pages/job-applications/job-applications';
+import { ReceivedApplications } from './pages/received-applications/received-applications';
 
 /**
  * MS3 application-service: the pages of this feature.
@@ -27,11 +27,11 @@ export const APPLICATIONS_ROUTES: Routes = [
     title: 'My applications',
   },
   {
-    path: 'job',
-    component: JobApplications,
+    path: 'received',
+    component: ReceivedApplications,
     canActivate: [authGuard],
-    data: { roles: [Role.RECRUTEUR, Role.ADMIN] },
-    title: 'Applications to my job offer',
+    data: { roles: [Role.RECRUTEUR] },
+    title: 'Received applications',
   },
   {
     path: 'all',
@@ -40,7 +40,7 @@ export const APPLICATIONS_ROUTES: Routes = [
     data: { roles: [Role.ADMIN] },
     title: 'All applications',
   },
-  // keep ':id' LAST: otherwise 'mine', 'job' or 'all' would be read as an id
+  // keep ':id' LAST: otherwise 'mine', 'received' or 'all' would be read as an id
   {
     path: ':id',
     component: ApplicationDetail,

@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Observable, forkJoin } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -15,13 +15,20 @@ import { EmptyState, LoadingState, PageHeader, StatusBadge } from '@shared/ui';
 import {
   Application,
   ApplicationHistory,
+  ApplicationRequest,
   ApplicationStatus,
   Evaluation,
   INTERVIEW_MODE_LABELS,
   Interview,
+  canDelete,
+  canEdit,
   candidateLabel,
   isFinal,
 } from '../../models/application.model';
+import {
+  ApplicationFormData,
+  ApplicationFormDialog,
+} from '../../components/application-form-dialog/application-form-dialog';
 import { ApplicationsApi } from '../../services/applications.api';
 import { CommentDialog, CommentDialogData } from '../../components/comment-dialog/comment-dialog';
 import {
@@ -45,10 +52,11 @@ const NEXT_STEP: Partial<Record<ApplicationStatus, { status: ApplicationStatus; 
 /**
  * /applications/:id (CANDIDAT owner, RECRUTEUR of the offer, ADMIN)
  * One application: information, status history and interviews.
- * - the candidate can withdraw it and confirm a planned interview;
+ * - the candidate can edit it (while SUBMITTED or warned), delete it (except once ACCEPTED),
+ *   confirm a planned interview and join the online meeting;
  * - the recruiter moves it forward or rejects it, plans / reschedules / cancels / completes
  *   interviews and evaluates them;
- * - the admin only looks (supervision).
+ * - the admin supervises: puts a warning (the recruiter no longer sees it) or lifts it.
  * The backend checks every rule again: these buttons are only shown when the action makes sense.
  */
 @Component({
@@ -66,13 +74,14 @@ const NEXT_STEP: Partial<Record<ApplicationStatus, { status: ApplicationStatus; 
     StatusBadge,
   ],
   templateUrl: './application-detail.html',
-  styleUrl: './application-detail.scss',
+  styleUrls: ['./application-detail.scss', '../../applications.shared.scss'],
 })
 export class ApplicationDetail implements OnInit {
   /** From the URL /applications/:id */
   readonly id = input.required<string>();
 
   private readonly api = inject(ApplicationsApi);
+  private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(ConfirmService);
   private readonly notify = inject(NotificationService);
@@ -91,6 +100,8 @@ export class ApplicationDetail implements OnInit {
   protected readonly evaluations = signal<Record<string, Evaluation>>({});
 
   protected readonly isFinal = isFinal;
+  protected readonly canEdit = canEdit;
+  protected readonly canDelete = canDelete;
   protected readonly candidateLabel = candidateLabel;
   protected readonly modeLabels = INTERVIEW_MODE_LABELS;
 
@@ -109,7 +120,7 @@ export class ApplicationDetail implements OnInit {
   /** Where "Back" goes, depending on the role. */
   protected readonly back = computed(() => {
     if (this.isCandidate) return { link: '/applications/mine', query: {} };
-    if (this.isRecruiter) return { link: '/applications/job', query: { jobId: this.application()?.jobOfferId } };
+    if (this.isRecruiter) return { link: '/applications/received', query: {} };
     return { link: '/applications/all', query: {} };
   });
 
@@ -145,16 +156,36 @@ export class ApplicationDetail implements OnInit {
 
   // =================================================================== candidate
 
-  withdraw(): void {
+  edit(): void {
+    const application = this.application();
+    if (!application) return;
+    this.dialog
+      .open<ApplicationFormDialog, ApplicationFormData, ApplicationRequest>(ApplicationFormDialog, {
+        data: { application },
+        width: '560px',
+      })
+      .afterClosed()
+      .subscribe((body) => {
+        if (!body) return;
+        const message = application.warned ? 'Application corrected: the warning is lifted' : 'Application updated';
+        this.run(this.api.update(application.id, body), message);
+      });
+  }
+
+  remove(): void {
     this.confirm
       .ask({
-        title: 'Withdraw this application?',
-        message: 'The recruiter will no longer process it and planned interviews will be cancelled.',
-        confirmText: 'Withdraw',
+        title: 'Delete this application?',
+        message: 'It will disappear completely (also for the recruiter), with its history and interviews. This cannot be undone.',
+        confirmText: 'Delete',
         danger: true,
       })
       .subscribe((yes) => {
-        if (yes) this.run(this.api.withdraw(this.id()), 'Application withdrawn');
+        if (!yes) return;
+        this.api.deleteMine(this.id()).subscribe(() => {
+          this.notify.success('Application deleted');
+          this.router.navigateByUrl('/applications/mine');
+        });
       });
   }
 
@@ -243,6 +274,26 @@ export class ApplicationDetail implements OnInit {
         this.evaluations.update((all) => ({ ...all, [interview.id]: updated }));
       });
     });
+  }
+
+  // =================================================================== admin: warnings
+
+  warn(): void {
+    this.askComment({
+      title: 'Put a warning on this application?',
+      message:
+        'The recruiter will no longer see it. The candidate will see your reason and can correct it (this lifts the warning) or delete it.',
+      confirmText: 'Put a warning',
+      label: 'Reason (shown to the candidate)',
+      required: true,
+      danger: true,
+    }).subscribe((reason) => {
+      if (reason) this.run(this.api.warn(this.id(), reason), 'Warning sent to the candidate');
+    });
+  }
+
+  liftWarning(): void {
+    this.run(this.api.liftWarning(this.id()), 'Warning lifted: the recruiter sees the application again');
   }
 
   // =================================================================== helpers

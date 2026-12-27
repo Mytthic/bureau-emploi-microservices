@@ -11,6 +11,10 @@ export interface CommentDialogData {
   confirmText: string;
   /** true = red button (reject) */
   danger?: boolean;
+  /** true = the text is mandatory (e.g. the reason of a warning) */
+  required?: boolean;
+  /** label of the text field */
+  label?: string;
 }
 
 /**
@@ -25,10 +29,12 @@ export interface CommentDialogData {
     <mat-dialog-content>
       <p>{{ data.message }}</p>
       <mat-form-field class="full-width">
-        <mat-label>Comment (optional, visible in the history)</mat-label>
+        <mat-label>{{ data.label ?? 'Comment (optional, visible in the history)' }}</mat-label>
         <textarea matInput [formControl]="comment" rows="4"></textarea>
         @if (comment.hasError('maxlength')) {
           <mat-error>At most 1000 characters</mat-error>
+        } @else if (comment.hasError('required')) {
+          <mat-error>Required</mat-error>
         }
       </mat-form-field>
     </mat-dialog-content>
@@ -43,7 +49,12 @@ export interface CommentDialogData {
 export class CommentDialog {
   protected readonly data = inject<CommentDialogData>(MAT_DIALOG_DATA);
   private readonly dialogRef = inject(MatDialogRef<CommentDialog, string>);
-  protected readonly comment = new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1000)] });
+  protected readonly comment = new FormControl('', {
+    nonNullable: true,
+    validators: this.data.required
+      ? [Validators.required, Validators.pattern(/\S/), Validators.maxLength(1000)]
+      : [Validators.maxLength(1000)],
+  });
 
   protected confirm(): void {
     this.dialogRef.close(this.comment.value.trim());

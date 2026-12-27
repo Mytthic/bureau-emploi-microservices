@@ -2,8 +2,17 @@
   <a matButton="outlined" [routerLink]="back().link" [queryParams]="back().query"><mat-icon>arrow_back</mat-icon> Back</a>
   <button matButton="outlined" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
   @if (application(); as a) {
-    @if (isMine() && !isFinal(a.status)) {
-      <button matButton="filled" class="danger-button" (click)="withdraw()"><mat-icon>undo</mat-icon> Withdraw</button>
+    @if (isMine() && canEdit(a)) {
+      <button matButton="tonal" (click)="edit()"><mat-icon>edit</mat-icon> {{ a.warned ? 'Correct' : 'Edit' }}</button>
+    }
+    @if (isMine() && canDelete(a)) {
+      <button matButton="filled" class="danger-button" (click)="remove()"><mat-icon>delete</mat-icon> Delete</button>
+    }
+    @if (isAdmin && !a.warned && !isFinal(a.status)) {
+      <button matButton="filled" class="danger-button" (click)="warn()"><mat-icon>warning</mat-icon> Put a warning</button>
+    }
+    @if (isAdmin && a.warned) {
+      <button matButton="tonal" (click)="liftWarning()"><mat-icon>check</mat-icon> Lift the warning</button>
     }
   }
 </app-page-header>
@@ -24,6 +33,25 @@
   </mat-card>
 } @else {
   @let a = application()!;
+
+  <!-- Warning by an administrator (seen by the candidate and the admin; the recruiter cannot open it) -->
+  @if (a.warned) {
+    <div class="warning-banner" role="alert">
+      <mat-icon>warning</mat-icon>
+      <div>
+        <strong>Warning from an administrator</strong>
+        <p>{{ a.warningReason }}</p>
+        <span class="muted">
+          {{ a.warnedAt | date: 'medium' }} ·
+          @if (isMine()) {
+            Correct your application (this lifts the warning) or delete it. Until then, the recruiter does not see it.
+          } @else {
+            The recruiter does not see this application until it is corrected or the warning is lifted.
+          }
+        </span>
+      </div>
+    </div>
+  }
 
   <!-- Recruiter decision bar -->
   @if (isRecruiter && !isFinal(a.status)) {
@@ -122,7 +150,17 @@
                 <div class="muted">{{ i.durationMinutes }} min · {{ modeLabels[i.mode] }}</div>
               </div>
               <app-status-badge [status]="i.status" />
+              @if (i.meetingLink && (i.status === 'SCHEDULED' || i.status === 'CONFIRMED')) {
+                <a matButton="filled" class="join" [href]="i.meetingLink" target="_blank" rel="noopener">
+                  <mat-icon>videocam</mat-icon> Join the meeting
+                </a>
+              }
             </div>
+            @if (i.meetingLink) {
+              <div class="meeting-link muted">
+                <mat-icon inline>link</mat-icon> <a [href]="i.meetingLink" target="_blank" rel="noopener">{{ i.meetingLink }}</a>
+              </div>
+            }
 
             <div class="interview__actions">
               <!-- candidate -->

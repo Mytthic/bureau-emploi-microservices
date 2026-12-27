@@ -37,7 +37,12 @@ export class ApplicationsApi {
     return this.api.put<Application>(`/api/applications/${id}`, body);
   }
 
-  /** CANDIDAT: withdraw my application (before a final decision). */
+  /** CANDIDAT: delete my application (except once ACCEPTED): it disappears for everybody. */
+  deleteMine(id: string): Observable<void> {
+    return this.api.delete<void>(`/api/applications/${id}`);
+  }
+
+  /** CANDIDAT: withdraw my application (before a final decision). Kept for the API, the pages use deleteMine. */
   withdraw(id: string, reason?: string): Observable<Application> {
     return this.api.post<Application>(`/api/applications/${id}/withdraw`, { reason: reason || null });
   }
@@ -48,6 +53,11 @@ export class ApplicationsApi {
   }
 
   // ---------------------------------------------------------------- recruiter
+
+  /** RECRUTEUR: every application in progress or accepted on my job offers (warned ones are hidden). */
+  received(): Observable<Application[]> {
+    return this.api.get<ListOrPage<Application>>('/api/applications/received').pipe(map(asList));
+  }
 
   /** RECRUTEUR (owner of the offer), ADMIN: applications to one job offer. */
   byJobOffer(jobOfferId: string): Observable<Application[]> {
@@ -62,14 +72,14 @@ export class ApplicationsApi {
   /** RECRUTEUR: plan an interview. scheduledAt = "2026-12-30T10:00:00" (local time). */
   scheduleInterview(
     applicationId: string,
-    body: { scheduledAt: string; durationMinutes: number; mode: InterviewMode },
+    body: { scheduledAt: string; durationMinutes: number; mode: InterviewMode; meetingLink?: string | null },
   ): Observable<Interview> {
     return this.api.post<Interview>(`/api/applications/${applicationId}/interviews`, body);
   }
 
   rescheduleInterview(
     interviewId: string,
-    body: { scheduledAt: string; durationMinutes?: number; mode?: InterviewMode },
+    body: { scheduledAt: string; durationMinutes?: number; mode?: InterviewMode; meetingLink?: string | null },
   ): Observable<Interview> {
     return this.api.patch<Interview>(`/api/interviews/${interviewId}/reschedule`, body);
   }
@@ -108,9 +118,14 @@ export class ApplicationsApi {
     return this.api.get<ListOrPage<Application>>('/api/applications', { status }).pipe(map(asList));
   }
 
-  /** ADMIN: delete an application and everything attached to it. */
-  delete(id: string): Observable<void> {
-    return this.api.delete<void>(`/api/applications/${id}`);
+  /** ADMIN: put a warning (the recruiter no longer sees the application). */
+  warn(id: string, reason: string): Observable<Application> {
+    return this.api.post<Application>(`/api/applications/${id}/warning`, { reason });
+  }
+
+  /** ADMIN: lift the warning (the recruiter sees the application again). */
+  liftWarning(id: string): Observable<Application> {
+    return this.api.delete<Application>(`/api/applications/${id}/warning`);
   }
 
   // ---------------------------------------------------------------- shared (candidate, recruiter, admin)

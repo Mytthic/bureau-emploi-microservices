@@ -6,7 +6,7 @@
       <mat-card-header>
         <mat-icon matCardAvatar>assignment_ind</mat-icon>
         <mat-card-title>My applications</mat-card-title>
-        <mat-card-subtitle>Apply, follow, edit or withdraw</mat-card-subtitle>
+        <mat-card-subtitle>Apply, follow, edit or delete</mat-card-subtitle>
       </mat-card-header>
       <mat-card-actions>
         <a matButton="filled" routerLink="/applications/mine">Open</a>
@@ -19,7 +19,7 @@
       <mat-card-header>
         <mat-icon matCardAvatar>admin_panel_settings</mat-icon>
         <mat-card-title>All applications</mat-card-title>
-        <mat-card-subtitle>Supervise, filter by status, delete</mat-card-subtitle>
+        <mat-card-subtitle>Supervise, filter, put or lift warnings</mat-card-subtitle>
       </mat-card-header>
       <mat-card-actions>
         <a matButton="filled" routerLink="/applications/all">Open</a>
@@ -31,11 +31,11 @@
     <mat-card appearance="outlined">
       <mat-card-header>
         <mat-icon matCardAvatar>work</mat-icon>
-        <mat-card-title>Applications to my job offer</mat-card-title>
-        <mat-card-subtitle>Review, shortlist, interview, evaluate, decide</mat-card-subtitle>
+        <mat-card-title>Received applications</mat-card-title>
+        <mat-card-subtitle>Pending and accepted candidates on your job offers</mat-card-subtitle>
       </mat-card-header>
       <mat-card-actions>
-        <a matButton="filled" routerLink="/applications/job">Open</a>
+        <a matButton="filled" routerLink="/applications/received">Open</a>
       </mat-card-actions>
     </mat-card>
   }

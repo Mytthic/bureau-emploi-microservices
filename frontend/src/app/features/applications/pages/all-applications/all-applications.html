@@ -50,7 +50,12 @@
 
           <ng-container matColumnDef="status">
             <th mat-header-cell *matHeaderCellDef>Status</th>
-            <td mat-cell *matCellDef="let a"><app-status-badge [status]="a.status" /></td>
+            <td mat-cell *matCellDef="let a">
+              <app-status-badge [status]="a.status" />
+              @if (a.warned) {
+                <span class="warning-chip" [matTooltip]="a.warningReason"><mat-icon>warning</mat-icon> Warned</span>
+              }
+            </td>
           </ng-container>
 
           <ng-container matColumnDef="appliedAt">
@@ -64,9 +69,15 @@
               <a matIconButton [routerLink]="['/applications', a.id]" matTooltip="Details, history and interviews">
                 <mat-icon>visibility</mat-icon>
               </a>
-              <button matIconButton (click)="remove(a)" matTooltip="Delete">
-                <mat-icon>delete</mat-icon>
-              </button>
+              @if (a.warned) {
+                <button matIconButton (click)="liftWarning(a)" matTooltip="Lift the warning">
+                  <mat-icon>check_circle</mat-icon>
+                </button>
+              } @else if (!isFinal(a.status)) {
+                <button matIconButton (click)="warn(a)" matTooltip="Put a warning (hides it from the recruiter)">
+                  <mat-icon>warning</mat-icon>
+                </button>
+              }
             </td>
           </ng-container>
 

@@ -3,6 +3,13 @@
   <button matButton="filled" (click)="apply()"><mat-icon>add</mat-icon> Apply</button>
 </app-page-header>
 
+@if (hasWarning()) {
+  <div class="warning-banner" role="alert">
+    <mat-icon>warning</mat-icon>
+    <span>An administrator put a warning on one of your applications. Open it to read the reason, then correct or delete it.</span>
+  </div>
+}
+
 <mat-card appearance="outlined">
   <mat-card-content>
     @if (loading()) {
@@ -31,7 +38,14 @@
 
           <ng-container matColumnDef="status">
             <th mat-header-cell *matHeaderCellDef>Status</th>
-            <td mat-cell *matCellDef="let a"><app-status-badge [status]="a.status" /></td>
+            <td mat-cell *matCellDef="let a">
+              <app-status-badge [status]="a.status" />
+              @if (a.warned) {
+                <span class="warning-chip" [matTooltip]="a.warningReason">
+                  <mat-icon>warning</mat-icon> Warning
+                </span>
+              }
+            </td>
           </ng-container>
 
           <ng-container matColumnDef="appliedAt">
@@ -45,14 +59,14 @@
               <a matIconButton [routerLink]="['/applications', a.id]" matTooltip="Details, history and interviews">
                 <mat-icon>visibility</mat-icon>
               </a>
-              @if (a.status === 'SUBMITTED') {
-                <button matIconButton (click)="edit(a)" matTooltip="Edit CV and cover letter">
+              @if (canEdit(a)) {
+                <button matIconButton (click)="edit(a)" [matTooltip]="a.warned ? 'Correct it (lifts the warning)' : 'Edit CV and cover letter'">
                   <mat-icon>edit</mat-icon>
                 </button>
               }
-              @if (!isFinal(a.status)) {
-                <button matIconButton (click)="withdraw(a)" matTooltip="Withdraw">
-                  <mat-icon>undo</mat-icon>
+              @if (canDelete(a)) {
+                <button matIconButton (click)="remove(a)" matTooltip="Delete">
+                  <mat-icon>delete</mat-icon>
                 </button>
               }
             </td>

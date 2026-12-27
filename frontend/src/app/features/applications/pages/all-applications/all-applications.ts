@@ -7,15 +7,17 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ConfirmService } from '@shared/services/confirm.service';
+import { MatDialog } from '@angular/material/dialog';
 import { NotificationService } from '@shared/services/notification.service';
 import { EmptyState, LoadingState, PageHeader, StatusBadge } from '@shared/ui';
-import { Application, ApplicationStatus, candidateLabel } from '../../models/application.model';
+import { Application, ApplicationStatus, candidateLabel, isFinal } from '../../models/application.model';
+import { CommentDialog, CommentDialogData } from '../../components/comment-dialog/comment-dialog';
 import { ApplicationsApi } from '../../services/applications.api';
 
 /**
  * ADMIN: /applications/all
- * Supervision of every application: filter by status, open the details, delete.
+ * Supervision of every application: filter by status (or only the warned ones), open the details,
+ * put a warning (the recruiter no longer sees it) or lift it. The admin does not delete applications.
  * (The ADMIN does not take recruitment decisions: that is the recruiter's job.)
  */
 @Component({
@@ -35,17 +37,18 @@ import { ApplicationsApi } from '../../services/applications.api';
     StatusBadge,
   ],
   templateUrl: './all-applications.html',
-  styleUrl: './all-applications.scss',
+  styleUrls: ['./all-applications.scss', '../../applications.shared.scss'],
 })
 export class AllApplications implements OnInit {
   private readonly api = inject(ApplicationsApi);
-  private readonly confirm = inject(ConfirmService);
+  private readonly dialog = inject(MatDialog);
   private readonly notify = inject(NotificationService);
 
-  /** null = every status */
-  protected readonly filter = signal<ApplicationStatus | null>(null);
-  protected readonly filters: { value: ApplicationStatus | null; label: string }[] = [
+  /** null = every status, 'WARNED' = only the applications with a warning */
+  protected readonly filter = signal<ApplicationStatus | 'WARNED' | null>(null);
+  protected readonly filters: { value: ApplicationStatus | 'WARNED' | null; label: string }[] = [
     { value: null, label: 'All' },
+    { value: 'WARNED', label: 'Warned' },
     { value: 'SUBMITTED', label: 'Submitted' },
     { value: 'UNDER_REVIEW', label: 'Under review' },
     { value: 'SHORTLISTED', label: 'Shortlisted' },
@@ -59,6 +62,7 @@ export class AllApplications implements OnInit {
   protected readonly failed = signal(false);
   protected readonly applications = signal<Application[]>([]);
   protected readonly count = computed(() => this.applications().length);
+  protected readonly isFinal = isFinal;
 
   protected readonly columns = ['candidate', 'jobOffer', 'status', 'appliedAt', 'actions'];
   protected readonly candidateLabel = candidateLabel;
@@ -67,7 +71,7 @@ export class AllApplications implements OnInit {
     this.load();
   }
 
-  setFilter(value: ApplicationStatus | null): void {
+  setFilter(value: ApplicationStatus | 'WARNED' | null): void {
     this.filter.set(value);
     this.load();
   }
@@ -75,9 +79,10 @@ export class AllApplications implements OnInit {
   load(): void {
     this.loading.set(true);
     this.failed.set(false);
-    this.api.all(this.filter()).subscribe({
+    const filter = this.filter();
+    this.api.all(filter === 'WARNED' ? null : filter).subscribe({
       next: (list) => {
-        this.applications.set(list);
+        this.applications.set(filter === 'WARNED' ? list.filter((a) => a.warned) : list);
         this.loading.set(false);
       },
       error: () => {
@@ -87,22 +92,34 @@ export class AllApplications implements OnInit {
     });
   }
 
-  remove(application: Application): void {
-    this.confirm
-      .ask({
-        title: 'Delete this application?',
-        message:
-          'The application, its history, its interviews and its evaluations will be deleted for good. ' +
-          'To keep a trace, the candidate should withdraw it instead.',
-        confirmText: 'Delete',
-        danger: true,
+  warn(application: Application): void {
+    this.dialog
+      .open<CommentDialog, CommentDialogData, string>(CommentDialog, {
+        data: {
+          title: 'Put a warning on this application?',
+          message:
+            'The recruiter will no longer see it. The candidate will see your reason and can correct it (this lifts the warning) or delete it.',
+          confirmText: 'Put a warning',
+          label: 'Reason (shown to the candidate)',
+          required: true,
+          danger: true,
+        },
+        width: '480px',
       })
-      .subscribe((yes) => {
-        if (!yes) return;
-        this.api.delete(application.id).subscribe(() => {
-          this.notify.success('Application deleted');
+      .afterClosed()
+      .subscribe((reason) => {
+        if (!reason) return;
+        this.api.warn(application.id, reason).subscribe(() => {
+          this.notify.success('Warning sent to the candidate');
           this.load();
         });
       });
+  }
+
+  liftWarning(application: Application): void {
+    this.api.liftWarning(application.id).subscribe(() => {
+      this.notify.success('Warning lifted');
+      this.load();
+    });
   }
 }

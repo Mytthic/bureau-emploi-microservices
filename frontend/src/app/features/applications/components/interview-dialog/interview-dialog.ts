@@ -17,6 +17,8 @@ export interface InterviewDialogResult {
   scheduledAt: string;
   durationMinutes: number;
   mode: InterviewMode;
+  /** null = a Jitsi Meet room is created automatically (VIDEO), or no link (other modes). */
+  meetingLink: string | null;
 }
 
 /** The date must be in the future (same rule as the backend, @Future). */
@@ -61,6 +63,17 @@ function futureDate(control: AbstractControl): ValidationErrors | null {
           </mat-select>
         </mat-form-field>
 
+        @if (form.controls.mode.value === 'VIDEO') {
+          <mat-form-field class="full-width">
+            <mat-label>Meeting link (optional)</mat-label>
+            <input matInput formControlName="meetingLink" placeholder="https://meet.google.com/abc-defg-hij" />
+            <mat-hint>Empty = a Jitsi Meet room is created for you. Or paste your Google Meet link.</mat-hint>
+            @if (form.controls.meetingLink.hasError('pattern')) {
+              <mat-error>Must be an https:// link</mat-error>
+            }
+          </mat-form-field>
+        }
+
         @if (rescheduling) {
           <p class="full-width hint">The candidate will have to confirm the new date.</p>
         }
@@ -92,6 +105,7 @@ export class InterviewDialog {
       [Validators.required, Validators.min(1), Validators.max(480)],
     ],
     mode: [this.data.interview?.mode ?? ('VIDEO' as InterviewMode), Validators.required],
+    meetingLink: [this.data.interview?.meetingLink ?? '', [Validators.pattern(/^https:\/\/\S+$/)]],
   });
 
   protected submit(): void {
@@ -101,6 +115,7 @@ export class InterviewDialog {
       scheduledAt: v.scheduledAt.length === 16 ? v.scheduledAt + ':00' : v.scheduledAt,
       durationMinutes: Number(v.durationMinutes),
       mode: v.mode,
+      meetingLink: v.mode === 'VIDEO' && v.meetingLink.trim() ? v.meetingLink.trim() : null,
     });
   }
 }

@@ -33,6 +33,20 @@ export interface Application {
   coverLetter: string | null;
   status: ApplicationStatus;
   appliedAt: string;
+  /** true = an ADMIN put a warning: the recruiter no longer sees it, the candidate can edit or delete it. */
+  warned: boolean;
+  warningReason: string | null;
+  warnedAt: string | null;
+}
+
+/** The candidate can edit while SUBMITTED, or while a warning is on it (editing lifts the warning). */
+export function canEdit(a: Application): boolean {
+  return a.status === 'SUBMITTED' || (a.warned && !isFinal(a.status));
+}
+
+/** The candidate can delete their application, except once ACCEPTED. */
+export function canDelete(a: Application): boolean {
+  return a.status !== 'ACCEPTED';
 }
 
 /** Name to show for the candidate: full name, else username, else the start of the id. */
@@ -77,6 +91,8 @@ export interface Interview {
   durationMinutes: number;
   mode: InterviewMode;
   status: InterviewStatus;
+  /** Online meeting (VIDEO only): a Jitsi Meet room created automatically, or the recruiter's own link. */
+  meetingLink: string | null;
   recruiterKeycloakId: string;
 }
 
