@@ -25,6 +25,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.jayway.jsonpath.JsonPath;
 
+import tn.bureauemploi.applicationservice.repository.ApplicationCvRepository;
 import tn.bureauemploi.applicationservice.repository.ApplicationHistoryRepository;
 import tn.bureauemploi.applicationservice.repository.ApplicationRepository;
 import tn.bureauemploi.applicationservice.repository.InterviewEvaluationRepository;
@@ -52,6 +53,8 @@ class InterviewControllerTest {
 	@Autowired
 	private ApplicationRepository applicationRepository;
 	@Autowired
+	private ApplicationCvRepository cvRepository;
+	@Autowired
 	private ApplicationHistoryRepository historyRepository;
 	@Autowired
 	private InterviewRepository interviewRepository;
@@ -63,6 +66,7 @@ class InterviewControllerTest {
 		evaluationRepository.deleteAll();
 		interviewRepository.deleteAll();
 		historyRepository.deleteAll();
+		cvRepository.deleteAll();
 		applicationRepository.deleteAll();
 	}
 
@@ -171,7 +175,7 @@ class InterviewControllerTest {
 
 		String newDate = inDays(7);
 		mvc.perform(patch("/api/interviews/" + id + "/reschedule").with(user(SARAH, "RECRUTEUR"))
-						.contentType(MediaType.APPLICATION_JSON).content("{\"scheduledAt\":\"" + newDate + "\",\"mode\":\"ON_SITE\"}"))
+						.contentType(MediaType.APPLICATION_JSON).content("{\"scheduledAt\":\"" + newDate + "\",\"mode\":\"ON_SITE\",\"location\":\"12 rue de Tunis, Tunis\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.status").value("SCHEDULED"))
 				.andExpect(jsonPath("$.mode").value("ON_SITE"))
@@ -197,10 +201,13 @@ class InterviewControllerTest {
 	}
 
 	@Test
-	void candidateCannotCancelOrComplete_returns403() throws Exception {
+	void candidateCannotComplete_returns403_butCanCancel() throws Exception {
 		String id = scheduledInterview();
-		action(id, "cancel", AHMED, "CANDIDAT").andExpect(status().isForbidden());
 		action(id, "complete", AHMED, "CANDIDAT").andExpect(status().isForbidden());
+		action(id, "cancel", OTHER_CANDIDATE, "CANDIDAT").andExpect(status().isForbidden());
+		action(id, "cancel", AHMED, "CANDIDAT").andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("CANCELLED"))
+				.andExpect(jsonPath("$.cancelledBy").value("CANDIDATE"));
 	}
 
 	// ------------------------------------------------------------------ evaluation

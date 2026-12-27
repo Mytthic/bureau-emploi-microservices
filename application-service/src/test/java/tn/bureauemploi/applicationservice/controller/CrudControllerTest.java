@@ -28,6 +28,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import com.jayway.jsonpath.JsonPath;
 
 import tn.bureauemploi.applicationservice.entity.OutboxEvent;
+import tn.bureauemploi.applicationservice.repository.ApplicationCvRepository;
 import tn.bureauemploi.applicationservice.repository.ApplicationHistoryRepository;
 import tn.bureauemploi.applicationservice.repository.ApplicationRepository;
 import tn.bureauemploi.applicationservice.repository.InterviewEvaluationRepository;
@@ -55,6 +56,8 @@ class CrudControllerTest {
 
 	@Autowired private MockMvc mvc;
 	@Autowired private ApplicationRepository applicationRepository;
+	@Autowired
+	private ApplicationCvRepository cvRepository;
 	@Autowired private ApplicationHistoryRepository historyRepository;
 	@Autowired private InterviewRepository interviewRepository;
 	@Autowired private InterviewEvaluationRepository evaluationRepository;
@@ -65,6 +68,7 @@ class CrudControllerTest {
 		evaluationRepository.deleteAll();
 		interviewRepository.deleteAll();
 		historyRepository.deleteAll();
+		cvRepository.deleteAll();
 		applicationRepository.deleteAll();
 	}
 

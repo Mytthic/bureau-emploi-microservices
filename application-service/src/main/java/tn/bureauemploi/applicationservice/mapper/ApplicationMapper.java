@@ -14,7 +14,7 @@ public final class ApplicationMapper {
 	public static ApplicationResponse toResponse(Application a) {
 		return new ApplicationResponse(
 				a.getId(), a.getCandidateId(), a.getCandidateUsername(), a.getCandidateName(),
-				a.getJobOfferId(), a.getCvId(),
+				a.getJobOfferId(), a.getCvId(), a.getCvFileName(),
 				a.getSubmittedCvRef(), a.getCoverLetter(), a.getStatus(), a.getAppliedAt(),
 				a.isWarned(), a.getWarningReason(), a.getWarnedAt());
 	}

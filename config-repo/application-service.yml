@@ -15,6 +15,11 @@ spring:
       # MS3 creates its tables with Flyway (application-service/src/main/resources/db/migration).
       # validate = Hibernate only CHECKS that the @Entity classes match the tables, it never changes them.
       ddl-auto: validate
+  # CV uploads (PDF): 5 MB per file
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 # ---- Address announced to Eureka (the gateway uses it to call this service) ----
 # By default the service announces the PC's network IP (e.g. 192.168.1.18). That IP changes

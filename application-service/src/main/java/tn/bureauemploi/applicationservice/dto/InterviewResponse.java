@@ -14,5 +14,9 @@ public record InterviewResponse(
 		InterviewMode mode,
 		InterviewStatus status,
 		String meetingLink,
+		String location,
+		String rescheduleReason,
+		LocalDateTime proposedAt,
+		String cancelledBy,
 		String recruiterKeycloakId) {
 }

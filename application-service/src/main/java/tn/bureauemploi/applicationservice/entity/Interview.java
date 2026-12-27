@@ -59,6 +59,21 @@ public class Interview {
 	@Column(name = "meeting_link", length = 500)
 	private String meetingLink;
 
+	/** Where an ON_SITE interview takes place (usually the workplace of the job offer). */
+	@Column(name = "location", length = 300)
+	private String location;
+
+	/** RESCHEDULE_REQUESTED: why the candidate asked for another date, and which date they propose. */
+	@Column(name = "reschedule_reason", length = 1000)
+	private String rescheduleReason;
+
+	@Column(name = "proposed_at")
+	private LocalDateTime proposedAt;
+
+	/** CANCELLED: who cancelled it, "CANDIDATE" or "RECRUITER". */
+	@Column(name = "cancelled_by", length = 20)
+	private String cancelledBy;
+
 	@PrePersist
 	void onCreate() {
 		if (status == null) {
@@ -84,6 +99,31 @@ public class Interview {
 
 	public InterviewStatus getStatus() { return status; }
 	public void setStatus(InterviewStatus status) { this.status = status; }
+
+	public String getLocation() { return location; }
+	public void setLocation(String location) { this.location = location; }
+
+	public String getRescheduleReason() { return rescheduleReason; }
+	public LocalDateTime getProposedAt() { return proposedAt; }
+	public String getCancelledBy() { return cancelledBy; }
+
+	/** The candidate asks for another date. */
+	public void requestReschedule(String reason, LocalDateTime proposedAt) {
+		this.status = InterviewStatus.RESCHEDULE_REQUESTED;
+		this.rescheduleReason = reason;
+		this.proposedAt = proposedAt;
+	}
+
+	/** The recruiter set a new date: the request (if any) is answered. */
+	public void clearRescheduleRequest() {
+		this.rescheduleReason = null;
+		this.proposedAt = null;
+	}
+
+	public void cancel(String by) {
+		this.status = InterviewStatus.CANCELLED;
+		this.cancelledBy = by;
+	}
 
 	public String getMeetingLink() { return meetingLink; }
 	public void setMeetingLink(String meetingLink) { this.meetingLink = meetingLink; }

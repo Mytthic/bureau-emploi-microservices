@@ -1,9 +1,13 @@
 package tn.bureauemploi.applicationservice.controller;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -18,7 +22,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.validation.Valid;
 import tn.bureauemploi.applicationservice.dto.ApplicationHistoryResponse;
@@ -28,6 +34,7 @@ import tn.bureauemploi.applicationservice.dto.UpdateApplicationRequest;
 import tn.bureauemploi.applicationservice.dto.UpdateStatusRequest;
 import tn.bureauemploi.applicationservice.dto.WarningRequest;
 import tn.bureauemploi.applicationservice.dto.WithdrawRequest;
+import tn.bureauemploi.applicationservice.entity.ApplicationCv;
 import tn.bureauemploi.applicationservice.entity.ApplicationStatus;
 import tn.bureauemploi.applicationservice.security.CurrentUser;
 import tn.bureauemploi.applicationservice.service.ApplicationService;
@@ -50,13 +57,27 @@ public class ApplicationController {
 
 	// ----------------------------------------------------------------- CANDIDAT
 
-	/** POST /api/applications : submit an application (CANDIDAT). 201 Created. */
-	@PostMapping
+	/** POST /api/applications (JSON, with a CV id) : submit an application (CANDIDAT). 201 Created. */
+	@PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
 	@PreAuthorize("hasRole('CANDIDAT')")
 	public ResponseEntity<ApplicationResponse> submit(@Valid @RequestBody CreateApplicationRequest request,
 			@AuthenticationPrincipal Jwt jwt) {
 		ApplicationResponse created = applicationService.submit(CurrentUser.id(jwt), CurrentUser.username(jwt),
 				CurrentUser.fullName(jwt), request);
+		return ResponseEntity.created(URI.create("/api/applications/" + created.id())).body(created);
+	}
+
+	/**
+	 * POST /api/applications (multipart/form-data) : apply with the CV as a PDF (CANDIDAT). 201 Created.
+	 * Fields: jobOfferId (UUID), coverLetter (optional), cv (the PDF file, 5 MB max).
+	 */
+	@PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	@PreAuthorize("hasRole('CANDIDAT')")
+	public ResponseEntity<ApplicationResponse> submitWithCv(@RequestParam("jobOfferId") UUID jobOfferId,
+			@RequestParam(value = "coverLetter", required = false) String coverLetter,
+			@RequestPart("cv") MultipartFile cv, @AuthenticationPrincipal Jwt jwt) {
+		ApplicationResponse created = applicationService.submitWithCv(CurrentUser.id(jwt), CurrentUser.username(jwt),
+				CurrentUser.fullName(jwt), jobOfferId, coverLetter, cv);
 		return ResponseEntity.created(URI.create("/api/applications/" + created.id())).body(created);
 	}
 
@@ -77,12 +98,24 @@ public class ApplicationController {
 		return applicationService.withdraw(id, CurrentUser.id(jwt), reason);
 	}
 
-	/** PUT /api/applications/{id} : replace CV + cover letter of my application while it is SUBMITTED (CANDIDAT). */
-	@PutMapping("/{id}")
+	/** PUT /api/applications/{id} (JSON) : replace CV id + cover letter, while SUBMITTED or warned (CANDIDAT). */
+	@PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
 	@PreAuthorize("hasRole('CANDIDAT')")
 	public ApplicationResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateApplicationRequest request,
 			@AuthenticationPrincipal Jwt jwt) {
 		return applicationService.update(id, CurrentUser.id(jwt), request);
+	}
+
+	/**
+	 * PUT /api/applications/{id} (multipart) : new cover letter and, optionally, a new PDF (field "cv").
+	 * Same rules: while SUBMITTED or warned (correcting a warned application lifts the warning).
+	 */
+	@PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	@PreAuthorize("hasRole('CANDIDAT')")
+	public ApplicationResponse updateWithCv(@PathVariable UUID id,
+			@RequestParam(value = "coverLetter", required = false) String coverLetter,
+			@RequestPart(value = "cv", required = false) MultipartFile cv, @AuthenticationPrincipal Jwt jwt) {
+		return applicationService.updateWithCv(id, CurrentUser.id(jwt), coverLetter, cv);
 	}
 
 	/**
@@ -162,6 +195,20 @@ public class ApplicationController {
 			Authentication authentication) {
 		return applicationService.findById(id, jwt.getSubject(),
 				CurrentUser.hasRole(authentication, "ADMIN"), CurrentUser.hasRole(authentication, "RECRUTEUR"));
+	}
+
+	/** GET /api/applications/{id}/cv : the CV PDF (owner candidate, recruiter of the offer, ADMIN). */
+	@GetMapping("/{id}/cv")
+	@PreAuthorize("hasAnyRole('CANDIDAT', 'RECRUTEUR', 'ADMIN')")
+	public ResponseEntity<byte[]> cv(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt,
+			Authentication authentication) {
+		ApplicationCv cv = applicationService.getCv(id, jwt.getSubject(),
+				CurrentUser.hasRole(authentication, "ADMIN"), CurrentUser.hasRole(authentication, "RECRUTEUR"));
+		return ResponseEntity.ok()
+				.contentType(MediaType.APPLICATION_PDF)
+				.header(HttpHeaders.CONTENT_DISPOSITION,
+						ContentDisposition.inline().filename(cv.getFileName(), StandardCharsets.UTF_8).build().toString())
+				.body(cv.getData());
 	}
 
 	/** GET /api/applications/{id}/history : status history (owner candidate, recruiter of the offer, ADMIN). */

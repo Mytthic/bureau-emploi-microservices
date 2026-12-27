@@ -13,6 +13,7 @@ public record ApplicationResponse(
 		String candidateName,
 		UUID jobOfferId,
 		UUID cvId,
+		String cvFileName,
 		String submittedCvRef,
 		String coverLetter,
 		ApplicationStatus status,

@@ -31,5 +31,9 @@ public record ScheduleInterviewRequest(
 		/** Optional: your own meeting link (e.g. Google Meet). Empty = a Jitsi Meet link is created for VIDEO. */
 		@Size(max = 500, message = "meetingLink must be at most 500 characters")
 		@Pattern(regexp = "^https://\\S+$", message = "meetingLink must be an https:// link")
-		String meetingLink) {
+		String meetingLink,
+
+		/** Required for an ON_SITE interview: the address (usually the workplace of the job offer). */
+		@Size(max = 300, message = "location must be at most 300 characters")
+		String location) {
 }

@@ -10,6 +10,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import tn.bureauemploi.applicationservice.client.JobOfferClient;
 import tn.bureauemploi.applicationservice.dto.ApplicationHistoryResponse;
@@ -17,6 +18,7 @@ import tn.bureauemploi.applicationservice.dto.ApplicationResponse;
 import tn.bureauemploi.applicationservice.dto.CreateApplicationRequest;
 import tn.bureauemploi.applicationservice.dto.UpdateApplicationRequest;
 import tn.bureauemploi.applicationservice.entity.Application;
+import tn.bureauemploi.applicationservice.entity.ApplicationCv;
 import tn.bureauemploi.applicationservice.entity.ApplicationHistory;
 import tn.bureauemploi.applicationservice.entity.ApplicationStatus;
 import tn.bureauemploi.applicationservice.entity.InterviewStatus;
@@ -26,6 +28,7 @@ import tn.bureauemploi.applicationservice.exception.InvalidRequestException;
 import tn.bureauemploi.applicationservice.exception.ResourceNotFoundException;
 import tn.bureauemploi.applicationservice.mapper.ApplicationMapper;
 import tn.bureauemploi.applicationservice.messaging.OutboxService;
+import tn.bureauemploi.applicationservice.repository.ApplicationCvRepository;
 import tn.bureauemploi.applicationservice.repository.ApplicationHistoryRepository;
 import tn.bureauemploi.applicationservice.repository.ApplicationRepository;
 import tn.bureauemploi.applicationservice.repository.InterviewEvaluationRepository;
@@ -55,11 +58,15 @@ public class ApplicationService {
 	private final InterviewEvaluationRepository evaluationRepository;
 	private final JobOfferClient jobOfferClient;
 	private final OutboxService outboxService;
+	private final CvFileService cvFileService;
+	private final ApplicationCvRepository cvRepository;
 
 	public ApplicationService(ApplicationRepository applicationRepository,
 			ApplicationHistoryRepository historyRepository, InterviewRepository interviewRepository,
 			InterviewEvaluationRepository evaluationRepository, JobOfferClient jobOfferClient,
-			OutboxService outboxService) {
+			OutboxService outboxService, CvFileService cvFileService, ApplicationCvRepository cvRepository) {
+		this.cvFileService = cvFileService;
+		this.cvRepository = cvRepository;
 		this.applicationRepository = applicationRepository;
 		this.historyRepository = historyRepository;
 		this.interviewRepository = interviewRepository;
@@ -77,6 +84,31 @@ public class ApplicationService {
 	@Transactional
 	public ApplicationResponse submit(UUID candidateId, String candidateUsername, String candidateName,
 			CreateApplicationRequest request) {
+		Application saved = create(candidateId, candidateUsername, candidateName, request.jobOfferId(),
+				request.cvId(), request.coverLetter());
+		return ApplicationMapper.toResponse(saved);
+	}
+
+	/**
+	 * POST /api/applications (multipart): the candidate applies with their CV as a PDF.
+	 * The PDF is checked first (400 if it is not a PDF or is too big), then kept as the frozen
+	 * version of the submitted CV.
+	 */
+	@Transactional
+	public ApplicationResponse submitWithCv(UUID candidateId, String candidateUsername, String candidateName,
+			UUID jobOfferId, String coverLetter, MultipartFile cv) {
+		requireValidCoverLetter(coverLetter);
+		CvFileService.CvFile file = cvFileService.read(cv);
+		Application saved = create(candidateId, candidateUsername, candidateName, jobOfferId, UUID.randomUUID(),
+				blankToNull(coverLetter));
+		cvFileService.attach(saved, file);
+		return ApplicationMapper.toResponse(saved);
+	}
+
+	/** Common part of both ways of applying: rules, application row, first history line. */
+	private Application create(UUID candidateId, String candidateUsername, String candidateName, UUID jobOfferId,
+			UUID cvId, String coverLetter) {
+		CreateApplicationRequest request = new CreateApplicationRequest(jobOfferId, cvId, coverLetter);
 		// MS2: the offer must be open (PUBLISHED)
 		if (!jobOfferClient.isOpenForApplications(request.jobOfferId())) {
 			throw new ConflictException("This job offer is not open for applications.");
@@ -103,7 +135,7 @@ public class ApplicationService {
 		// saveAndFlush: if two identical requests arrive together, the UNIQUE constraint fails here (-> 409)
 		Application saved = applicationRepository.saveAndFlush(application);
 		addHistory(saved, null, ApplicationStatus.SUBMITTED, candidateId.toString(), "Application submitted");
-		return ApplicationMapper.toResponse(saved);
+		return saved;
 	}
 
 	/** GET /api/applications/me */
@@ -134,14 +166,7 @@ public class ApplicationService {
 	@Transactional
 	public ApplicationResponse update(UUID applicationId, UUID candidateId, UpdateApplicationRequest request) {
 		Application application = getOrThrow(applicationId);
-		if (!application.getCandidateId().equals(candidateId)) {
-			throw new ForbiddenOperationException("You can only modify your own applications.");
-		}
-		boolean correctingWarning = application.isWarned() && !application.getStatus().isFinal();
-		if (application.getStatus() != ApplicationStatus.SUBMITTED && !correctingWarning) {
-			throw new ConflictException("An application can only be modified while it is SUBMITTED (current: "
-					+ application.getStatus() + ")");
-		}
+		boolean correctingWarning = requireEditable(application, candidateId);
 		if (!request.cvId().equals(application.getCvId())) {
 			application.setCvId(request.cvId());
 			// new frozen reference for the new CV. TODO MS1: immutable CV version returned by MS1.
@@ -152,6 +177,63 @@ public class ApplicationService {
 			application.clearWarning();   // corrected by the candidate: the recruiter sees it again
 		}
 		return ApplicationMapper.toResponse(application);   // saved at the end of the transaction
+	}
+
+	/**
+	 * PUT /api/applications/{id} (multipart): new cover letter and, optionally, a new PDF CV.
+	 * Same rules as update(): while SUBMITTED, or while warned (this lifts the warning).
+	 */
+	@Transactional
+	public ApplicationResponse updateWithCv(UUID applicationId, UUID candidateId, String coverLetter,
+			MultipartFile cv) {
+		requireValidCoverLetter(coverLetter);
+		Application application = getOrThrow(applicationId);
+		boolean correctingWarning = requireEditable(application, candidateId);
+		if (cv != null && !cv.isEmpty()) {
+			cvFileService.attach(application, cvFileService.read(cv));
+		}
+		application.setCoverLetter(blankToNull(coverLetter));
+		if (correctingWarning) {
+			application.clearWarning();
+		}
+		return ApplicationMapper.toResponse(application);
+	}
+
+	/** GET /api/applications/{id}/cv: the PDF (candidate, recruiter of the offer, ADMIN). */
+	@Transactional(readOnly = true)
+	public ApplicationCv getCv(UUID applicationId, String userId, boolean isAdmin, boolean isRecruiter) {
+		Application application = getOrThrow(applicationId);
+		requireCanView(application, userId, isAdmin, isRecruiter);
+		ApplicationCv cv = cvRepository.findByApplicationId(applicationId)
+				.orElseThrow(() -> new ResourceNotFoundException("This application has no CV file."));
+		cv.getData();   // load the bytes inside the transaction
+		return cv;
+	}
+
+	/**
+	 * The candidate may edit their own application while it is SUBMITTED, or while an ADMIN warning is on it.
+	 * Returns true when the edit corrects a warning (the warning is then lifted).
+	 */
+	private boolean requireEditable(Application application, UUID candidateId) {
+		if (!application.getCandidateId().equals(candidateId)) {
+			throw new ForbiddenOperationException("You can only modify your own applications.");
+		}
+		boolean correctingWarning = application.isWarned() && !application.getStatus().isFinal();
+		if (application.getStatus() != ApplicationStatus.SUBMITTED && !correctingWarning) {
+			throw new ConflictException("An application can only be modified while it is SUBMITTED (current: "
+					+ application.getStatus() + ")");
+		}
+		return correctingWarning;
+	}
+
+	private static void requireValidCoverLetter(String coverLetter) {
+		if (coverLetter != null && coverLetter.length() > 5000) {
+			throw new InvalidRequestException("coverLetter must be at most 5000 characters");
+		}
+	}
+
+	private static String blankToNull(String text) {
+		return text == null || text.isBlank() ? null : text.trim();
 	}
 
 	/**
@@ -333,8 +415,8 @@ public class ApplicationService {
 
 		if (newStatus.isFinal()) {
 			interviewRepository.findByApplicationIdOrderByScheduledAtAsc(application.getId()).stream()
-					.filter(i -> i.getStatus() == InterviewStatus.SCHEDULED || i.getStatus() == InterviewStatus.CONFIRMED)
-					.forEach(i -> i.setStatus(InterviewStatus.CANCELLED));
+					.filter(i -> i.getStatus().isOpen())
+					.forEach(i -> i.cancel("SYSTEM"));   // the decision closed the application
 		}
 	}
 
@@ -348,6 +430,7 @@ public class ApplicationService {
 		interviews.forEach(i -> evaluationRepository.findByInterviewId(i.getId()).ifPresent(evaluationRepository::delete));
 		interviewRepository.deleteAll(interviews);
 		historyRepository.deleteAll(historyRepository.findByApplicationIdOrderByChangedAtAsc(applicationId));
+		cvRepository.findByApplicationId(applicationId).ifPresent(cvRepository::delete);
 		outboxService.recordDeletion(application, deletedBy, comment);
 		applicationRepository.delete(application);
 	}
