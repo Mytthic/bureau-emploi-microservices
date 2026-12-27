@@ -15,9 +15,9 @@ export const APPLICATIONS_NAV: NavSection = {
       roles: [Role.CANDIDAT],
     },
     {
-      label: 'Applications',
-      icon: 'assignment',
-      route: '/applications',
+      label: 'Applications to my offer',
+      icon: 'work',
+      route: '/applications/job',
       roles: [Role.RECRUTEUR],
     },
     {

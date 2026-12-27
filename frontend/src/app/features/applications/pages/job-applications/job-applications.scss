@@ -1,0 +1,21 @@
+.search {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.search__field {
+  flex: 1;
+  min-width: 320px;
+}
+
+.search button {
+  margin-top: 8px;
+}
+
+.hint {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}

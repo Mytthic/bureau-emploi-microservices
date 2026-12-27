@@ -29,13 +29,14 @@
 
   @if (isRecruiter) {
     <mat-card appearance="outlined">
-      <mat-card-content>
-        <app-empty-state
-          icon="construction"
-          title="Recruiter screens: next step"
-          message="Applications of a job offer, status changes, interviews and evaluations."
-        />
-      </mat-card-content>
+      <mat-card-header>
+        <mat-icon matCardAvatar>work</mat-icon>
+        <mat-card-title>Applications to my job offer</mat-card-title>
+        <mat-card-subtitle>Review, shortlist, interview, evaluate, decide</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-actions>
+        <a matButton="filled" routerLink="/applications/job">Open</a>
+      </mat-card-actions>
     </mat-card>
   }
 </div>

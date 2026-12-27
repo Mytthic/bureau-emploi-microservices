@@ -5,15 +5,15 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '@core/auth/auth.service';
 import { Role } from '@core/auth/roles';
-import { EmptyState, PageHeader } from '@shared/ui';
+import { PageHeader } from '@shared/ui';
 
 /**
  * /applications: entry page of MS3, shows what the logged-in user can do.
- * Candidates go to "My applications"; recruiter and admin screens come next.
+ * Candidates: My applications. Recruiters: applications to their job offer. Admin: all applications.
  */
 @Component({
   selector: 'app-application-home',
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, PageHeader, EmptyState],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, PageHeader],
   templateUrl: './application-home.html',
 })
 export class ApplicationHome {
