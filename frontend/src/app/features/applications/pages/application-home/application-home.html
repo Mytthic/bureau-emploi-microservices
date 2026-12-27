@@ -4,6 +4,17 @@
   @if (isCandidate) {
     <mat-card appearance="outlined">
       <mat-card-header>
+        <mat-icon matCardAvatar>travel_explore</mat-icon>
+        <mat-card-title>Find a job</mat-card-title>
+        <mat-card-subtitle>Search the offers and apply with your CV (PDF)</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-actions>
+        <a matButton="filled" routerLink="/applications/jobs">Open</a>
+      </mat-card-actions>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header>
         <mat-icon matCardAvatar>assignment_ind</mat-icon>
         <mat-card-title>My applications</mat-card-title>
         <mat-card-subtitle>Apply, follow, edit or delete</mat-card-subtitle>

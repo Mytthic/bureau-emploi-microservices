@@ -15,7 +15,6 @@ import { EmptyState, LoadingState, PageHeader, StatusBadge } from '@shared/ui';
 import {
   Application,
   ApplicationHistory,
-  ApplicationRequest,
   ApplicationStatus,
   Evaluation,
   INTERVIEW_MODE_LABELS,
@@ -24,11 +23,20 @@ import {
   canEdit,
   candidateLabel,
   isFinal,
+  isOpenInterview,
+  mapsLink,
 } from '../../models/application.model';
+import { jobLocation } from '../../models/job-offer.model';
+import { JobOffersApi } from '../../services/job-offers.api';
 import {
   ApplicationFormData,
   ApplicationFormDialog,
+  ApplicationFormResult,
 } from '../../components/application-form-dialog/application-form-dialog';
+import {
+  RescheduleRequestDialog,
+  RescheduleRequestResult,
+} from '../../components/reschedule-request-dialog/reschedule-request-dialog';
 import { ApplicationsApi } from '../../services/applications.api';
 import { CommentDialog, CommentDialogData } from '../../components/comment-dialog/comment-dialog';
 import {
@@ -82,6 +90,7 @@ export class ApplicationDetail implements OnInit {
 
   private readonly api = inject(ApplicationsApi);
   private readonly router = inject(Router);
+  private readonly jobsApi = inject(JobOffersApi);
   private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(ConfirmService);
   private readonly notify = inject(NotificationService);
@@ -102,6 +111,8 @@ export class ApplicationDetail implements OnInit {
   protected readonly isFinal = isFinal;
   protected readonly canEdit = canEdit;
   protected readonly canDelete = canDelete;
+  protected readonly isOpenInterview = isOpenInterview;
+  protected readonly mapsLink = mapsLink;
   protected readonly candidateLabel = candidateLabel;
   protected readonly modeLabels = INTERVIEW_MODE_LABELS;
 
@@ -160,15 +171,41 @@ export class ApplicationDetail implements OnInit {
     const application = this.application();
     if (!application) return;
     this.dialog
-      .open<ApplicationFormDialog, ApplicationFormData, ApplicationRequest>(ApplicationFormDialog, {
+      .open<ApplicationFormDialog, ApplicationFormData, ApplicationFormResult>(ApplicationFormDialog, {
         data: { application },
         width: '560px',
       })
       .afterClosed()
-      .subscribe((body) => {
-        if (!body) return;
+      .subscribe((result) => {
+        if (!result) return;
         const message = application.warned ? 'Application corrected: the warning is lifted' : 'Application updated';
-        this.run(this.api.update(application.id, body), message);
+        this.run(this.api.updateWithCv(application.id, result.coverLetter, result.cv), message);
+      });
+  }
+
+  /** Opens the CV (PDF) in a new tab. The tab is opened first, so the browser does not block it. */
+  viewCv(): void {
+    const tab = window.open('', '_blank');
+    this.api.cv(this.id()).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        if (tab) {
+          tab.location.href = url;
+        } else {
+          window.location.href = url;
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      },
+      error: () => tab?.close(),
+    });
+  }
+
+  askAnotherDate(interview: Interview): void {
+    this.dialog
+      .open<RescheduleRequestDialog, unknown, RescheduleRequestResult>(RescheduleRequestDialog, { width: '480px' })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result) this.run(this.api.requestReschedule(interview.id, result), 'Request sent to the recruiter');
       });
   }
 
@@ -225,20 +262,35 @@ export class ApplicationDetail implements OnInit {
   // =================================================================== recruiter: interviews
 
   planInterview(): void {
-    this.openInterviewDialog({}).subscribe((result) => {
-      if (result) this.run(this.api.scheduleInterview(this.id(), result), 'Interview planned');
-    });
+    this.withWorkplace((defaultLocation) =>
+      this.openInterviewDialog({ defaultLocation }).subscribe((result) => {
+        if (result) this.run(this.api.scheduleInterview(this.id(), result), 'Interview planned');
+      }),
+    );
   }
 
   reschedule(interview: Interview): void {
-    this.openInterviewDialog({ interview }).subscribe((result) => {
-      if (result) this.run(this.api.rescheduleInterview(interview.id, result), 'Interview rescheduled');
-    });
+    this.withWorkplace((defaultLocation) =>
+      this.openInterviewDialog({ interview, defaultLocation, proposedAt: interview.proposedAt }).subscribe((result) => {
+        if (result) this.run(this.api.rescheduleInterview(interview.id, result), 'Interview rescheduled');
+      }),
+    );
   }
 
+  /** Asks MS2 for the workplace of the job offer (empty if MS2 is not available). */
+  private withWorkplace(then: (location: string) => void): void {
+    const jobOfferId = this.application()?.jobOfferId;
+    if (!jobOfferId) return then('');
+    this.jobsApi.one(jobOfferId).subscribe((job) => then(job ? jobLocation(job) : ''));
+  }
+
+  /** Recruiter or candidate. */
   cancelInterview(interview: Interview): void {
+    const message = this.isMine()
+      ? 'The recruiter will see that you cancelled it.'
+      : 'The candidate will see it as cancelled.';
     this.confirm
-      .ask({ title: 'Cancel this interview?', message: 'The candidate will see it as cancelled.', confirmText: 'Cancel interview', cancelText: 'Keep', danger: true })
+      .ask({ title: 'Cancel this interview?', message, confirmText: 'Cancel interview', cancelText: 'Keep', danger: true })
       .subscribe((yes) => {
         if (yes) this.run(this.api.cancelInterview(interview.id), 'Interview cancelled');
       });

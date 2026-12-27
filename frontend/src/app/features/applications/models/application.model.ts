@@ -29,6 +29,8 @@ export interface Application {
   candidateName: string | null;
   jobOfferId: string;
   cvId: string;
+  /** Name of the PDF sent by the candidate (null for applications sent with a CV id only). */
+  cvFileName: string | null;
   submittedCvRef: string;
   coverLetter: string | null;
   status: ApplicationStatus;
@@ -73,15 +75,25 @@ export interface ApplicationRequest {
 
 // ------------------------------------------------------------------ interviews
 
-export type InterviewStatus = 'SCHEDULED' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED';
+export type InterviewStatus = 'SCHEDULED' | 'CONFIRMED' | 'RESCHEDULE_REQUESTED' | 'CANCELLED' | 'COMPLETED';
+
+/** Planned and not finished: can still be rescheduled or cancelled. */
+export function isOpenInterview(status: InterviewStatus): boolean {
+  return status === 'SCHEDULED' || status === 'CONFIRMED' || status === 'RESCHEDULE_REQUESTED';
+}
 export type InterviewMode = 'ON_SITE' | 'VIDEO' | 'PHONE';
 export type Recommendation = 'RECOMMENDED' | 'NEUTRAL' | 'NOT_RECOMMENDED';
 
 export const INTERVIEW_MODE_LABELS: Record<InterviewMode, string> = {
   ON_SITE: 'On site',
-  VIDEO: 'Video call',
+  VIDEO: 'Online (Meet)',
   PHONE: 'Phone',
 };
+
+/** Link to the place on Google Maps (on-site interviews). */
+export function mapsLink(location: string): string {
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(location);
+}
 
 /** InterviewResponse */
 export interface Interview {
@@ -93,6 +105,13 @@ export interface Interview {
   status: InterviewStatus;
   /** Online meeting (VIDEO only): a Jitsi Meet room created automatically, or the recruiter's own link. */
   meetingLink: string | null;
+  /** ON_SITE: where the interview takes place. */
+  location: string | null;
+  /** RESCHEDULE_REQUESTED: why the candidate asked for another date, and the date they propose. */
+  rescheduleReason: string | null;
+  proposedAt: string | null;
+  /** CANCELLED: 'CANDIDATE', 'RECRUITER' or 'SYSTEM' (closed by the final decision). */
+  cancelledBy: string | null;
   recruiterKeycloakId: string;
 }
 

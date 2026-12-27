@@ -10,11 +10,12 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ConfirmService } from '@shared/services/confirm.service';
 import { NotificationService } from '@shared/services/notification.service';
 import { EmptyState, LoadingState, PageHeader, StatusBadge } from '@shared/ui';
-import { Application, ApplicationRequest, canDelete, canEdit } from '../../models/application.model';
+import { Application, canDelete, canEdit } from '../../models/application.model';
 import { ApplicationsApi } from '../../services/applications.api';
 import {
   ApplicationFormData,
   ApplicationFormDialog,
+  ApplicationFormResult,
 } from '../../components/application-form-dialog/application-form-dialog';
 
 /**
@@ -75,20 +76,10 @@ export class MyApplications implements OnInit {
     });
   }
 
-  apply(): void {
-    this.openForm({}).subscribe((body) => {
-      if (!body) return;
-      this.api.apply(body).subscribe(() => {
-        this.notify.success('Application sent');
-        this.load();
-      });
-    });
-  }
-
   edit(application: Application): void {
-    this.openForm({ application }).subscribe((body) => {
-      if (!body) return;
-      this.api.update(application.id, body).subscribe(() => {
+    this.openForm({ application }).subscribe((result) => {
+      if (!result) return;
+      this.api.updateWithCv(application.id, result.coverLetter, result.cv).subscribe(() => {
         this.notify.success(application.warned ? 'Application corrected: the warning is lifted' : 'Application updated');
         this.load();
       });
@@ -114,7 +105,7 @@ export class MyApplications implements OnInit {
 
   private openForm(data: ApplicationFormData) {
     return this.dialog
-      .open<ApplicationFormDialog, ApplicationFormData, ApplicationRequest>(ApplicationFormDialog, {
+      .open<ApplicationFormDialog, ApplicationFormData, ApplicationFormResult>(ApplicationFormDialog, {
         data,
         width: '560px',
       })

@@ -146,7 +146,25 @@ h3 {
   margin-left: auto;
 }
 
-.meeting-link {
+.interview__line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
   margin: 4px 0 0 36px;
   overflow-wrap: anywhere;
+}
+
+.request {
+  display: flex;
+  gap: 12px;
+  margin: 8px 0 0 36px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--app-warning-container);
+  color: var(--app-on-warning-container);
+
+  p {
+    margin: 4px 0;
+  }
 }

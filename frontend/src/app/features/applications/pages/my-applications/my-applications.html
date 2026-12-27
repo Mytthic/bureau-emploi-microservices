@@ -1,6 +1,6 @@
 <app-page-header title="My applications" subtitle="Follow, edit or withdraw your applications" icon="assignment_ind">
   <button matButton="outlined" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
-  <button matButton="filled" (click)="apply()"><mat-icon>add</mat-icon> Apply</button>
+  <a matButton="filled" routerLink="/applications/jobs"><mat-icon>travel_explore</mat-icon> Find a job</a>
 </app-page-header>
 
 @if (hasWarning()) {
@@ -23,8 +23,8 @@
         <button matButton="filled" (click)="load()">Try again</button>
       </app-empty-state>
     } @else if (applications().length === 0) {
-      <app-empty-state icon="send" title="No applications yet" message="Click Apply to send your first application.">
-        <button matButton="filled" (click)="apply()"><mat-icon>add</mat-icon> Apply</button>
+      <app-empty-state icon="send" title="No applications yet" message="Find a job offer and apply with your CV (PDF).">
+        <a matButton="filled" routerLink="/applications/jobs"><mat-icon>travel_explore</mat-icon> Find a job</a>
       </app-empty-state>
     } @else {
       <div class="table-wrapper">

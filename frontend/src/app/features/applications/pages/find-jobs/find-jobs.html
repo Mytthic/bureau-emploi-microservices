@@ -1,0 +1,67 @@
+<app-page-header title="Find a job" subtitle="Published job offers: search, then apply with your CV" icon="travel_explore">
+  <button matButton="outlined" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
+  <button matButton="outlined" (click)="apply()"><mat-icon>tag</mat-icon> Apply with an offer id</button>
+</app-page-header>
+
+<mat-form-field class="search">
+  <mat-label>Search (title, company, city, contract...)</mat-label>
+  <mat-icon matPrefix>search</mat-icon>
+  <input matInput [value]="search()" (input)="onSearch($event)" placeholder="e.g. developer Tunis" />
+</mat-form-field>
+
+@if (loading()) {
+  <app-loading-state message="Loading job offers..." />
+} @else if (jobs() === null) {
+  <mat-card appearance="outlined">
+    <mat-card-content>
+      <app-empty-state
+        icon="hourglass_empty"
+        title="Job offers are not available yet"
+        message="They come from MS2 job-service, which is not ready yet. This list will fill in by itself once it is. Meanwhile you can apply with the id of an offer."
+      >
+        <button matButton="filled" (click)="apply()"><mat-icon>tag</mat-icon> Apply with an offer id</button>
+      </app-empty-state>
+    </mat-card-content>
+  </mat-card>
+} @else if (results().length === 0) {
+  <mat-card appearance="outlined">
+    <mat-card-content>
+      <app-empty-state
+        icon="search_off"
+        [title]="search() ? 'No offer matches your search' : 'No published job offer yet'"
+      />
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <p class="count">{{ results().length }} offer(s)</p>
+  <div class="card-grid">
+    @for (job of results(); track job.id) {
+      <mat-card appearance="outlined" class="job">
+        <mat-card-header>
+          <mat-icon matCardAvatar>work</mat-icon>
+          <mat-card-title>{{ job.title }}</mat-card-title>
+          <mat-card-subtitle>{{ jobCompany(job) }}</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="facts">
+            @if (jobLocation(job)) {
+              <span><mat-icon inline>place</mat-icon> {{ jobLocation(job) }}</span>
+            }
+            @if (job.contractType) {
+              <span><mat-icon inline>badge</mat-icon> {{ job.contractType }}</span>
+            }
+            @if (job.publishedAt) {
+              <span><mat-icon inline>event</mat-icon> {{ job.publishedAt | date: 'mediumDate' }}</span>
+            }
+          </div>
+          @if (job.description) {
+            <p class="description">{{ job.description }}</p>
+          }
+        </mat-card-content>
+        <mat-card-actions align="end">
+          <button matButton="filled" (click)="apply(job)"><mat-icon>send</mat-icon> Apply</button>
+        </mat-card-actions>
+      </mat-card>
+    }
+  </div>
+}

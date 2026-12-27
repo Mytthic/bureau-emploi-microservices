@@ -96,7 +96,13 @@
           <dt>Job offer</dt>
           <dd><code>{{ a.jobOfferId }}</code></dd>
           <dt>CV</dt>
-          <dd><code>{{ a.cvId }}</code></dd>
+          <dd>
+            @if (a.cvFileName) {
+              <button matButton="tonal" (click)="viewCv()"><mat-icon>picture_as_pdf</mat-icon> {{ a.cvFileName }}</button>
+            } @else {
+              <code>{{ a.cvId }}</code>
+            }
+          </dd>
           <dt>Submitted CV version</dt>
           <dd><code>{{ a.submittedCvRef }}</code></dd>
         </dl>
@@ -144,34 +150,75 @@
         @for (i of interviews(); track i.id) {
           <div class="interview">
             <div class="interview__main">
-              <mat-icon>event</mat-icon>
+              <mat-icon>{{ i.mode === 'ON_SITE' ? 'apartment' : i.mode === 'VIDEO' ? 'videocam' : 'call' }}</mat-icon>
               <div>
                 <strong>{{ i.scheduledAt | date: 'EEEE d MMMM y, HH:mm' }}</strong>
                 <div class="muted">{{ i.durationMinutes }} min · {{ modeLabels[i.mode] }}</div>
               </div>
               <app-status-badge [status]="i.status" />
-              @if (i.meetingLink && (i.status === 'SCHEDULED' || i.status === 'CONFIRMED')) {
+              @if (i.meetingLink && isOpenInterview(i.status)) {
                 <a matButton="filled" class="join" [href]="i.meetingLink" target="_blank" rel="noopener">
                   <mat-icon>videocam</mat-icon> Join the meeting
                 </a>
               }
             </div>
+
             @if (i.meetingLink) {
-              <div class="meeting-link muted">
+              <div class="interview__line muted">
                 <mat-icon inline>link</mat-icon> <a [href]="i.meetingLink" target="_blank" rel="noopener">{{ i.meetingLink }}</a>
+              </div>
+            }
+            @if (i.location) {
+              <div class="interview__line">
+                <mat-icon inline>place</mat-icon> {{ i.location }} ·
+                <a [href]="mapsLink(i.location)" target="_blank" rel="noopener">Open in Google Maps</a>
+              </div>
+            }
+            @if (i.status === 'CANCELLED' && i.cancelledBy) {
+              <div class="interview__line muted">
+                Cancelled by {{ i.cancelledBy === 'CANDIDATE' ? 'the candidate' : i.cancelledBy === 'RECRUITER' ? 'the recruiter' : 'the final decision' }}
+              </div>
+            }
+
+            <!-- reschedule asked by the candidate -->
+            @if (i.status === 'RESCHEDULE_REQUESTED') {
+              <div class="request">
+                <mat-icon>schedule</mat-icon>
+                <div>
+                  <strong>{{ isMine() ? 'You asked for another date' : 'The candidate asks for another date' }}</strong>
+                  @if (i.rescheduleReason) {
+                    <p>{{ i.rescheduleReason }}</p>
+                  }
+                  @if (i.proposedAt) {
+                    <span class="muted">Proposed date: {{ i.proposedAt | date: 'EEEE d MMMM y, HH:mm' }}</span>
+                  }
+                  @if (isMine()) {
+                    <div class="muted">Waiting for the recruiter to choose a new date.</div>
+                  }
+                </div>
               </div>
             }
 
             <div class="interview__actions">
               <!-- candidate -->
-              @if (isMine() && i.status === 'SCHEDULED') {
-                <button matButton="filled" (click)="confirmInterview(i)"><mat-icon>check</mat-icon> Confirm</button>
+              @if (isMine()) {
+                @if (i.status === 'SCHEDULED') {
+                  <button matButton="filled" (click)="confirmInterview(i)"><mat-icon>check</mat-icon> Confirm</button>
+                }
+                @if (i.status === 'SCHEDULED' || i.status === 'CONFIRMED') {
+                  <button matButton="outlined" (click)="askAnotherDate(i)"><mat-icon>edit_calendar</mat-icon> Ask for another date</button>
+                }
+                @if (isOpenInterview(i.status)) {
+                  <button matButton="outlined" class="danger-outline" (click)="cancelInterview(i)"><mat-icon>event_busy</mat-icon> Cancel</button>
+                }
               }
               <!-- recruiter -->
               @if (isRecruiter) {
-                @if (i.status === 'SCHEDULED' || i.status === 'CONFIRMED') {
-                  <button matButton="outlined" (click)="reschedule(i)"><mat-icon>edit_calendar</mat-icon> Reschedule</button>
-                  <button matButton="outlined" (click)="cancelInterview(i)"><mat-icon>event_busy</mat-icon> Cancel</button>
+                @if (isOpenInterview(i.status)) {
+                  <button [matButton]="i.status === 'RESCHEDULE_REQUESTED' ? 'filled' : 'outlined'" (click)="reschedule(i)">
+                    <mat-icon>edit_calendar</mat-icon> Reschedule
+                  </button>
+                  <button matButton="outlined" class="danger-outline" (click)="cancelInterview(i)"><mat-icon>event_busy</mat-icon> Cancel</button>
                 }
                 @if (i.status === 'CONFIRMED') {
                   <button matButton="filled" (click)="completeInterview(i)"><mat-icon>task_alt</mat-icon> Mark as done</button>
