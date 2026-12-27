@@ -13,7 +13,8 @@ public final class ApplicationMapper {
 
 	public static ApplicationResponse toResponse(Application a) {
 		return new ApplicationResponse(
-				a.getId(), a.getCandidateId(), a.getJobOfferId(), a.getCvId(),
+				a.getId(), a.getCandidateId(), a.getCandidateUsername(), a.getCandidateName(),
+				a.getJobOfferId(), a.getCvId(),
 				a.getSubmittedCvRef(), a.getCoverLetter(), a.getStatus(), a.getAppliedAt());
 	}
 

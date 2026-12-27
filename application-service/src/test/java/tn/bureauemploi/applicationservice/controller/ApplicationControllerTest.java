@@ -95,6 +95,27 @@ class ApplicationControllerTest {
 	}
 
 	@Test
+	void candidateNameIsCopiedFromTheToken() throws Exception {
+		var token = jwt().jwt(j -> j.subject(AHMED.toString()).claim("preferred_username", "ahmed")
+						.claim("given_name", "Ahmed").claim("family_name", "Candidat"))
+				.authorities(new SimpleGrantedAuthority("ROLE_CANDIDAT"));
+		mvc.perform(post("/api/applications").with(token)
+						.contentType(MediaType.APPLICATION_JSON).content(body(UUID.randomUUID(), UUID.randomUUID())))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.candidateUsername").value("ahmed"))
+				.andExpect(jsonPath("$.candidateName").value("Ahmed Candidat"));
+	}
+
+	@Test
+	void withoutNameInTheToken_theUsernameIsUsed() throws Exception {
+		mvc.perform(post("/api/applications").with(candidate(AHMED))
+						.contentType(MediaType.APPLICATION_JSON).content(body(UUID.randomUUID(), UUID.randomUUID())))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.candidateUsername").value("user"))
+				.andExpect(jsonPath("$.candidateName").value("user"));
+	}
+
+	@Test
 	void applyingTwiceToSameOffer_returns409() throws Exception {
 		UUID job = UUID.randomUUID();
 		apply(AHMED, job);

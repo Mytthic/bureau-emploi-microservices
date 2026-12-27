@@ -9,6 +9,8 @@ import tn.bureauemploi.applicationservice.entity.ApplicationStatus;
 public record ApplicationResponse(
 		UUID id,
 		UUID candidateId,
+		String candidateUsername,
+		String candidateName,
 		UUID jobOfferId,
 		UUID cvId,
 		String submittedCvRef,

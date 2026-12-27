@@ -68,7 +68,8 @@ public class ApplicationService {
 	 * TODO MS1: check that the CV belongs to the candidate and get its immutable version.
 	 */
 	@Transactional
-	public ApplicationResponse submit(UUID candidateId, CreateApplicationRequest request) {
+	public ApplicationResponse submit(UUID candidateId, String candidateUsername, String candidateName,
+			CreateApplicationRequest request) {
 		// MS2: the offer must be open (PUBLISHED)
 		if (!jobOfferClient.isOpenForApplications(request.jobOfferId())) {
 			throw new ConflictException("This job offer is not open for applications.");
@@ -81,6 +82,9 @@ public class ApplicationService {
 		LocalDateTime now = LocalDateTime.now();
 		Application application = new Application();
 		application.setCandidateId(candidateId);
+		// snapshot of the name, so recruiters and admins see a name instead of an id
+		application.setCandidateUsername(candidateUsername);
+		application.setCandidateName(candidateName);
 		application.setJobOfferId(request.jobOfferId());
 		application.setCvId(request.cvId());
 		application.setCoverLetter(request.coverLetter());

@@ -22,6 +22,19 @@ public final class CurrentUser {
 		}
 	}
 
+	/** Keycloak username, e.g. "ahmed" (claim preferred_username). */
+	public static String username(Jwt jwt) {
+		return jwt.getClaimAsString("preferred_username");
+	}
+
+	/** "Ahmed Candidat" (claims given_name + family_name), or the username when there is no name. */
+	public static String fullName(Jwt jwt) {
+		String given = jwt.getClaimAsString("given_name");
+		String family = jwt.getClaimAsString("family_name");
+		String name = ((given == null ? "" : given) + " " + (family == null ? "" : family)).trim();
+		return name.isEmpty() ? username(jwt) : name;
+	}
+
 	/** hasRole(auth, "ADMIN") checks for ROLE_ADMIN. */
 	public static boolean hasRole(Authentication authentication, String role) {
 		String wanted = "ROLE_" + role;

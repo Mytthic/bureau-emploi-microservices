@@ -54,7 +54,8 @@ public class ApplicationController {
 	@PreAuthorize("hasRole('CANDIDAT')")
 	public ResponseEntity<ApplicationResponse> submit(@Valid @RequestBody CreateApplicationRequest request,
 			@AuthenticationPrincipal Jwt jwt) {
-		ApplicationResponse created = applicationService.submit(CurrentUser.id(jwt), request);
+		ApplicationResponse created = applicationService.submit(CurrentUser.id(jwt), CurrentUser.username(jwt),
+				CurrentUser.fullName(jwt), request);
 		return ResponseEntity.created(URI.create("/api/applications/" + created.id())).body(created);
 	}
 
