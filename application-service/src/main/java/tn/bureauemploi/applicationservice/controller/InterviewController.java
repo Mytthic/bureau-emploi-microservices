@@ -23,6 +23,7 @@ import tn.bureauemploi.applicationservice.dto.EvaluationRequest;
 import tn.bureauemploi.applicationservice.dto.EvaluationResponse;
 import tn.bureauemploi.applicationservice.dto.InterviewResponse;
 import tn.bureauemploi.applicationservice.dto.RescheduleInterviewRequest;
+import tn.bureauemploi.applicationservice.dto.RescheduleRequest;
 import tn.bureauemploi.applicationservice.dto.ScheduleInterviewRequest;
 import tn.bureauemploi.applicationservice.security.CurrentUser;
 import tn.bureauemploi.applicationservice.service.InterviewService;
@@ -82,11 +83,23 @@ public class InterviewController {
 		return interviewService.reschedule(id, jwt.getSubject(), request);
 	}
 
-	/** POST /api/interviews/{id}/cancel : cancel (RECRUTEUR). */
+	/** POST /api/interviews/{id}/cancel : cancel (the candidate of the application, or the RECRUTEUR of the offer). */
 	@PostMapping("/interviews/{id}/cancel")
-	@PreAuthorize("hasRole('RECRUTEUR')")
-	public InterviewResponse cancel(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-		return interviewService.cancel(id, jwt.getSubject());
+	@PreAuthorize("hasAnyRole('CANDIDAT', 'RECRUTEUR')")
+	public InterviewResponse cancel(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt,
+			Authentication authentication) {
+		return interviewService.cancel(id, jwt.getSubject(), CurrentUser.hasRole(authentication, "RECRUTEUR"));
+	}
+
+	/**
+	 * POST /api/interviews/{id}/reschedule-request : the candidate asks for another date.
+	 * Body optional: {"reason": "...", "proposedAt": "2027-01-05T14:00:00"}
+	 */
+	@PostMapping("/interviews/{id}/reschedule-request")
+	@PreAuthorize("hasRole('CANDIDAT')")
+	public InterviewResponse requestReschedule(@PathVariable UUID id,
+			@Valid @RequestBody(required = false) RescheduleRequest request, @AuthenticationPrincipal Jwt jwt) {
+		return interviewService.requestReschedule(id, jwt.getSubject(), request);
 	}
 
 	/** POST /api/interviews/{id}/complete : the interview took place (RECRUTEUR). */

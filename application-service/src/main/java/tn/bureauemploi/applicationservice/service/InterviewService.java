@@ -11,6 +11,7 @@ import tn.bureauemploi.applicationservice.dto.EvaluationRequest;
 import tn.bureauemploi.applicationservice.dto.EvaluationResponse;
 import tn.bureauemploi.applicationservice.dto.InterviewResponse;
 import tn.bureauemploi.applicationservice.dto.RescheduleInterviewRequest;
+import tn.bureauemploi.applicationservice.dto.RescheduleRequest;
 import tn.bureauemploi.applicationservice.dto.ScheduleInterviewRequest;
 import tn.bureauemploi.applicationservice.entity.Application;
 import tn.bureauemploi.applicationservice.entity.ApplicationStatus;
@@ -20,6 +21,7 @@ import tn.bureauemploi.applicationservice.entity.InterviewMode;
 import tn.bureauemploi.applicationservice.entity.InterviewStatus;
 import tn.bureauemploi.applicationservice.exception.ConflictException;
 import tn.bureauemploi.applicationservice.exception.ForbiddenOperationException;
+import tn.bureauemploi.applicationservice.exception.InvalidRequestException;
 import tn.bureauemploi.applicationservice.exception.ResourceNotFoundException;
 import tn.bureauemploi.applicationservice.mapper.InterviewMapper;
 import tn.bureauemploi.applicationservice.repository.InterviewEvaluationRepository;
@@ -60,6 +62,7 @@ public class InterviewService {
 		Application application = applicationService.getOrThrow(applicationId);
 		applicationService.requireRecruiterAccess(application, recruiterId);
 
+		String location = locationFor(request.mode(), request.location(), null);   // checked before any change
 		ApplicationStatus status = application.getStatus();
 		if (status != ApplicationStatus.SHORTLISTED && status != ApplicationStatus.INTERVIEWING) {
 			throw new ConflictException("An interview can only be planned for a SHORTLISTED or INTERVIEWING application (current: "
@@ -75,6 +78,7 @@ public class InterviewService {
 		interview.setDurationMinutes(request.durationMinutes());
 		interview.setMode(request.mode());
 		interview.setMeetingLink(meetingLinkFor(request.mode(), request.meetingLink(), null));
+		interview.setLocation(location);
 		interview.setStatus(InterviewStatus.SCHEDULED);
 		interview.setRecruiterKeycloakId(recruiterId);
 		return InterviewMapper.toResponse(interviewRepository.save(interview));
@@ -116,11 +120,17 @@ public class InterviewService {
 		return InterviewMapper.toResponse(interview);
 	}
 
-	/** The recruiter moves the interview to another date: the candidate must confirm again. */
+	/**
+	 * The recruiter moves the interview to another date (also the answer to a reschedule request):
+	 * the candidate must confirm again.
+	 */
 	@Transactional
 	public InterviewResponse reschedule(UUID interviewId, String recruiterId, RescheduleInterviewRequest request) {
 		Interview interview = getForRecruiter(interviewId, recruiterId);
-		requireStatus(interview, InterviewStatus.SCHEDULED, InterviewStatus.CONFIRMED);
+		requireStatus(interview, InterviewStatus.SCHEDULED, InterviewStatus.CONFIRMED,
+				InterviewStatus.RESCHEDULE_REQUESTED);
+		InterviewMode newMode = request.mode() != null ? request.mode() : interview.getMode();
+		String location = locationFor(newMode, request.location(), interview.getLocation());
 		interview.setScheduledAt(request.scheduledAt());
 		if (request.durationMinutes() != null) {
 			interview.setDurationMinutes(request.durationMinutes());
@@ -129,16 +139,45 @@ public class InterviewService {
 			interview.setMode(request.mode());
 		}
 		interview.setMeetingLink(meetingLinkFor(interview.getMode(), request.meetingLink(), interview.getMeetingLink()));
+		interview.setLocation(location);
+		interview.clearRescheduleRequest();
 		interview.setStatus(InterviewStatus.SCHEDULED);
 		return InterviewMapper.toResponse(interview);
 	}
 
-	/** The recruiter cancels a planned interview. */
+	/**
+	 * POST /api/interviews/{id}/reschedule-request: the candidate asks for another date
+	 * (optional reason and proposed date). The recruiter then reschedules it, or cancels it.
+	 */
 	@Transactional
-	public InterviewResponse cancel(UUID interviewId, String recruiterId) {
-		Interview interview = getForRecruiter(interviewId, recruiterId);
+	public InterviewResponse requestReschedule(UUID interviewId, String candidateId, RescheduleRequest request) {
+		Interview interview = getOrThrow(interviewId);
+		if (!isCandidateOf(interview.getApplication(), candidateId)) {
+			throw new ForbiddenOperationException("Only the candidate of this application can ask for another date.");
+		}
 		requireStatus(interview, InterviewStatus.SCHEDULED, InterviewStatus.CONFIRMED);
-		interview.setStatus(InterviewStatus.CANCELLED);
+		String reason = request == null || request.reason() == null || request.reason().isBlank()
+				? null : request.reason().trim();
+		interview.requestReschedule(reason, request == null ? null : request.proposedAt());
+		return InterviewMapper.toResponse(interview);
+	}
+
+	/** The candidate of the application, or the recruiter of the offer, cancels a planned interview. */
+	@Transactional
+	public InterviewResponse cancel(UUID interviewId, String userId, boolean isRecruiter) {
+		Interview interview = getOrThrow(interviewId);
+		String by;
+		if (isCandidateOf(interview.getApplication(), userId)) {
+			by = "CANDIDATE";
+		} else if (isRecruiter) {
+			applicationService.requireRecruiterAccess(interview.getApplication(), userId);
+			by = "RECRUITER";
+		} else {
+			throw new ForbiddenOperationException("You are not allowed to cancel this interview.");
+		}
+		requireStatus(interview, InterviewStatus.SCHEDULED, InterviewStatus.CONFIRMED,
+				InterviewStatus.RESCHEDULE_REQUESTED);
+		interview.cancel(by);
 		return InterviewMapper.toResponse(interview);
 	}
 
@@ -214,6 +253,22 @@ public class InterviewService {
 		Interview interview = getOrThrow(interviewId);
 		applicationService.requireRecruiterAccess(interview.getApplication(), recruiterId);
 		return interview;
+	}
+
+	/**
+	 * Location of an interview: required for ON_SITE (the recruiter chooses the place, usually the workplace
+	 * of the job offer), none for VIDEO or PHONE.
+	 */
+	private static String locationFor(InterviewMode mode, String requestedLocation, String currentLocation) {
+		if (mode != InterviewMode.ON_SITE) {
+			return null;
+		}
+		String location = requestedLocation != null && !requestedLocation.isBlank()
+				? requestedLocation.trim() : currentLocation;
+		if (location == null || location.isBlank()) {
+			throw new InvalidRequestException("The location is required for an on-site interview.");
+		}
+		return location;
 	}
 
 	/**

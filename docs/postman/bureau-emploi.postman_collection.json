@@ -2185,7 +2185,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"scheduledAt\": \"{{interview_date}}\",\n  \"mode\": \"ON_SITE\"\n}",
+              "raw": "{\n  \"scheduledAt\": \"{{interview_date}}\",\n  \"mode\": \"ON_SITE\",\n  \"location\": \"Les Berges du Lac, Tunis\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

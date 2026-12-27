@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.jayway.jsonpath.JsonPath;
 
+import tn.bureauemploi.applicationservice.repository.ApplicationCvRepository;
 import tn.bureauemploi.applicationservice.repository.ApplicationHistoryRepository;
 import tn.bureauemploi.applicationservice.repository.ApplicationRepository;
 import tn.bureauemploi.applicationservice.repository.InterviewEvaluationRepository;
@@ -50,6 +51,8 @@ class RecruiterApplicationControllerTest {
 	@Autowired
 	private ApplicationRepository applicationRepository;
 	@Autowired
+	private ApplicationCvRepository cvRepository;
+	@Autowired
 	private ApplicationHistoryRepository historyRepository;
 	@Autowired
 	private InterviewRepository interviewRepository;
@@ -61,6 +64,7 @@ class RecruiterApplicationControllerTest {
 		evaluationRepository.deleteAll();   // children first (foreign keys)
 		interviewRepository.deleteAll();
 		historyRepository.deleteAll();
+		cvRepository.deleteAll();
 		applicationRepository.deleteAll();
 	}
 

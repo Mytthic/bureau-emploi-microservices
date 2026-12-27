@@ -9,6 +9,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -68,6 +71,24 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
 	public ResponseEntity<ApiError> typeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest req) {
 		return build(HttpStatus.BAD_REQUEST, "Invalid value for parameter '" + ex.getName() + "'", req, null);
+	}
+
+	/** A multipart request without the "cv" file. */
+	@ExceptionHandler(MissingServletRequestPartException.class)
+	public ResponseEntity<ApiError> missingPart(MissingServletRequestPartException ex, HttpServletRequest req) {
+		return build(HttpStatus.BAD_REQUEST, "The file '" + ex.getRequestPartName() + "' is required", req, null);
+	}
+
+	/** A form field is missing, e.g. jobOfferId. */
+	@ExceptionHandler(MissingServletRequestParameterException.class)
+	public ResponseEntity<ApiError> missingParam(MissingServletRequestParameterException ex, HttpServletRequest req) {
+		return build(HttpStatus.BAD_REQUEST, "The field '" + ex.getParameterName() + "' is required", req, null);
+	}
+
+	/** The upload is bigger than spring.servlet.multipart.max-file-size. */
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ApiError> tooLarge(MaxUploadSizeExceededException ex, HttpServletRequest req) {
+		return build(HttpStatus.BAD_REQUEST, "The CV is too large: 5 MB maximum.", req, null);
 	}
 
 	private ResponseEntity<ApiError> build(HttpStatus status, String message, HttpServletRequest req,

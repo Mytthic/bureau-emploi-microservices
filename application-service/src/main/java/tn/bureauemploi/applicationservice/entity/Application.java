@@ -56,6 +56,10 @@ public class Application {
 	@Column(name = "cv_id", nullable = false)
 	private UUID cvId;
 
+	/** Name of the PDF sent by the candidate (null when the application was sent with a CV id only). */
+	@Column(name = "cv_file_name", length = 255)
+	private String cvFileName;
+
 	/** Frozen reference to the exact CV version that was submitted (never changes). */
 	@Column(name = "submitted_cv_ref", nullable = false)
 	private String submittedCvRef;
@@ -116,6 +120,9 @@ public class Application {
 
 	public UUID getCvId() { return cvId; }
 	public void setCvId(UUID cvId) { this.cvId = cvId; }
+
+	public String getCvFileName() { return cvFileName; }
+	public void setCvFileName(String cvFileName) { this.cvFileName = cvFileName; }
 
 	public String getSubmittedCvRef() { return submittedCvRef; }
 	public void setSubmittedCvRef(String submittedCvRef) { this.submittedCvRef = submittedCvRef; }
