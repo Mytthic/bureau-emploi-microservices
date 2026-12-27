@@ -1,0 +1,48 @@
+.list {
+  display: grid;
+  gap: 12px;
+}
+
+.enrollment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 220px;
+}
+
+.title {
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-title-medium);
+  overflow-wrap: anywhere;
+}
+
+.dates {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 200px;
+  font: var(--mat-sys-label-large);
+}
+
+.badges {
+  display: flex;
+  gap: 8px;
+}
+
+.action {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 140px;
+}

@@ -1,0 +1,74 @@
+<app-page-header
+  title="My enrollments"
+  subtitle="Your sessions, your progress and your certificates"
+  icon="assignment_ind"
+>
+  <a matButton="outlined" routerLink="/trainings"><mat-icon>search</mat-icon> Find a training</a>
+</app-page-header>
+
+@if (loading()) {
+  <app-loading-state message="Loading your enrollments..." />
+} @else if (failed()) {
+  <mat-card appearance="outlined">
+    <app-empty-state icon="cloud_off" title="Could not load your enrollments">
+      <button matButton="filled" (click)="load()">Try again</button>
+    </app-empty-state>
+  </mat-card>
+} @else if (enrollments().length === 0) {
+  <mat-card appearance="outlined">
+    <app-empty-state
+      icon="school"
+      title="You are not enrolled yet"
+      message="Choose a training in the catalogue and enroll in one of its sessions."
+    />
+  </mat-card>
+} @else {
+  <div class="list">
+    @for (enrollment of enrollments(); track enrollment.id) {
+      <mat-card appearance="outlined">
+        <mat-card-content class="enrollment">
+          <div class="main">
+            <a class="title" [routerLink]="['/trainings', enrollment.trainingId]">{{
+              enrollment.trainingTitle
+            }}</a>
+            <span class="dates">
+              {{ enrollment.startDate | date: 'mediumDate' }}
+              @if (enrollment.endDate !== enrollment.startDate) {
+                – {{ enrollment.endDate | date: 'mediumDate' }}
+              }
+            </span>
+          </div>
+
+          @if (enrollment.status === 'IN_PROGRESS' || enrollment.status === 'COMPLETED') {
+            <div class="progress">
+              <mat-progress-bar
+                [value]="enrollment.progressPercentage"
+                [attr.aria-label]="'Progress in ' + enrollment.trainingTitle"
+              />
+              <span>{{ enrollment.progressPercentage }}%</span>
+            </div>
+          }
+
+          <div class="badges">
+            <app-status-badge [status]="enrollment.status" [tone]="toneOf(enrollment.status)" />
+            @if (enrollment.finalResult; as result) {
+              <app-status-badge [status]="result" [tone]="toneOf(result)" />
+            }
+          </div>
+
+          <div class="action">
+            @if (enrollment.certificateId; as certificateId) {
+              <button matButton="filled" (click)="download(certificateId)">
+                <mat-icon>download</mat-icon> Certificate
+              </button>
+            } @else if (enrollment.status === 'REGISTERED') {
+              <button matButton (click)="cancel(enrollment)">Cancel</button>
+            } @else if (enrollment.finalResult === 'PASSED') {
+              <span class="hint">Certificate coming soon</span>
+            }
+          </div>
+        </mat-card-content>
+      </mat-card>
+    }
+  </div>
+}

@@ -1,0 +1,24 @@
+# Only what belongs to training-service. The rest (port 8084, training_db, Eureka, Keycloak,
+# RabbitMQ) comes from the Config Server: config-repo/training-service.yml + application.yml.
+
+spring:
+  application:
+    # This name = the file the Config Server sends (training-service.yml)
+    #           = the name in Eureka (the gateway uses lb://training-service)
+    name: training-service
+  config:
+    # The Config Server must be running BEFORE this service starts.
+    import: configserver:http://localhost:8888
+
+# Address announced to Eureka. A PC's Wi-Fi address changes, so in dev we announce 127.0.0.1.
+eureka:
+  instance:
+    ip-address: ${EUREKA_INSTANCE_IP:127.0.0.1}
+
+training:
+  candidate-check:
+    # static = accept every CANDIDAT (MS1 is not merged in main yet)
+    # remote = ask candidate-service (MS1) with OpenFeign: GET /api/candidates/me
+    mode: ${CANDIDATE_CHECK_MODE:static}
+  outbox:
+    publish-interval-ms: 5000

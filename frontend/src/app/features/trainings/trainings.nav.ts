@@ -1,11 +1,29 @@
 import { NavSection } from '@core/layout/nav.model';
+import { Role } from '@core/auth/roles';
 
-/**
- * MS4 training-service: the links of YOUR section in the top menu.
- * 1 link = a simple link in the menu; 2 links or more = a dropdown named after `title`.
- * Add one line per page. Who sees each link: public: GET /api/trainings/** is open to visitors in the gateway.
- */
+/** MS4 training-service: our links in the top menu. Each role sees only its own pages. */
 export const TRAININGS_NAV: NavSection = {
   title: 'Trainings',
-  items: [{ label: 'Trainings', icon: 'school', route: '/trainings', public: true }],
+  items: [
+    { label: 'Trainings', icon: 'school', route: '/trainings', public: true },
+    {
+      label: 'My enrollments',
+      icon: 'assignment_ind',
+      route: '/trainings/my-enrollments',
+      roles: [Role.CANDIDAT],
+    },
+    {
+      label: 'Trainer space',
+      icon: 'co_present',
+      route: '/trainings/trainer',
+      roles: [Role.FORMATEUR],
+    },
+    {
+      label: 'Trainings to approve',
+      icon: 'fact_check',
+      route: '/trainings/admin',
+      roles: [Role.ADMIN],
+    },
+    { label: 'Check a certificate', icon: 'verified', route: '/trainings/verify' },
+  ],
 };

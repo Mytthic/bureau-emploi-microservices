@@ -1,16 +1,54 @@
 import { Routes } from '@angular/router';
+import { authGuard } from '@core/auth/auth.guards';
+import { Role } from '@core/auth/roles';
 import { TrainingHome } from './pages/training-home/training-home';
 
-/**
- * MS4 training-service: the pages of this feature.
- * They are all under /trainings (see app.routes.ts), so `path: 'new'` means /trainings/new.
- */
+/** MS4 training-service: our pages, all under /trainings. */
 export const TRAININGS_ROUTES: Routes = [
+  { path: '', component: TrainingHome }, // public
   {
-    path: '',
-    component: TrainingHome,
-    // Public page: no guard. Add `canActivate: [authGuard]` on pages that need a login.
+    path: 'my-enrollments',
+    loadComponent: () =>
+      import('./pages/my-enrollments/my-enrollments').then((m) => m.MyEnrollments),
+    canActivate: [authGuard],
+    data: { roles: [Role.CANDIDAT] },
+    title: 'My enrollments',
   },
-  // Add your pages here, for example:
-  // { path: ':id', component: MyDetailPage, canActivate: [authGuard], data: { roles: [Role.ADMIN] } },
+  {
+    path: 'trainer',
+    loadComponent: () => import('./pages/trainer-space/trainer-space').then((m) => m.TrainerSpace),
+    canActivate: [authGuard],
+    data: { roles: [Role.FORMATEUR] },
+    title: 'Trainer space',
+  },
+  {
+    path: 'sessions/:id',
+    loadComponent: () =>
+      import('./pages/session-manage/session-manage').then((m) => m.SessionManage),
+    canActivate: [authGuard],
+    data: { roles: [Role.FORMATEUR] },
+    title: 'Session',
+  },
+  {
+    path: 'admin',
+    loadComponent: () =>
+      import('./pages/training-admin/training-admin').then((m) => m.TrainingAdmin),
+    canActivate: [authGuard],
+    data: { roles: [Role.ADMIN] },
+    title: 'Trainings to approve',
+  },
+  {
+    path: 'verify',
+    loadComponent: () =>
+      import('./pages/verify-certificate/verify-certificate').then((m) => m.VerifyCertificate),
+    canActivate: [authGuard],
+    title: 'Check a certificate',
+  },
+  // Must stay last: ':id' would also match the words above. Public page.
+  {
+    path: ':id',
+    loadComponent: () =>
+      import('./pages/training-detail/training-detail').then((m) => m.TrainingDetail),
+    title: 'Training',
+  },
 ];

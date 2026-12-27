@@ -1,22 +1,84 @@
 <app-page-header
   title="Trainings"
-  subtitle="Trainings, sessions, enrollments and certificates"
+  subtitle="Learn a new skill and get a certificate"
   icon="school"
 />
 
-<mat-card appearance="outlined">
-  <mat-card-content>
+@if (loading()) {
+  <app-loading-state message="Loading trainings..." />
+} @else if (failed()) {
+  <mat-card appearance="outlined">
     <app-empty-state
-      icon="construction"
-      title="This page is ready to be built"
-      message="MS4 training-service owner: replace this starter page with your screens."
+      icon="cloud_off"
+      title="Could not load the trainings"
+      message="Check that training-service (8084) and the gateway (8080) are running."
     >
-      <p class="hint">Gateway paths for this service (http://localhost:8080 + path):</p>
-      <div class="chip-row">
-        @for (path of gatewayPaths; track path) {
-          <code>{{ path }}</code>
-        }
-      </div>
+      <button matButton="filled" (click)="load()">Try again</button>
     </app-empty-state>
-  </mat-card-content>
-</mat-card>
+  </mat-card>
+} @else if (trainings().length === 0) {
+  <mat-card appearance="outlined">
+    <app-empty-state
+      icon="school"
+      title="No trainings published yet"
+      message="New trainings appear here as soon as they are published."
+    />
+  </mat-card>
+} @else {
+  <div class="filters">
+    <mat-form-field class="search" subscriptSizing="dynamic">
+      <mat-label>Search</mat-label>
+      <mat-icon matIconPrefix>search</mat-icon>
+      <input
+        matInput
+        type="search"
+        placeholder="e.g. Spring Boot"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Category</mat-label>
+      <mat-select [value]="category()" (selectionChange)="category.set($event.value)">
+        <mat-option value="">All categories</mat-option>
+        @for (name of categories(); track name) {
+          <mat-option [value]="name">{{ name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @if (visible().length === 0) {
+    <mat-card appearance="outlined">
+      <app-empty-state icon="search_off" title="No training matches your search">
+        <button matButton="outlined" (click)="clearFilters()">Clear the filters</button>
+      </app-empty-state>
+    </mat-card>
+  } @else {
+    <div class="card-grid">
+      @for (training of visible(); track training.id) {
+        <mat-card appearance="outlined" class="training">
+          <mat-card-header>
+            <mat-card-title>{{ training.title }}</mat-card-title>
+            <mat-card-subtitle>{{ training.category }}</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <p class="description">{{ training.description }}</p>
+            <p class="facts">
+              <span><mat-icon>schedule</mat-icon>{{ training.durationHours }} hours</span>
+              <span><mat-icon>person</mat-icon>{{ training.trainerName }}</span>
+            </p>
+          </mat-card-content>
+          <mat-card-actions align="end">
+            <a
+              matButton="tonal"
+              [routerLink]="['/trainings', training.id]"
+              [attr.aria-label]="'See the sessions of ' + training.title"
+              >See the sessions</a
+            >
+          </mat-card-actions>
+        </mat-card>
+      }
+    </div>
+  }
+}

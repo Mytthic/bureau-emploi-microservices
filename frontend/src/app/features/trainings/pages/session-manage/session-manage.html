@@ -1,0 +1,110 @@
+<a matButton routerLink="/trainings/trainer" class="back"
+  ><mat-icon>arrow_back</mat-icon> Trainer space</a
+>
+
+@if (loading()) {
+  <app-loading-state message="Loading the session..." />
+} @else if (session(); as s) {
+  <app-page-header
+    [title]="s.trainingTitle"
+    [subtitle]="modes[s.mode] + (s.location ? ' · ' + s.location : '')"
+    icon="event"
+  >
+    @if (s.status === 'SCHEDULED') {
+      <button matButton (click)="cancel()">Cancel the session</button>
+      <button matButton="filled" [disabled]="!canStart()" (click)="start()">
+        <mat-icon>play_arrow</mat-icon> Start
+      </button>
+    } @else if (s.status === 'IN_PROGRESS') {
+      <button matButton="filled" [disabled]="missingResults() > 0" (click)="complete()">
+        <mat-icon>flag</mat-icon> Close the session
+      </button>
+    }
+  </app-page-header>
+
+  <div class="summary">
+    <app-status-badge [status]="s.status" [tone]="toneOf(s.status)" />
+    <span>
+      {{ s.startDate | date: 'mediumDate' }}
+      @if (s.endDate !== s.startDate) {
+        – {{ s.endDate | date: 'mediumDate' }}
+      }
+    </span>
+    <span>{{ s.seatsTaken }} of {{ s.capacity }} seats taken</span>
+    @if (s.status === 'SCHEDULED' && !canStart()) {
+      <span class="note">You can start it on {{ s.startDate | date: 'mediumDate' }}</span>
+    } @else if (s.status === 'IN_PROGRESS' && missingResults() > 0) {
+      <span class="note">Results still missing: {{ missingResults() }}</span>
+    }
+  </div>
+
+  <h2 class="section-title">Candidates</h2>
+  @if (enrollments().length === 0) {
+    <mat-card appearance="outlined">
+      <app-empty-state
+        icon="group"
+        title="Nobody is enrolled yet"
+        message="Candidates enroll from the public page of the training, once it is published."
+      />
+    </mat-card>
+  } @else {
+    <div class="list">
+      @for (e of enrollments(); track e.id) {
+        <mat-card appearance="outlined">
+          <mat-card-content class="candidate">
+            <div class="who">
+              <strong>{{ e.candidateName }}</strong>
+              <span>Enrolled on {{ e.enrollmentDate | date: 'mediumDate' }}</span>
+            </div>
+
+            @if (e.status === 'IN_PROGRESS') {
+              <div class="progress">
+                <mat-slider min="0" max="100" step="5" discrete>
+                  <input
+                    #slider
+                    matSliderThumb
+                    [value]="e.progressPercentage"
+                    (change)="setProgress(e, +slider.value)"
+                    [attr.aria-label]="'Progress of ' + e.candidateName"
+                  />
+                </mat-slider>
+                <span>{{ e.progressPercentage }}%</span>
+              </div>
+            } @else if (e.status === 'COMPLETED') {
+              <span class="done">{{ e.progressPercentage }}%</span>
+            }
+
+            <div class="action">
+              @if (e.status === 'IN_PROGRESS') {
+                <button matButton (click)="setResult(e, 'FAILED')">Failed</button>
+                <button matButton="tonal" (click)="setResult(e, 'PASSED')">Passed</button>
+              } @else {
+                <app-status-badge
+                  [status]="e.finalResult ?? e.status"
+                  [tone]="toneOf(e.finalResult ?? e.status)"
+                />
+                @if (e.certificateId; as certificateId) {
+                  <button matButton (click)="download(certificateId)">
+                    <mat-icon>download</mat-icon> Certificate
+                  </button>
+                } @else if (e.finalResult === 'PASSED') {
+                  <button matButton="tonal" (click)="issueCertificate(e)">
+                    Generate the certificate
+                  </button>
+                }
+              }
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+    </div>
+  }
+} @else {
+  <mat-card appearance="outlined">
+    <app-empty-state
+      icon="search_off"
+      title="This session is not available"
+      message="It does not exist, or another trainer runs it."
+    />
+  </mat-card>
+}
