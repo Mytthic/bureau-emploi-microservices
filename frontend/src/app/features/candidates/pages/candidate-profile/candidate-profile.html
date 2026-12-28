@@ -1,0 +1,174 @@
+<app-page-header
+  [title]="
+    profile()
+      ? profile()!.candidate.firstName + ' ' + profile()!.candidate.lastName
+      : 'Candidate profile'
+  "
+  subtitle="Authorized recruitment view (limited professional dossier)"
+  icon="assignment_ind"
+>
+  <a matButton="outlined" routerLink="/candidates/directory">
+    <mat-icon>arrow_back</mat-icon> Back to directory
+  </a>
+</app-page-header>
+
+@if (loading()) {
+  <app-loading-state message="Loading candidate dossier..." />
+} @else if (failed() || !profile()) {
+  <mat-card appearance="outlined">
+    <mat-card-content>
+      <app-empty-state
+        icon="person_off"
+        title="Candidate dossier unavailable"
+        message="The candidate was not found or your role cannot access this profile."
+      >
+        <button matButton="filled" (click)="load()">Try again</button>
+      </app-empty-state>
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <div class="profile-grid">
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-icon matCardAvatar>badge</mat-icon>
+        <mat-card-title>General information</mat-card-title>
+        <mat-card-subtitle>
+          <app-status-badge
+            [status]="profile()!.candidate.status"
+            [tone]="profile()!.candidate.status === 'COMPLETE' ? 'success' : 'warning'"
+          />
+        </mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <dl class="meta-list">
+          <div>
+            <dt>City</dt>
+            <dd>{{ profile()!.candidate.city || 'Not specified' }}</dd>
+          </div>
+          <div>
+            <dt>Education level</dt>
+            <dd>{{ profile()!.candidate.educationLevel || 'Not specified' }}</dd>
+          </div>
+          <div>
+            <dt>Primary CV</dt>
+            <dd>
+              @if (profile()!.primaryCv) {
+                {{ profile()!.primaryCv!.fileName }}
+                <span class="hint">
+                  (uploaded {{ profile()!.primaryCv!.uploadedAt | date: 'mediumDate' }})
+                </span>
+              } @else {
+                No CV uploaded
+              }
+            </dd>
+          </div>
+        </dl>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-icon matCardAvatar>tune</mat-icon>
+        <mat-card-title>Job preferences</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        @if (profile()!.preferences) {
+          <dl class="meta-list">
+            <div>
+              <dt>Desired position</dt>
+              <dd>{{ profile()!.preferences!.desiredPosition }}</dd>
+            </div>
+            <div>
+              <dt>Preferred city</dt>
+              <dd>{{ profile()!.preferences!.preferredCity || 'Any' }}</dd>
+            </div>
+            <div>
+              <dt>Contract</dt>
+              <dd>{{ profile()!.preferences!.contractType }}</dd>
+            </div>
+            <div>
+              <dt>Remote work</dt>
+              <dd>{{ profile()!.preferences!.remoteAccepted ? 'Accepted' : 'On-site only' }}</dd>
+            </div>
+          </dl>
+        } @else {
+          <p class="hint">No job preferences provided yet.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="full-span">
+      <mat-card-header>
+        <mat-icon matCardAvatar>psychology</mat-icon>
+        <mat-card-title>Skills ({{ profile()!.skills.length }})</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        @if (profile()!.skills.length === 0) {
+          <p class="hint">No skills declared.</p>
+        } @else {
+          <mat-chip-set>
+            @for (cs of profile()!.skills; track cs.id) {
+              <mat-chip>
+                {{ cs.skill.name }} · {{ cs.level }}
+                @if (cs.yearsExperience !== null) {
+                  ({{ cs.yearsExperience }}y)
+                }
+              </mat-chip>
+            }
+          </mat-chip-set>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-icon matCardAvatar>school</mat-icon>
+        <mat-card-title>Diplomas ({{ profile()!.diplomas.length }})</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        @if (profile()!.diplomas.length === 0) {
+          <p class="hint">No diplomas recorded.</p>
+        } @else {
+          <div class="timeline-list">
+            @for (d of profile()!.diplomas; track d.id) {
+              <div class="timeline-item">
+                <strong>{{ d.title }}</strong>
+                <span>{{ d.institution }} · {{ d.graduationYear }}</span>
+                @if (d.specialty) {
+                  <span class="hint">{{ d.specialty }}</span>
+                }
+              </div>
+            }
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-icon matCardAvatar>work_history</mat-icon>
+        <mat-card-title>Experiences ({{ profile()!.experiences.length }})</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        @if (profile()!.experiences.length === 0) {
+          <p class="hint">No work experience or internships recorded.</p>
+        } @else {
+          <div class="timeline-list">
+            @for (e of profile()!.experiences; track e.id) {
+              <div class="timeline-item">
+                <strong>{{ e.position }}</strong>
+                <span>
+                  {{ e.company }} · {{ e.startDate | date: 'mediumDate' }} –
+                  {{ e.endDate ? (e.endDate | date: 'mediumDate') : 'Present' }}
+                </span>
+                @if (e.description) {
+                  <span class="hint">{{ e.description }}</span>
+                }
+              </div>
+            }
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
+  </div>
+}

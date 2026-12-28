@@ -2,38 +2,24 @@
 
 | | |
 |---|---|
-| Owner | _(write your name here)_ |
+| Owner | Eya Mallouli |
 | Backend | `candidate-service` on port 8081 (always called **through the gateway**, `http://localhost:8080`) |
 | Gateway paths | `/api/candidates`, `/api/skills` |
 | URL in the app | `http://localhost:4200/candidates` |
-| Status | Starter page only: replace it with your screens. |
+| Status | Implemented (candidate dossier, recruiter/mediation directory & profile view, skills catalogue). |
 
-Candidate profiles, CVs and skills.
+## Implemented pages
 
-> Model to copy: [`features/reputation`](../reputation/README.md) (MS5), which already loads real data from the gateway.
+- `/candidates` (`CandidateHome`): full professional dossier for `CANDIDAT` (profile create/edit, completion progress, CVs upload/primary/download/delete, diplomas CRUD, experiences CRUD, skills declaration/update/remove, job preferences) and directory fallback for `RECRUTEUR`, `AGENT_MEDIATION`, `ADMIN`.
+- `/candidates/directory` (`CandidateDirectory`): searchable/filterable list of candidates (`RECRUTEUR`, `AGENT_MEDIATION`, `ADMIN`).
+- `/candidates/:id` (`CandidateProfileView`): authorized limited dossier view (`RECRUTEUR`, `AGENT_MEDIATION`, `ADMIN`).
+- `/candidates/skills` (`SkillsCatalogue`): public skills catalogue (`GET /api/skills`) with skill creation for `ADMIN` (`POST /api/skills`).
 
-## What is in this folder
+## Checklist
 
-```
-candidates/
-├── README.md              ← this file
-├── candidates.routes.ts      ← YOUR pages and who may open them (roles)
-├── candidates.nav.ts         ← YOUR links in the top menu
-├── pages/                 ← one folder per page (component)
-│   └── candidate-home/   ← starter page, replace it
-├── services/              ← the calls to candidate-service (one class, e.g. `CandidatesApi`)
-└── models/                ← TypeScript interfaces = your Java DTOs
-```
-
-You can change **everything in this folder**. Do not change files outside it without telling the team
-(see [CONTRIBUTING.md](../../../../CONTRIBUTING.md)).
-
-## Checklist for a new page
-
-- [ ] `npx ng generate component features/candidates/pages/<page-name>`
-- [ ] Interfaces in `models/` (same fields as your DTO in Swagger: http://localhost:8081/swagger-ui.html)
-- [ ] Calls in `services/` using `ApiService` (`import { ApiService } from '@core/api/api.service'`)
-- [ ] Page starts with `<app-page-header>` and uses the UI kit (`import { ... } from '@shared/ui'`)
-- [ ] Route added in `candidates.routes.ts`, with `canActivate: [authGuard]` and `data: { roles: [...] }` if needed
-- [ ] Link added in `candidates.nav.ts`
-- [ ] `npm run build` and `npm test` pass
+- [x] Interfaces in `models/candidate.model.ts` matching `CandidateDtos.java`
+- [x] Gateway calls in `services/candidates.api.ts` using `ApiService` / `HttpClient`
+- [x] Pages use `<app-page-header>` and `@shared/ui` components
+- [x] Routes configured in `candidates.routes.ts` with `authGuard` and `Role` constants
+- [x] Navigation links configured in `candidates.nav.ts`
+- [x] `npm run build` and `npm test` pass

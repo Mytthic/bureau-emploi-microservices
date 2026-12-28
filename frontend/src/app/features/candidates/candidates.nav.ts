@@ -1,11 +1,19 @@
 import { NavSection } from '@core/layout/nav.model';
+import { Role } from '@core/auth/roles';
 
 /**
- * MS1 candidate-service: the links of YOUR section in the top menu.
- * 1 link = a simple link in the menu; 2 links or more = a dropdown named after `title`.
- * Add one line per page. Who sees each link: any logged-in user (a candidate sees their profile, a recruiter searches).
+ * MS1 candidate-service: links in the top menu.
  */
 export const CANDIDATES_NAV: NavSection = {
   title: 'Candidates',
-  items: [{ label: 'Candidates', icon: 'badge', route: '/candidates' }],
+  items: [
+    { label: 'My dossier', icon: 'person', route: '/candidates', roles: [Role.CANDIDAT] },
+    {
+      label: 'Candidate directory',
+      icon: 'groups',
+      route: '/candidates/directory',
+      roles: [Role.RECRUTEUR, Role.AGENT_MEDIATION, Role.ADMIN],
+    },
+    { label: 'Skills catalogue', icon: 'psychology', route: '/candidates/skills', public: true },
+  ],
 };

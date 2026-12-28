@@ -1,0 +1,18 @@
+.filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.search-field {
+  flex: 1 1 260px;
+}
+
+.status-field {
+  width: 200px;
+}
+
+.actions-cell {
+  text-align: right;
+}
