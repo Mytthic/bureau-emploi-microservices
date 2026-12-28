@@ -1,0 +1,95 @@
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 32px;
+  margin-bottom: 32px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, var(--mat-sys-primary), var(--app-brand-gradient-end));
+  color: var(--mat-sys-on-primary);
+
+  h1 {
+    margin: 0 0 8px;
+    font: var(--mat-sys-headline-medium);
+  }
+  p {
+    margin: 0 0 16px;
+    max-width: 560px;
+    opacity: 0.9;
+  }
+}
+
+.hero__icon {
+  width: 96px;
+  height: 96px;
+  font-size: 96px;
+  opacity: 0.3;
+}
+
+.hero__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  // Buttons on a coloured background: make them stand out.
+  --mat-button-filled-container-color: var(--mat-sys-on-primary);
+  --mat-button-filled-label-text-color: var(--mat-sys-primary);
+  --mat-button-outlined-label-text-color: var(--mat-sys-on-primary);
+  --mat-button-outlined-outline-color: var(--mat-sys-on-primary);
+}
+
+.hero__roles {
+  display: flex;
+  gap: 8px;
+}
+
+.hero__role {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 20%);
+  font: var(--mat-sys-label-large);
+}
+
+.shortcut {
+  text-decoration: none;
+  color: inherit;
+  mat-card-content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 20px;
+    font: var(--mat-sys-title-medium);
+  }
+  mat-icon {
+    color: var(--mat-sys-primary);
+  }
+  mat-card {
+    transition:
+      box-shadow 150ms,
+      transform 150ms;
+  }
+  &:hover mat-card {
+    box-shadow: var(--mat-sys-level2);
+    transform: translateY(-2px);
+  }
+}
+
+.check {
+  margin-top: 32px;
+}
+
+.check__result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mat-sys-error);
+  &--ok {
+    color: var(--app-success);
+  }
+}
+
+@media (max-width: 600px) {
+  .hero__icon {
+    display: none;
+  }
+}

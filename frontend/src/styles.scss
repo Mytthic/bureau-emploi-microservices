@@ -1,0 +1,151 @@
+/*
+ * GLOBAL DESIGN of the app (Angular Material 3).
+ * Colours: deep blue = trust / institution, green = success / getting a job.
+ * To change a colour for everybody, change it HERE (or regenerate _theme-colors.scss with
+ * `ng generate @angular/material:theme-color`). Never hard-code colours in your pages:
+ * use the CSS variables, e.g. `color: var(--mat-sys-primary)`.
+ */
+@use '@angular/material' as mat;
+@use './styles/theme-colors' as theme;
+
+html {
+  color-scheme: light;
+
+  @include mat.theme(
+    (
+      color: (
+        primary: theme.$primary-palette,
+        tertiary: theme.$tertiary-palette,
+      ),
+      typography: (
+        plain-family: 'Inter, Roboto, sans-serif',
+        brand-family: 'Inter, Roboto, sans-serif',
+      ),
+      density: 0,
+    )
+  );
+
+  // Extra colours that Material does not provide (used by badges and messages).
+  --app-success: #1b7f4c;
+  --app-success-container: #c8f0d6;
+  --app-on-success-container: #0a3d22;
+  --app-warning: #b86e00;
+  --app-warning-container: #ffe2b8;
+  --app-on-warning-container: #4a2c00;
+  --app-brand-gradient-end: #0f8b6c;
+
+  // Layout sizes and footer colours.
+  --app-content-width: 1200px;
+  --app-footer-background: #0f2544;
+  --app-footer-text: rgb(255 255 255 / 72%);
+
+  // Rounder cards.
+  @include mat.card-overrides(
+    (
+      outlined-container-shape: 16px,
+    )
+  );
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+}
+
+/* ---------- Layout helpers you can use in any page ---------- */
+
+/** Content area of every page (set by the shell, do not add it yourself). */
+.page-container {
+  max-width: var(--app-content-width);
+  margin: 0 auto;
+  padding: 32px 24px 0;
+}
+
+@media (max-width: 600px) {
+  .page-container {
+    padding: 16px 12px 0;
+  }
+}
+
+/** Responsive grid of cards: <div class="card-grid"> <mat-card>... </div> */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+/** Two-column form that becomes one column on mobile. */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  column-gap: 16px;
+  padding-top: 8px;
+  .full-width {
+    grid-column: 1 / -1;
+  }
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/** Wrap a mat-table in this so it scrolls horizontally on small screens. */
+.table-wrapper {
+  overflow-x: auto;
+  --mat-table-background-color: transparent;
+  table {
+    width: 100%;
+  }
+}
+
+.section-title {
+  margin: 0 0 12px;
+  font: var(--mat-sys-title-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.hint {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--mat-sys-surface-container-high);
+  font-size: 0.9em;
+}
+
+/** Red button for dangerous actions: <button matButton="filled" class="danger-button"> */
+.danger-button {
+  --mat-button-filled-container-color: var(--mat-sys-error);
+  --mat-button-filled-label-text-color: var(--mat-sys-on-error);
+}
+
+/* Snackbar colours (NotificationService). */
+.snack-success {
+  --mat-snack-bar-container-color: var(--app-success);
+  --mat-snack-bar-button-color: #fff;
+}
+
+.snack-error {
+  --mat-snack-bar-container-color: var(--mat-sys-error);
+  --mat-snack-bar-supporting-text-color: var(--mat-sys-on-error);
+  --mat-snack-bar-button-color: var(--mat-sys-on-error);
+}
