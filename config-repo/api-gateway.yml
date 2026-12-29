@@ -57,7 +57,7 @@ spring:
             - id: job-service
               uri: lb://job-service
               predicates:
-                - Path=/api/recruiters/**,/api/jobs/**
+                - Path=/api/recruiters/**,/api/jobs/**,/api/categories/**
 
             # MS3 - application-service (8083): applications and interviews
             - id: application-service
