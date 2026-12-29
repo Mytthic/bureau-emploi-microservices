@@ -39,8 +39,9 @@ public class SecurityConfig {
 				// Health check of the gateway
 				.pathMatchers("/actuator/health/**", "/actuator/info").permitAll()
 
-				// Public pages: anyone can read published jobs, the training catalogue and skills
+				// Public pages: anyone can read published jobs, job categories, training and skills
 				.pathMatchers(HttpMethod.GET, "/api/jobs/**").permitAll()
+				.pathMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
 				.pathMatchers(HttpMethod.GET, "/api/trainings/**").permitAll()
 				.pathMatchers(HttpMethod.GET, "/api/skills/**").permitAll()
 

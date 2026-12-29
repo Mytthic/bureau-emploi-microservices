@@ -22,10 +22,12 @@ Paths the gateway sends to your service (`config-repo/api-gateway.yml`):
 
 - `/api/recruiters/**`
 - `/api/jobs/**`
+- `/api/categories/**`
 
 Public without a token (rule in the gateway `SecurityConfig`):
 
 - `GET /api/jobs/**` (anyone can browse published jobs, no login needed)
+- `GET /api/categories/**` (categories are shown in public search)
 
 Every other path needs a valid token. `/api/admin/**` is reserved for `ADMIN`.
 
@@ -319,6 +321,26 @@ Agree with the team on exchange, routing-key and event names, and write them in 
 - **Debug directly** on `http://localhost:8082`: still needs the token.
 - **pgAdmin**: check rows in `job_db`.
 - Add your own requests to the Postman collection and commit it, so the team can test your service.
+
+## Job workflow and pgAdmin
+
+The Angular `/jobs` page supports public search, recruiter profiles and job-offer management, and administrator review. The workflow is:
+
+1. A recruiter saves a company profile. An administrator verifies or rejects it; a rejected profile can be corrected and resubmitted.
+2. A verified recruiter creates or edits a draft, then submits it for review.
+3. An administrator approves or rejects the pending offer. A rejected offer can be edited and submitted again, or a draft/rejected offer can be deleted.
+4. The recruiter publishes an approved offer or closes a published offer. Public search shows only published offers whose deadline has not passed.
+
+The service exposes `GET /api/jobs/mine` for a recruiter's offers, `GET /api/jobs/pending` and `GET /api/recruiters/pending` for administrator queues, and `GET/POST /api/categories` for listing and administering categories. Categories are seeded on service startup; the administrator can add more from the page.
+
+The `job_db` database is created by `docker/postgres/init-databases.sql`. Hibernate creates or updates the service tables when `job-service` connects to that database. To inspect them:
+
+1. Start Docker Compose from `docker/`, then start the Config Server, Eureka, and `job-service`.
+2. Open pgAdmin at `http://localhost:5050`. Sign in with `PGADMIN_EMAIL` / `PGADMIN_PASSWORD` from `docker/.env`.
+3. Register a server with host `postgres` (when pgAdmin runs in Compose), port `5432`, maintenance database `postgres`, and the PostgreSQL credentials from `docker/.env`.
+4. Expand **Databases → job_db → Schemas → public → Tables**. The service tables are `job_categories`, `recruiters`, `job_offers`, `required_skills`, and `job_offer_history`.
+
+The schema is managed by this service; do not create a second hand-maintained copy of the entity tables in pgAdmin. Use the UI or the service API for data changes.
 
 ## Git workflow
 
