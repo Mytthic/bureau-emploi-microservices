@@ -46,6 +46,11 @@ public class GlobalExceptionHandler {
 		return build(HttpStatus.BAD_REQUEST, ex.getMessage(), req, null);
 	}
 
+	@ExceptionHandler(ServiceUnavailableException.class)
+	public ResponseEntity<ApiError> unavailable(ServiceUnavailableException ex, HttpServletRequest req) {
+		return build(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), req, null);
+	}
+
 	/** Two identical requests at the same moment: the UNIQUE constraint of the database stops the second one. */
 	@ExceptionHandler(DataIntegrityViolationException.class)
 	public ResponseEntity<ApiError> dataIntegrity(DataIntegrityViolationException ex, HttpServletRequest req) {

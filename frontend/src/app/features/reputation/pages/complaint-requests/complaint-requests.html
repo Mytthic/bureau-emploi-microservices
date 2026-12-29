@@ -18,7 +18,7 @@
           </div>
           <div class="meta">
             <span>Candidate <app-reference [value]="request.requesterKeycloakId" /></span>
-            <span>Company <app-reference [value]="request.targetRecruiterId" /></span>
+            <span>Company: <app-company-name [id]="request.targetRecruiterId" /></span>
             <span>{{ request.createdAt | date: 'mediumDate' }}</span>
             @if (request.followUpId) {
               <span>Linked to a follow-up after hiring</span>

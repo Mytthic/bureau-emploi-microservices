@@ -43,10 +43,9 @@ export class MyReviews implements OnInit {
         fields: [
           {
             key: 'recruiterId',
-            label: 'Company reference',
-            type: 'reference',
+            label: 'Company',
+            type: 'company',
             required: true,
-            hint: 'The company gives you this reference',
             value: this.reviewCompany() ?? '',
           },
           { key: 'rating', label: 'Rating', type: 'rating', required: true },

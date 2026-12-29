@@ -1,5 +1,7 @@
 package tn.bureauemploi.reputationservice.web;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -16,11 +18,15 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
+
+import tn.bureauemploi.reputationservice.client.CompanyDirectory;
+import tn.bureauemploi.reputationservice.exception.NotFoundException;
 
 /** Whole review life cycle: post -> moderate -> reply -> dispute -> keep / reject. */
 @SpringBootTest
@@ -29,11 +35,12 @@ import com.jayway.jsonpath.JsonPath;
 class ReviewControllerTest {
 
 	@Autowired MockMvc mvc;
+	@MockitoBean CompanyDirectory companies;   // no real call to MS2: every company exists
 
 	private final UUID ahmed = UUID.randomUUID();
 	private final UUID nadia = UUID.randomUUID();
 	private final UUID sarah = UUID.randomUUID();
-	private final UUID company = UUID.randomUUID();
+	private final UUID company = sarah;   // the id of a company = the Keycloak id of its recruiter
 
 	private JwtRequestPostProcessor as(UUID sub, String role) {
 		return jwt().jwt(j -> j.subject(sub.toString())).authorities(new SimpleGrantedAuthority("ROLE_" + role));
@@ -144,5 +151,27 @@ class ReviewControllerTest {
 			.andExpect(jsonPath("$[0].id").value(id));
 		mvc.perform(get("/api/reviews?status=WRONG").with(as(nadia, "AGENT_MEDIATION")))
 			.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void aRecruiterOnlyAnswersForTheirOwnCompany() throws Exception {
+		String id = newReview();
+		postJson("/api/reviews/" + id + "/moderate", as(nadia, "AGENT_MEDIATION"),
+				"{\"decision\":\"APPROVE\",\"authorVerified\":true}")
+			.andExpect(status().isOk());
+
+		UUID otherRecruiter = UUID.randomUUID();
+		postJson("/api/reviews/" + id + "/response", as(otherRecruiter, "RECRUTEUR"), "{\"response\":\"x\"}")
+			.andExpect(status().isForbidden());
+		postJson("/api/reviews/" + id + "/dispute", as(otherRecruiter, "RECRUTEUR"), "{\"reason\":\"x\"}")
+			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void anUnknownCompanyCannotBeReviewed() throws Exception {
+		doThrow(new NotFoundException("unknown")).when(companies).requireCompany(any());
+		postJson("/api/reviews", as(ahmed, "CANDIDAT"),
+				"{\"recruiterId\":\"" + UUID.randomUUID() + "\",\"rating\":4,\"comment\":\"x\"}")
+			.andExpect(status().isNotFound());
 	}
 }

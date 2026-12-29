@@ -17,12 +17,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
 
+import tn.bureauemploi.reputationservice.client.CompanyDirectory;
 import tn.bureauemploi.reputationservice.service.FollowUpService;
 
 /** Follow-up: open -> confirm hire -> (complaint linked) -> close. */
@@ -32,6 +34,7 @@ import tn.bureauemploi.reputationservice.service.FollowUpService;
 class FollowUpControllerTest {
 
 	@Autowired MockMvc mvc;
+	@MockitoBean CompanyDirectory companies;   // no real call to MS2: every company exists
 	@Autowired FollowUpService followUpService;
 
 	private final UUID ahmed = UUID.randomUUID();

@@ -18,7 +18,7 @@ import {
 import { AgentSession } from '../../services/agent-session';
 import { Loader } from '../../services/loader';
 import { ReputationApi } from '../../services/reputation.api';
-import { FormDialogService, LoadArea, Reference } from '../../ui';
+import { CompanyName, FormDialogService, LoadArea, Reference } from '../../ui';
 
 interface ComplaintFile {
   complaint: Complaint;
@@ -41,6 +41,7 @@ interface ComplaintFile {
     EmptyState,
     StatusBadge,
     LoadArea,
+    CompanyName,
     Reference,
   ],
   templateUrl: './complaint-detail.html',

@@ -43,6 +43,11 @@ public class GlobalExceptionHandler {
 		return build(HttpStatus.BAD_REQUEST, ex.getMessage(), req, null);
 	}
 
+	@ExceptionHandler(ServiceUnavailableException.class)
+	public ResponseEntity<ApiError> unavailable(ServiceUnavailableException ex, HttpServletRequest req) {
+		return build(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), req, null);
+	}
+
 	/** @Valid failed on a request body: return 400 with the list of wrong fields. */
 	@ExceptionHandler(MethodArgumentNotValidException.class)
 	public ResponseEntity<ApiError> invalid(MethodArgumentNotValidException ex, HttpServletRequest req) {

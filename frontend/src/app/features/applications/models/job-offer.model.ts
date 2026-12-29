@@ -1,8 +1,6 @@
 /**
  * A job offer as returned by MS2 job-service (GET /api/jobs, GET /api/jobs/{id}).
- * MS2 is not written yet: these are the fields MS3 USES, all optional except id and title,
- * so the page works whatever the exact names chosen by MS2 (companyName or company, location or city).
- * MS2 must use UUID ids (MS3 stores jobOfferId as a UUID).
+ * These are the fields MS3 USES, all optional except id and title.
  */
 export interface JobOffer {
   id: string;

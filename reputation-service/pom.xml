@@ -79,6 +79,12 @@
 			<artifactId>spring-boot-starter-amqp</artifactId>
 		</dependency>
 
+		<!-- OpenFeign: call the other services by their Eureka name (MS2: the companies) -->
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-starter-openfeign</artifactId>
+		</dependency>
+
 		<!-- OpenAPI / Swagger UI: API documentation at http://localhost:8085/swagger-ui.html -->
 		<dependency>
 			<groupId>org.springdoc</groupId>

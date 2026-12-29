@@ -48,20 +48,14 @@ export class ReputationHome implements OnInit {
   protected readonly isAgent = this.auth.hasRole(Role.AGENT_MEDIATION);
   protected readonly dashboard = new Loader<Dashboard | null>(null);
 
-  /** The id that the user gives to other people (see MyIdentity). */
+  /** TODO step 3 (names of MS1): remove it. The id that the user gives to other people (see MyIdentity). */
   protected readonly myReference = this.auth.hasRole(Role.CANDIDAT)
     ? {
         title: 'My candidate reference',
         text: 'Give it to a former manager or colleague who wants to recommend you.',
         value: this.identity.candidateId(),
       }
-    : this.auth.hasRole(Role.RECRUTEUR)
-      ? {
-          title: 'My company reference',
-          text: 'Your employees need it to write a review about your company.',
-          value: this.identity.companyId(),
-        }
-      : null;
+    : null;
 
   protected readonly cards = computed<OverviewCard[]>(() => {
     const counts = this.dashboard.data();

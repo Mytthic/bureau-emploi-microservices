@@ -21,7 +21,6 @@ import {
 /**
  * CANDIDAT: /applications/jobs
  * The job offers published in MS2 job-service, with a search box, and an "Apply" button on each one.
- * MS2 is not written yet: the list stays empty until it is (nothing to change here then).
  */
 @Component({
   selector: 'app-find-jobs',
@@ -47,7 +46,7 @@ export class FindJobs implements OnInit {
   private readonly router = inject(Router);
 
   protected readonly loading = signal(false);
-  /** null = MS2 job-service does not answer (not written / not started yet). */
+  /** null = MS2 job-service does not answer. */
   protected readonly jobs = signal<JobOffer[] | null>([]);
   protected readonly search = signal('');
 
@@ -83,8 +82,7 @@ export class FindJobs implements OnInit {
     this.search.set((event.target as HTMLInputElement).value);
   }
 
-  /** job = chosen in the list; missing = the candidate types the id of the offer. */
-  apply(job?: JobOffer): void {
+  apply(job: JobOffer): void {
     this.dialog
       .open<ApplicationFormDialog, ApplicationFormData, ApplicationFormResult>(ApplicationFormDialog, {
         data: { job },
@@ -92,8 +90,8 @@ export class FindJobs implements OnInit {
       })
       .afterClosed()
       .subscribe((result) => {
-        if (!result?.cv || !result.jobOfferId) return;
-        this.api.applyWithCv(result.jobOfferId, result.cv, result.coverLetter).subscribe(() => {
+        if (!result?.cv) return;
+        this.api.applyWithCv(job.id, result.cv, result.coverLetter).subscribe(() => {
           this.notify.success('Application sent');
           this.router.navigateByUrl('/applications/mine');
         });

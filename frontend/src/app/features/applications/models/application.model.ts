@@ -51,9 +51,9 @@ export function canDelete(a: Application): boolean {
   return a.status !== 'ACCEPTED';
 }
 
-/** Name to show for the candidate: full name, else username, else the start of the id. */
-export function candidateLabel(a: Pick<Application, 'candidateId' | 'candidateName' | 'candidateUsername'>): string {
-  return a.candidateName || a.candidateUsername || a.candidateId.slice(0, 8);
+/** Name to show for the candidate: full name, else username. Never an id. */
+export function candidateLabel(a: Pick<Application, 'candidateName' | 'candidateUsername'>): string {
+  return a.candidateName || a.candidateUsername || 'Name not available';
 }
 
 /** ApplicationHistoryResponse: one status change. */

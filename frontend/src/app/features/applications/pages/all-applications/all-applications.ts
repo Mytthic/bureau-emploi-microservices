@@ -13,6 +13,8 @@ import { EmptyState, LoadingState, PageHeader, StatusBadge } from '@shared/ui';
 import { Application, ApplicationStatus, candidateLabel, isFinal } from '../../models/application.model';
 import { CommentDialog, CommentDialogData } from '../../components/comment-dialog/comment-dialog';
 import { ApplicationsApi } from '../../services/applications.api';
+import { OfferTitles } from '../../services/offer-titles';
+import { OfferTitle } from '../../components/offer-title/offer-title';
 
 /**
  * ADMIN: /applications/all
@@ -35,12 +37,14 @@ import { ApplicationsApi } from '../../services/applications.api';
     EmptyState,
     LoadingState,
     StatusBadge,
+    OfferTitle,
   ],
   templateUrl: './all-applications.html',
   styleUrls: ['./all-applications.scss', '../../applications.shared.scss'],
 })
 export class AllApplications implements OnInit {
   private readonly api = inject(ApplicationsApi);
+  private readonly titles = inject(OfferTitles);
   private readonly dialog = inject(MatDialog);
   private readonly notify = inject(NotificationService);
 
@@ -82,6 +86,7 @@ export class AllApplications implements OnInit {
     const filter = this.filter();
     this.api.all(filter === 'WARNED' ? null : filter).subscribe({
       next: (list) => {
+        this.titles.load(list.map((a) => a.jobOfferId));
         this.applications.set(filter === 'WARNED' ? list.filter((a) => a.warned) : list);
         this.loading.set(false);
       },

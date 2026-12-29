@@ -21,7 +21,7 @@
             />
           </div>
           <div class="meta">
-            <span>Company <app-reference [value]="request.targetRecruiterId" /></span>
+            <span>Company: <app-company-name [id]="request.targetRecruiterId" /></span>
             <span>{{ request.createdAt | date: 'mediumDate' }}</span>
           </div>
           <p class="user-text">{{ request.description }}</p>

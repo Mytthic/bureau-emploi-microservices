@@ -45,7 +45,7 @@
 
         <ng-container matColumnDef="jobOffer">
           <th mat-header-cell *matHeaderCellDef>Job offer</th>
-          <td mat-cell *matCellDef="let a"><code>{{ a.jobOfferId.slice(0, 8) }}</code></td>
+          <td mat-cell *matCellDef="let a"><app-offer-title [id]="a.jobOfferId" /></td>
         </ng-container>
 
         <ng-container matColumnDef="status">

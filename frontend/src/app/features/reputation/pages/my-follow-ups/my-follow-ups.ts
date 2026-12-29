@@ -8,7 +8,7 @@ import { FollowUp } from '../../models/follow-up.model';
 import { ComplaintRequestForm } from '../../services/complaint-request-form';
 import { Loader } from '../../services/loader';
 import { ReputationApi } from '../../services/reputation.api';
-import { LoadArea, Reference } from '../../ui';
+import { CompanyName, LoadArea } from '../../ui';
 
 /** CANDIDAT: my follow-ups after being hired. From an active one I can ask for help. */
 @Component({
@@ -21,7 +21,7 @@ import { LoadArea, Reference } from '../../ui';
     EmptyState,
     StatusBadge,
     LoadArea,
-    Reference,
+    CompanyName,
   ],
   template: `
     <app-page-header
@@ -36,9 +36,7 @@ import { LoadArea, Reference } from '../../ui';
           <mat-card appearance="outlined">
             <mat-card-content>
               <div class="item-head">
-                <h2 class="item-title">
-                  Job at company <app-reference [value]="item.recruiterId" />
-                </h2>
+                <h2 class="item-title">Job at <app-company-name [id]="item.recruiterId" /></h2>
                 <app-status-badge class="push-right" [status]="item.status" />
               </div>
               <div class="meta">

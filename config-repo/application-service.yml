@@ -15,6 +15,14 @@ spring:
       # MS3 creates its tables with Flyway (application-service/src/main/resources/db/migration).
       # validate = Hibernate only CHECKS that the @Entity classes match the tables, it never changes them.
       ddl-auto: validate
+  # OpenFeign (calls to job-service): don't wait too long for a service that doesn't answer
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000   # milliseconds
+            read-timeout: 5000
   # CV uploads (PDF): 5 MB per file
   servlet:
     multipart:
@@ -32,11 +40,12 @@ eureka:
     ip-address: ${EUREKA_INSTANCE_IP:127.0.0.1}
 
 # ---- Other microservices (MS1 candidate-service, MS2 job-service) ----
-# MS2 is not written yet: "static" = MS3 uses fixed data instead of calling it (StaticJobOfferClient).
-# When MS2 is ready, an OpenFeign client will be added and this will become "remote".
+# remote = ask job-service with OpenFeign: is the offer open? does it belong to this recruiter?
+# static = fixed data (ms3.stub below), to run MS3 without job-service.
 ms3:
   job-service:
-    mode: static
+    mode: remote
+  # Only used when mode = static
   stub:
     # Job offers that are NOT open for applications (candidates get 409):
     closed-job-offers: []

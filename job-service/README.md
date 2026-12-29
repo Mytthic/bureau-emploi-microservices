@@ -331,7 +331,7 @@ The Angular `/jobs` page supports public search, recruiter profiles and job-offe
 3. An administrator approves or rejects the pending offer. A rejected offer can be edited and submitted again, or a draft/rejected offer can be deleted.
 4. The recruiter publishes an approved offer or closes a published offer. Public search shows only published offers whose deadline has not passed.
 
-The service exposes `GET /api/jobs/mine` for a recruiter's offers, `GET /api/jobs/pending` and `GET /api/recruiters/pending` for administrator queues, and `GET/POST /api/categories` for listing and administering categories. Categories are seeded on service startup; the administrator can add more from the page.
+The service exposes `GET /api/jobs/mine` for a recruiter's offers, `GET /api/jobs/pending` and `GET /api/recruiters/pending` for administrator queues, and `GET/POST /api/categories` for listing and administering categories. `GET /api/recruiters/companies` gives any logged-in user the verified companies (recruiter's Keycloak id, name, sector): reputation-service calls it with OpenFeign and the frontend uses it to show names instead of ids. `GET /api/jobs/summaries?ids=...` gives any logged-in user the title, the company, the owner (Keycloak id) and `open` (candidates can apply) of these offers: application-service calls it with OpenFeign before accepting an application, and the frontend uses it to show titles instead of ids. Categories are seeded on service startup; the administrator can add more from the page.
 
 The `job_db` database is created by `docker/postgres/init-databases.sql`. Hibernate creates or updates the service tables when `job-service` connects to that database. To inspect them:
 

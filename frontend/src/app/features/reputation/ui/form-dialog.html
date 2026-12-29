@@ -23,6 +23,12 @@
               }
             </div>
           }
+          @case ('company') {
+            <app-company-picker
+              [control]="form.controls[field.key]"
+              [required]="!!field.required"
+            />
+          }
           @default {
             <mat-form-field subscriptSizing="dynamic">
               <mat-label>{{ field.label }}</mat-label>

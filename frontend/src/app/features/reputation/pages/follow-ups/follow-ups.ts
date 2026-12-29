@@ -1,21 +1,21 @@
 import { Component, OnInit, computed, inject, input, linkedSignal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, formatDate } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '@core/auth/auth.service';
 import { Role } from '@core/auth/roles';
 import { NotificationService } from '@shared/services/notification.service';
 import { EmptyState, PageHeader, StatusBadge } from '@shared/ui';
-import { FollowUp, FollowUpCreate } from '../../models/follow-up.model';
+import { FollowUp } from '../../models/follow-up.model';
 import { AgentSession } from '../../services/agent-session';
 import { ALL, matches, withCounts } from '../../services/filters';
 import { Loader } from '../../services/loader';
 import { ReputationApi } from '../../services/reputation.api';
-import { FormDialogService, LoadArea, Reference, StatusFilter } from '../../ui';
+import { CompanyName, FormDialogService, LoadArea, Reference, StatusFilter } from '../../ui';
 
 /**
  * AGENT_MEDIATION: the people followed after being hired. ADMIN: read only.
+ * A follow-up opens by itself when a company accepts an application (RabbitMQ event of MS3).
  *   PENDING_CONFIRMATION -> "Confirm the hire" -> ACTIVE -> "Close" -> CLOSED
  */
 @Component({
@@ -24,11 +24,11 @@ import { FormDialogService, LoadArea, Reference, StatusFilter } from '../../ui';
     DatePipe,
     MatButtonModule,
     MatCardModule,
-    MatIconModule,
     PageHeader,
     EmptyState,
     StatusBadge,
     LoadArea,
+    CompanyName,
     Reference,
     StatusFilter,
   ],
@@ -76,28 +76,6 @@ export class FollowUps implements OnInit {
     return this.isAgent && (!item.agentId || this.session.isInCharge(item));
   }
 
-  protected create(): void {
-    this.forms
-      .open({
-        title: 'Open a follow-up',
-        message: 'Normally it opens by itself when a company accepts an application.',
-        fields: [
-          {
-            key: 'applicationId',
-            label: 'Application reference',
-            type: 'reference',
-            required: true,
-          },
-          { key: 'candidateId', label: 'Candidate reference', type: 'reference', required: true },
-          { key: 'recruiterId', label: 'Company reference', type: 'reference', required: true },
-          { key: 'notes', label: 'Notes (optional)', type: 'textarea', maxLength: 2000 },
-        ],
-        confirmText: 'Open',
-        submit: (v) => this.api.createFollowUp(v as unknown as FollowUpCreate),
-      })
-      .subscribe(() => this.done('Follow-up opened'));
-  }
-
   protected confirmHire(item: FollowUp): void {
     this.forms
       .open({
@@ -120,6 +98,14 @@ export class FollowUps implements OnInit {
         submit: (v) => this.api.closeFollowUp(item.id, v['notes'] as string | undefined),
       })
       .subscribe(() => this.done('Follow-up closed'));
+  }
+
+  /** The backend starts each note with its date: "[2026-12-07T20:04:44] text". */
+  protected readableNotes(notes: string): string {
+    return notes.replace(
+      /^\[(\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?)\]/gm,
+      (_, date: string) => formatDate(date, 'MMM d, y, h:mm a', 'en-US') + ':',
+    );
   }
 
   private done(message: string): void {

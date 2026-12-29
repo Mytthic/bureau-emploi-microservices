@@ -8,21 +8,17 @@ import { MatInputModule } from '@angular/material/input';
 import { Application } from '../../models/application.model';
 import { JobOffer, jobCompany } from '../../models/job-offer.model';
 
-/** A UUID like 3f2a1b4c-0000-1111-2222-333344445555 */
-const UUID_PATTERN = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 /** Same limit as the backend. */
 const MAX_CV_SIZE = 5 * 1024 * 1024;
 
 export interface ApplicationFormData {
   /** Present = edit this application (the job offer cannot change). */
   application?: Application;
-  /** Present = apply to this offer (chosen in "Find a job"). Missing = the candidate types the offer id. */
+  /** Present = apply to this offer (chosen in "Find a job"). */
   job?: JobOffer;
 }
 
 export interface ApplicationFormResult {
-  /** Only for a new application. */
-  jobOfferId?: string;
   coverLetter: string | null;
   /** The PDF. Required for a new application; null when editing = keep the current CV. */
   cv: File | null;
@@ -46,16 +42,6 @@ export interface ApplicationFormResult {
               }
             </div>
           </div>
-        } @else if (!editing) {
-          <mat-form-field class="full-width">
-            <mat-label>Job offer id</mat-label>
-            <input matInput formControlName="jobOfferId" placeholder="11111111-1111-1111-1111-111111111111" />
-            @if (form.controls.jobOfferId.hasError('pattern')) {
-              <mat-error>Must be a UUID (36 characters)</mat-error>
-            } @else if (form.controls.jobOfferId.hasError('required')) {
-              <mat-error>Required</mat-error>
-            }
-          </mat-form-field>
         }
 
         <!-- CV as a PDF -->
@@ -134,11 +120,6 @@ export class ApplicationFormDialog {
   protected readonly fileError = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
-    // typed by hand only when the offer was not chosen in the list and this is a new application
-    jobOfferId: [
-      { value: this.data.job?.id ?? '', disabled: this.editing || !!this.data.job },
-      [Validators.required, Validators.pattern(UUID_PATTERN)],
-    ],
     coverLetter: [this.data.application?.coverLetter ?? '', [Validators.maxLength(5000)]],
   });
 
@@ -175,7 +156,6 @@ export class ApplicationFormDialog {
       coverLetter: value.coverLetter.trim() || null,
       cv: this.file(),
     };
-    if (!this.editing) result.jobOfferId = value.jobOfferId.trim();
     this.dialogRef.close(result);
   }
 }

@@ -9,16 +9,15 @@ import { JobOffer } from '../models/job-offer.model';
 /**
  * Reads job offers from MS2 job-service (GET /api/jobs is public in the gateway).
  *
- * MS2 is not written yet, so these calls fail today (503). We use HttpClient with SKIP_ERROR_TOAST
- * (instead of ApiService) only to NOT show an error message on every page:
- * the result is simply "no offers" (null = MS2 not reachable).
+ * We use HttpClient with SKIP_ERROR_TOAST (instead of ApiService) because the pages show
+ * their own message when MS2 does not answer (null = MS2 not reachable).
  */
 @Injectable({ providedIn: 'root' })
 export class JobOffersApi {
   private readonly http = inject(HttpClient);
   private readonly quiet = { context: new HttpContext().set(SKIP_ERROR_TOAST, true) };
 
-  /** All job offers, or null if MS2 does not answer yet. */
+  /** All job offers, or null if MS2 does not answer. */
   list(): Observable<JobOffer[] | null> {
     return this.http.get<ListOrPage<JobOffer>>(`${environment.apiUrl}/api/jobs`, this.quiet).pipe(
       map((response) => asList(response)),

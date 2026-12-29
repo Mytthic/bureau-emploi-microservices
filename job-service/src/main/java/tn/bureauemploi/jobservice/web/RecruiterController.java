@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
+import tn.bureauemploi.jobservice.dto.CompanyResponse;
 import tn.bureauemploi.jobservice.dto.RecruiterRequest;
 import tn.bureauemploi.jobservice.dto.RecruiterResponse;
 import tn.bureauemploi.jobservice.mapper.JobMapper;
@@ -65,5 +66,12 @@ public class RecruiterController {
 	@PreAuthorize("hasRole('ADMIN')")
 	public List<RecruiterResponse> pending() {
 		return jobService.pendingRecruiters().stream().map(mapper::toRecruiter).toList();
+	}
+
+	/** Any logged-in user: the verified companies, to show or choose a company by its name. */
+	@GetMapping("/companies")
+	@PreAuthorize("isAuthenticated()")
+	public List<CompanyResponse> companies() {
+		return jobService.verifiedCompanies().stream().map(mapper::toCompany).toList();
 	}
 }

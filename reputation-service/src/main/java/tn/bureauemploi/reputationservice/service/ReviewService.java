@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import tn.bureauemploi.reputationservice.client.CompanyDirectory;
 import tn.bureauemploi.reputationservice.dto.DisputeRequest;
 import tn.bureauemploi.reputationservice.dto.RecruiterReplyRequest;
 import tn.bureauemploi.reputationservice.dto.ReviewModerationRequest;
@@ -19,6 +20,7 @@ import tn.bureauemploi.reputationservice.enums.ModerationDecision;
 import tn.bureauemploi.reputationservice.enums.ReviewStatus;
 import tn.bureauemploi.reputationservice.exception.BadRequestException;
 import tn.bureauemploi.reputationservice.exception.ConflictException;
+import tn.bureauemploi.reputationservice.exception.ForbiddenException;
 import tn.bureauemploi.reputationservice.exception.NotFoundException;
 import tn.bureauemploi.reputationservice.mapper.ReviewMapper;
 import tn.bureauemploi.reputationservice.repository.CompanyReviewRepository;
@@ -41,20 +43,22 @@ public class ReviewService {
 
 	private final CompanyReviewRepository reviews;
 	private final AgentService agentService;
+	private final CompanyDirectory companies;
 
-	public ReviewService(CompanyReviewRepository reviews, AgentService agentService) {
+	public ReviewService(CompanyReviewRepository reviews, AgentService agentService, CompanyDirectory companies) {
 		this.reviews = reviews;
 		this.agentService = agentService;
+		this.companies = companies;
 	}
 
 	// ---------------------------------------------------------------- candidate
 
 	/** CANDIDAT posts a review about a company. One review per candidate per company. */
 	public ReviewResponse create(UUID authorKeycloakId, ReviewRequest request) {
-		// TODO integration (verify-external): check with MS2 that recruiterId exists
 		if (reviews.existsByRecruiterIdAndAuthorKeycloakId(request.recruiterId(), authorKeycloakId)) {
 			throw new ConflictException("You have already reviewed this company");
 		}
+		companies.requireCompany(request.recruiterId());   // asks MS2
 		CompanyReview review = new CompanyReview();
 		review.setRecruiterId(request.recruiterId());
 		review.setAuthorKeycloakId(authorKeycloakId);
@@ -125,18 +129,18 @@ public class ReviewService {
 
 	/** The company contests a published review. It stays visible (DISPUTED) until Nadia decides.
 	 *  Returns the PUBLIC view: the company must not learn who the author is. */
-	public ReviewPublicResponse dispute(UUID reviewId, DisputeRequest request) {
+	public ReviewPublicResponse dispute(UUID recruiterKeycloakId, UUID reviewId, DisputeRequest request) {
 		CompanyReview review = get(reviewId);
-		// TODO integration (verify-external): check with MS2 that the caller IS the recruiter of this review
+		requireOwnCompany(review, recruiterKeycloakId);
 		moveTo(review, ReviewStatus.DISPUTED);
 		review.setDisputeReason(request.reason());
 		return ReviewMapper.toPublic(review);
 	}
 
 	/** The company's public "right to reply" on a visible review (can be updated). */
-	public ReviewPublicResponse reply(UUID reviewId, RecruiterReplyRequest request) {
+	public ReviewPublicResponse reply(UUID recruiterKeycloakId, UUID reviewId, RecruiterReplyRequest request) {
 		CompanyReview review = get(reviewId);
-		// TODO integration (verify-external): check with MS2 that the caller IS the recruiter of this review
+		requireOwnCompany(review, recruiterKeycloakId);
 		if (!VISIBLE.contains(review.getStatus())) {
 			throw new ConflictException("You can only reply to a published review");
 		}
@@ -149,6 +153,13 @@ public class ReviewService {
 
 	private CompanyReview get(UUID id) {
 		return reviews.findById(id).orElseThrow(() -> new NotFoundException("Review " + id + " not found"));
+	}
+
+	/** recruiterId = the Keycloak id of the company's recruiter, so we can compare it with the caller. */
+	private void requireOwnCompany(CompanyReview review, UUID recruiterKeycloakId) {
+		if (!review.getRecruiterId().equals(recruiterKeycloakId)) {
+			throw new ForbiddenException("This review is about another company");
+		}
 	}
 
 	/** Changes the status only if the move is allowed (see ReviewStatus.canMoveTo), otherwise 409. */

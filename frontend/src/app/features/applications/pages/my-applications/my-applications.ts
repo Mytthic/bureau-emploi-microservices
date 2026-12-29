@@ -12,6 +12,8 @@ import { NotificationService } from '@shared/services/notification.service';
 import { EmptyState, LoadingState, PageHeader, StatusBadge } from '@shared/ui';
 import { Application, canDelete, canEdit } from '../../models/application.model';
 import { ApplicationsApi } from '../../services/applications.api';
+import { OfferTitles } from '../../services/offer-titles';
+import { OfferTitle } from '../../components/offer-title/offer-title';
 import {
   ApplicationFormData,
   ApplicationFormDialog,
@@ -37,12 +39,14 @@ import {
     EmptyState,
     LoadingState,
     StatusBadge,
+    OfferTitle,
   ],
   templateUrl: './my-applications.html',
   styleUrl: '../../applications.shared.scss',
 })
 export class MyApplications implements OnInit {
   private readonly api = inject(ApplicationsApi);
+  private readonly titles = inject(OfferTitles);
   private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(ConfirmService);
   private readonly notify = inject(NotificationService);
@@ -65,6 +69,7 @@ export class MyApplications implements OnInit {
     this.failed.set(false);
     this.api.mine().subscribe({
       next: (list) => {
+        this.titles.load(list.map((a) => a.jobOfferId));
         this.applications.set(list);
         this.loading.set(false);
       },

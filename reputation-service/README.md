@@ -14,6 +14,7 @@ Manages **reviews**, **recommendations**, **follow-ups**, **complaint requests**
 | Complaint requests → official complaints → mediation actions | `/api/complaint-requests`, `/api/complaints` | CANDIDAT files, AGENT_MEDIATION handles, ADMIN reads |
 | Follow-ups after hiring | `/api/follow-ups` | AGENT_MEDIATION (also created by the `application.accepted` event) |
 | Nadia's dashboard (what is waiting for her) | `GET /api/mediation/dashboard` | AGENT_MEDIATION |
+| OpenFeign | calls job-service (`GET /api/recruiters/companies`) to check that a company exists before saving a review or a request for help. job-service stopped: answer 503 | see `client/CompanyDirectory.java` |
 | RabbitMQ | listens `application.accepted`, publishes `complaint.opened` | see [EVENTS.md](EVENTS.md) |
 
 - Design decisions, tables, statuses and the full endpoint list: [DESIGN.md](DESIGN.md)

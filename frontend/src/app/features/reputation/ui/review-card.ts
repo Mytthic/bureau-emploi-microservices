@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { StatusBadge } from '@shared/ui';
 import { CompanyReview, PublicReview } from '../models/review.model';
-import { Reference } from './reference';
+import { CompanyName } from './company-name';
 import { StarRating } from './star-rating';
 
 /**
@@ -13,7 +13,7 @@ import { StarRating } from './star-rating';
  */
 @Component({
   selector: 'app-review-card',
-  imports: [DatePipe, MatCardModule, StatusBadge, Reference, StarRating],
+  imports: [DatePipe, MatCardModule, StatusBadge, CompanyName, StarRating],
   template: `
     @let r = review();
     <mat-card appearance="outlined">
@@ -24,7 +24,7 @@ import { StarRating } from './star-rating';
         </div>
         <div class="meta">
           @if (showCompany()) {
-            <span>Company <app-reference [value]="r.recruiterId" /></span>
+            <span>Company: <app-company-name [id]="r.recruiterId" /></span>
           }
           <span>{{ r.createdAt | date: 'mediumDate' }}</span>
           @if (r.authorVerified) {

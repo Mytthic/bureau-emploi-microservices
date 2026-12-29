@@ -18,7 +18,7 @@ import { AgentSession } from '../../services/agent-session';
 import { ALL, matches, withCounts } from '../../services/filters';
 import { Loader } from '../../services/loader';
 import { ReputationApi } from '../../services/reputation.api';
-import { FormDialogService, LoadArea, Reference, StatusFilter } from '../../ui';
+import { CompanyName, FormDialogService, LoadArea, Reference, StatusFilter } from '../../ui';
 
 /**
  * AGENT_MEDIATION: the requests of the candidates.
@@ -36,6 +36,7 @@ import { FormDialogService, LoadArea, Reference, StatusFilter } from '../../ui';
     EmptyState,
     StatusBadge,
     LoadArea,
+    CompanyName,
     Reference,
     StatusFilter,
   ],

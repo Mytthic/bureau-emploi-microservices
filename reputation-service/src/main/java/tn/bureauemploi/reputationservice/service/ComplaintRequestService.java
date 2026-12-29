@@ -7,6 +7,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import tn.bureauemploi.reputationservice.client.CompanyDirectory;
 import tn.bureauemploi.reputationservice.client.IdentityLookup;
 import tn.bureauemploi.reputationservice.dto.ApproveRequest;
 import tn.bureauemploi.reputationservice.dto.ComplaintRequestCreate;
@@ -47,16 +48,18 @@ public class ComplaintRequestService {
 	private final EmploymentFollowUpRepository followUps;
 	private final AgentService agentService;
 	private final IdentityLookup identity;
+	private final CompanyDirectory companies;
 	private final ApplicationEventPublisher events;
 
 	public ComplaintRequestService(ComplaintRequestRepository requests, ComplaintRepository complaints,
 			EmploymentFollowUpRepository followUps, AgentService agentService, IdentityLookup identity,
-			ApplicationEventPublisher events) {
+			CompanyDirectory companies, ApplicationEventPublisher events) {
 		this.requests = requests;
 		this.complaints = complaints;
 		this.followUps = followUps;
 		this.agentService = agentService;
 		this.identity = identity;
+		this.companies = companies;
 		this.events = events;
 	}
 
@@ -65,7 +68,6 @@ public class ComplaintRequestService {
 	public ComplaintRequestResponse create(UUID requesterKeycloakId, ComplaintRequestCreate body) {
 		ComplaintRequest r = new ComplaintRequest();
 		r.setRequesterKeycloakId(requesterKeycloakId);
-		r.setTargetRecruiterId(body.targetRecruiterId());
 		r.setSubject(body.subject());
 		r.setDescription(body.description());
 		if (body.followUpId() != null) {
@@ -78,6 +80,10 @@ public class ComplaintRequestService {
 				throw new ConflictException("You can only link an ACTIVE follow-up (hire confirmed, not closed)");
 			}
 			r.setFollowUp(followUp);
+			r.setTargetRecruiterId(followUp.getRecruiterId());   // the company that hired this person
+		} else {
+			companies.requireCompany(body.targetRecruiterId());   // asks MS2
+			r.setTargetRecruiterId(body.targetRecruiterId());
 		}
 		return ComplaintMapper.toResponse(requests.save(r), null);
 	}

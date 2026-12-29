@@ -21,6 +21,7 @@ import jakarta.validation.Valid;
 import tn.bureauemploi.jobservice.dto.JobOfferHistoryResponse;
 import tn.bureauemploi.jobservice.dto.JobOfferRequest;
 import tn.bureauemploi.jobservice.dto.JobOfferResponse;
+import tn.bureauemploi.jobservice.dto.JobOfferSummary;
 import tn.bureauemploi.jobservice.dto.ModerationRequest;
 import tn.bureauemploi.jobservice.mapper.JobMapper;
 import tn.bureauemploi.jobservice.service.JobService;
@@ -60,6 +61,13 @@ public class JobController {
 	@PreAuthorize("hasRole('ADMIN')")
 	public List<JobOfferResponse> pending() {
 		return jobService.pendingOffers().stream().map(mapper::toJobOffer).toList();
+	}
+
+	/** Any logged-in user: title, company and owner of these offers (used by application-service and the frontend). */
+	@GetMapping("/summaries")
+	@PreAuthorize("isAuthenticated()")
+	public List<JobOfferSummary> summaries(@RequestParam List<UUID> ids) {
+		return jobService.summaries(ids).stream().map(mapper::toSummary).toList();
 	}
 
 	@GetMapping("/{id}")

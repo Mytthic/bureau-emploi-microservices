@@ -9,6 +9,8 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { EmptyState, LoadingState, PageHeader, StatusBadge } from '@shared/ui';
 import { Application, candidateLabel } from '../../models/application.model';
 import { ApplicationsApi } from '../../services/applications.api';
+import { OfferTitles } from '../../services/offer-titles';
+import { OfferTitle } from '../../components/offer-title/offer-title';
 
 /**
  * RECRUTEUR: /applications/received
@@ -32,11 +34,13 @@ import { ApplicationsApi } from '../../services/applications.api';
     EmptyState,
     LoadingState,
     StatusBadge,
+    OfferTitle,
   ],
   templateUrl: './received-applications.html',
 })
 export class ReceivedApplications implements OnInit {
   private readonly api = inject(ApplicationsApi);
+  private readonly titles = inject(OfferTitles);
 
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
@@ -57,6 +61,7 @@ export class ReceivedApplications implements OnInit {
     this.failed.set(false);
     this.api.received().subscribe({
       next: (list) => {
+        this.titles.load(list.map((a) => a.jobOfferId));
         this.applications.set(list);
         this.loading.set(false);
       },

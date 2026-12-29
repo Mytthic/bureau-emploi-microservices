@@ -249,7 +249,8 @@ public Map<String, Object> me(@AuthenticationPrincipal Jwt jwt) {
 
 ## Who you talk to
 
-You will probably call **candidate-service** and **job-service** with OpenFeign (check the candidate and the job exist), and publish an event on RabbitMQ when an application is created or its status changes.
+- **job-service** with OpenFeign (`client/RemoteJobOfferClient`, `GET /api/jobs/summaries`): is the offer open before a candidate applies, and does it belong to the recruiter before every recruiter action. If job-service is down: 503. `ms3.job-service.mode` in `config-repo/application-service.yml` is `remote`; `static` runs MS3 without job-service (the tests use it).
+- **reputation-service** with RabbitMQ: an event at every status change (see [EVENTS.md](EVENTS.md)). An accepted application opens a follow-up there.
 
 ## Talking to other services
 

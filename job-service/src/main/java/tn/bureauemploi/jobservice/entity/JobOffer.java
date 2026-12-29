@@ -51,6 +51,11 @@ public class JobOffer {
 	@OneToMany(mappedBy = "jobOffer", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
 	private List<JobOfferHistory> histories = new ArrayList<>();
 
+	/** Can candidates apply today? Published, and the deadline has not passed. */
+	public boolean acceptsApplications() {
+		return status == JobOfferStatus.PUBLISHED && (deadline == null || !deadline.isBefore(LocalDate.now()));
+	}
+
 	public UUID getId() { return id; }
 	public void setId(UUID id) { this.id = id; }
 	public String getTitle() { return title; }

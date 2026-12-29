@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import tn.bureauemploi.reputationservice.client.CompanyDirectory;
 import tn.bureauemploi.reputationservice.dto.AgentRequest;
 import tn.bureauemploi.reputationservice.dto.ApproveRequest;
 import tn.bureauemploi.reputationservice.dto.ComplaintRequestCreate;
@@ -44,6 +45,7 @@ class MessagingTest {
 
 	@MockitoBean RabbitTemplate rabbitTemplate;
 
+	@MockitoBean CompanyDirectory companies;   // no real call to MS2: every company exists
 	@Autowired MessageConverter converter;
 	@Autowired ApplicationAcceptedListener listener;
 	@Autowired EmploymentFollowUpRepository followUps;

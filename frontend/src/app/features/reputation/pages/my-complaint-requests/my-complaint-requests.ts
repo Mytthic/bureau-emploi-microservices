@@ -8,7 +8,7 @@ import { ComplaintRequest } from '../../models/complaint.model';
 import { ComplaintRequestForm } from '../../services/complaint-request-form';
 import { Loader } from '../../services/loader';
 import { ReputationApi } from '../../services/reputation.api';
-import { LoadArea, Reference } from '../../ui';
+import { CompanyName, LoadArea } from '../../ui';
 
 /** CANDIDAT: my requests for help, and where each case is. */
 @Component({
@@ -22,7 +22,7 @@ import { LoadArea, Reference } from '../../ui';
     EmptyState,
     StatusBadge,
     LoadArea,
-    Reference,
+    CompanyName,
   ],
   templateUrl: './my-complaint-requests.html',
   styleUrl: '../../reputation.scss',

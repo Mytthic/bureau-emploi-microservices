@@ -1,5 +1,5 @@
 <app-page-header
-  title="Company reviews"
+  [title]="companies.nameOf(companyId()) ?? 'Company reviews'"
   [subtitle]="
     isMyCompany() ? 'What people say about your company' : 'Reviews checked by our agents'
   "
@@ -9,27 +9,29 @@
     <a
       matButton="filled"
       routerLink="/reputation/my-reviews"
-      [queryParams]="validId() ? { reviewCompany: companyId() } : {}"
+      [queryParams]="companyId() ? { reviewCompany: companyId() } : {}"
     >
       <mat-icon>rate_review</mat-icon> Write a review
     </a>
   }
 </app-page-header>
 
-<form class="search-row" (ngSubmit)="open()">
-  <mat-form-field>
-    <mat-label>Company reference</mat-label>
-    <input matInput name="company" [(ngModel)]="search" autocomplete="off" />
-    <mat-hint>The company gives you this reference</mat-hint>
-  </mat-form-field>
-  <button matButton="tonal" type="submit"><mat-icon>search</mat-icon> Show the reviews</button>
-</form>
+<div class="search-row">
+  <app-company-picker [control]="picker" (picked)="open($event)" />
+</div>
 
-@if (!validId()) {
+@if (isMyCompany() && !companies.loading() && !companies.nameOf(companyId())) {
+  <p class="note">
+    Candidates cannot find your company yet. Complete your profile on the
+    <a routerLink="/jobs">jobs page</a>, then an administrator verifies it.
+  </p>
+}
+
+@if (!companyId()) {
   <app-empty-state
     icon="apartment"
     title="Choose a company"
-    message="Paste the reference of a company to read its reviews."
+    message="Type the name of a company to read its reviews."
   />
 } @else {
   <app-load-area [loader]="reviews" (retry)="load()" />

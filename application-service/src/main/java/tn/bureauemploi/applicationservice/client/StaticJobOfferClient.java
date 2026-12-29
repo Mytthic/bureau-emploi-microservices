@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
 import tn.bureauemploi.applicationservice.config.StubProperties;
 
 /**
- * TEMPORARY replacement of MS2 (job-service), used while MS2 is not written.
- * Active when ms3.job-service.mode = static (the default).
+ * Replaces MS2 (job-service) in the tests, or to run MS3 alone.
+ * Active when ms3.job-service.mode = static (the default when config-repo is not used).
  *
  * - every offer is open, except those listed in ms3.stub.closed-job-offers
  * - an offer listed in ms3.stub.job-offer-owners belongs to that recruiter only;

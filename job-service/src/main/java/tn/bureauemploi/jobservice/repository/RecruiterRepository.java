@@ -14,4 +14,5 @@ public interface RecruiterRepository extends JpaRepository<Recruiter, UUID> {
 	boolean existsByRegistrationNumber(String registrationNumber);
 	boolean existsByRegistrationNumberAndIdNot(String registrationNumber, UUID id);
 	List<Recruiter> findByVerificationStatus(VerificationStatus verificationStatus);
+	List<Recruiter> findByVerificationStatusOrderByCompanyNameAsc(VerificationStatus verificationStatus);
 }

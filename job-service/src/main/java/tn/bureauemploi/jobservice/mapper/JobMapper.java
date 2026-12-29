@@ -4,8 +4,10 @@ import java.util.Comparator;
 
 import org.springframework.stereotype.Component;
 
+import tn.bureauemploi.jobservice.dto.CompanyResponse;
 import tn.bureauemploi.jobservice.dto.JobOfferHistoryResponse;
 import tn.bureauemploi.jobservice.dto.JobOfferResponse;
+import tn.bureauemploi.jobservice.dto.JobOfferSummary;
 import tn.bureauemploi.jobservice.dto.RecruiterResponse;
 import tn.bureauemploi.jobservice.dto.RequiredSkillResponse;
 import tn.bureauemploi.jobservice.entity.JobOffer;
@@ -21,6 +23,11 @@ public class JobMapper {
 				recruiter.getAddress(), recruiter.getVerificationStatus());
 	}
 
+	public CompanyResponse toCompany(Recruiter recruiter) {
+		return new CompanyResponse(recruiter.getKeycloakUserId(), recruiter.getCompanyName(),
+				recruiter.getCompanySector());
+	}
+
 	public JobOfferResponse toJobOffer(JobOffer offer) {
 		var skills = offer.getRequiredSkills().stream()
 				.sorted(Comparator.comparing(skill -> skill.getSkillCode()))
@@ -32,6 +39,11 @@ public class JobMapper {
 				offer.getSalaryMin(), offer.getSalaryMax(), offer.getDeadline(), offer.getStatus(),
 				offer.getRecruiter().getId(), offer.getRecruiter().getCompanyName(),
 				offer.getCategory().getId(), offer.getCategory().getName(), skills);
+	}
+
+	public JobOfferSummary toSummary(JobOffer offer) {
+		return new JobOfferSummary(offer.getId(), offer.getTitle(), offer.getRecruiter().getCompanyName(),
+				offer.getRecruiter().getKeycloakUserId(), offer.acceptsApplications());
 	}
 
 	public JobOfferHistoryResponse toHistory(JobOfferHistory history) {

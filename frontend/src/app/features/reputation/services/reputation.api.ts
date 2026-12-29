@@ -11,7 +11,7 @@ import {
   MediationAction,
   MediationActionCreate,
 } from '../models/complaint.model';
-import { FollowUp, FollowUpCreate, FollowUpStatus } from '../models/follow-up.model';
+import { FollowUp, FollowUpStatus } from '../models/follow-up.model';
 import {
   Recommendation,
   RecommendationCreate,
@@ -183,10 +183,6 @@ export class ReputationApi {
   /** AGENT_MEDIATION, ADMIN. */
   followUps(status?: FollowUpStatus): Observable<FollowUp[]> {
     return this.list('/api/follow-ups', { status });
-  }
-
-  createFollowUp(body: FollowUpCreate): Observable<FollowUp> {
-    return this.api.post('/api/follow-ups', body);
   }
 
   confirmHire(id: string, notes?: string): Observable<FollowUp> {

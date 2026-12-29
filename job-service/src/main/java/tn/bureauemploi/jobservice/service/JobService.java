@@ -47,6 +47,11 @@ public class JobService {
 		return recruiterRepository.findByVerificationStatus(VerificationStatus.PENDING);
 	}
 
+	@Transactional(readOnly = true)
+	public List<Recruiter> verifiedCompanies() {
+		return recruiterRepository.findByVerificationStatusOrderByCompanyNameAsc(VerificationStatus.VERIFIED);
+	}
+
 	public Recruiter createOrUpdateRecruiter(UUID userId, RecruiterRequest request) {
 		Recruiter recruiter = recruiterRepository.findByKeycloakUserId(userId).orElseGet(Recruiter::new);
 		boolean registrationNumberInUse = recruiter.getId() == null
@@ -185,8 +190,7 @@ public class JobService {
 	public JobOffer getPublished(UUID jobId) {
 		JobOffer offer = jobOfferRepository.findById(jobId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job offer not found"));
-		if (offer.getStatus() != JobOfferStatus.PUBLISHED
-				|| (offer.getDeadline() != null && offer.getDeadline().isBefore(LocalDate.now()))) {
+		if (!offer.acceptsApplications()) {
 			throw new ApiException(HttpStatus.NOT_FOUND, "Published job offer not found");
 		}
 		return offer;
@@ -199,6 +203,16 @@ public class JobService {
 				.filter(offer -> title == null || offer.getTitle().toLowerCase().contains(title.toLowerCase()))
 				.filter(offer -> location == null || offer.getLocation().toLowerCase().contains(location.toLowerCase()))
 				.filter(offer -> categoryId == null || offer.getCategory().getId().equals(categoryId))
+				.toList();
+	}
+
+	/** Offers by id, also the closed ones, but never a draft or an offer that is still being reviewed. */
+	@Transactional(readOnly = true)
+	public List<JobOffer> summaries(List<UUID> ids) {
+		return jobOfferRepository.findAllById(ids).stream()
+				.filter(offer -> offer.getStatus() == JobOfferStatus.PUBLISHED
+						|| offer.getStatus() == JobOfferStatus.CLOSED
+						|| offer.getStatus() == JobOfferStatus.EXPIRED)
 				.toList();
 	}
 

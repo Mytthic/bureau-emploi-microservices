@@ -1,38 +1,35 @@
 import { Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormControl } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { AuthService } from '@core/auth/auth.service';
 import { Role } from '@core/auth/roles';
 import { NotificationService } from '@shared/services/notification.service';
 import { EmptyState, PageHeader } from '@shared/ui';
 import { PublicReview } from '../../models/review.model';
+import { Companies } from '../../services/companies';
 import { Loader } from '../../services/loader';
 import { MyIdentity } from '../../services/my-identity';
 import { ReputationApi } from '../../services/reputation.api';
-import { FormDialogService, LoadArea, ReviewCard, StarRating, isReference } from '../../ui';
+import { CompanyPicker, FormDialogService, LoadArea, ReviewCard, StarRating } from '../../ui';
 
 /**
- * The public reviews of one company: /reputation/company-reviews?company=<reference>.
+ * The public reviews of one company: /reputation/company-reviews?company=<id>.
  * A recruiter opens their own company by default, and can reply to its reviews or contest them.
  */
 @Component({
   selector: 'app-company-reviews',
   imports: [
     DecimalPipe,
-    FormsModule,
     RouterLink,
     MatButtonModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
     PageHeader,
     EmptyState,
     LoadArea,
+    CompanyPicker,
     ReviewCard,
     StarRating,
   ],
@@ -58,6 +55,8 @@ export class CompanyReviews {
   private readonly notify = inject(NotificationService);
   private readonly forms = inject(FormDialogService);
 
+  protected readonly companies = inject(Companies);
+
   /** Filled by the router from the URL (?company=...). */
   readonly company = input<string>();
 
@@ -71,7 +70,7 @@ export class CompanyReviews {
     () => this.isRecruiter && this.companyId() === this.identity.companyId(),
   );
 
-  protected search = '';
+  protected readonly picker = new FormControl('', { nonNullable: true });
   protected readonly reviews = new Loader<PublicReview[]>([]);
   protected readonly average = computed(() => {
     const list = this.reviews.data();
@@ -83,26 +82,17 @@ export class CompanyReviews {
     effect(() => {
       const id = this.companyId();
       untracked(() => {
-        this.search = id;
+        this.picker.setValue(id);
         this.load();
       });
     });
   }
 
-  protected validId(): boolean {
-    return isReference(this.companyId());
-  }
-
   protected load(): void {
-    if (this.validId()) this.reviews.load(this.api.companyReviews(this.companyId()));
+    if (this.companyId()) this.reviews.load(this.api.companyReviews(this.companyId()));
   }
 
-  protected open(): void {
-    const company = this.search.trim();
-    if (!isReference(company)) {
-      this.notify.error('Paste the full reference of the company (36 characters).');
-      return;
-    }
+  protected open(company: string): void {
     this.router.navigate([], { queryParams: { company } });
   }
 

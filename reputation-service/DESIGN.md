@@ -8,12 +8,12 @@ Owner: ammouna. Decisions taken together on 4 and 7 December 2026. Updated at th
 | # | Topic | Decision |
 |---|---|---|
 | 1 | Owner | ammouna builds and presents MS5: step by step, commented code, tested in IntelliJ + Postman. |
-| 2 | Other services (MS1, MS2, MS3) | MS5 works **alone** first. External ids (`recruiterId`, `candidateId`, `applicationId`) are accepted without checking. The places where a check will be added are marked `// TODO integration (verify-external)`. The link "Keycloak user → candidateId" goes through the `IdentityLookup` interface: today `LocalIdentityLookup` (candidateId = Keycloak id), at integration an OpenFeign call to MS1. |
+| 2 | Other services (MS1, MS2, MS3) | MS5 works **alone** first. `recruiterId` is now checked: MS5 asks MS2 with OpenFeign (`client/CompanyDirectory`), 503 if MS2 is stopped. `candidateId` and `applicationId` are still accepted without checking. The places where a check will be added are marked `// TODO integration (verify-external)`. The link "Keycloak user → candidateId" goes through the `IdentityLookup` interface: today `LocalIdentityLookup` (candidateId = Keycloak id), at integration an OpenFeign call to MS1. |
 | 3 | Who writes a review | Any **CANDIDAT** (the "employee"). Review starts `PENDING`. Nadia publishes it only if she has checked the author (`authorVerified = true`), otherwise 409. Rejecting needs a note. Only `PUBLISHED` and `DISPUTED` reviews are public, without the author's id. |
 | 4 | Statuses | See section 3. Every status class has a `canMoveTo(next)` method, so a forbidden move gives 409. |
 | 5 | Extra fields | Added (see section 2). |
 | 6 | Who reads recommendations | The candidate (all of their own, limited view), AGENT_MEDIATION, ADMIN and **any RECRUTEUR** (APPROVED only). A **disputed** recommendation is hidden from recruiters until Nadia decides. Later: only a recruiter who received an application from the candidate (call to MS3). |
-| 7 | Disputes | The **RECRUTEUR** disputes or replies to reviews about **their** company (recruiter = company). The **CANDIDAT** disputes recommendations about themself (anyone else gets 403). **Only Nadia decides**, no veto. Ownership check (recruiterId of the caller, via MS2) comes at integration. |
+| 7 | Disputes | The **RECRUTEUR** disputes or replies to reviews about **their** company (recruiter = company). The **CANDIDAT** disputes recommendations about themself (anyone else gets 403). **Only Nadia decides**, no veto. `recruiterId` = the Keycloak id of the recruiter, so a recruiter of another company gets 403. |
 | 8 | Paths | Gateway prefixes used as they are: `/api/reviews`, `/api/recommendations`, `/api/follow-ups`, `/api/complaint-requests`, `/api/complaints`, `/api/mediation` (Nadia's dashboard), `/api/agents`. |
 | 9a | RabbitMQ | Listen to `application.accepted` (creates a follow-up, idempotent, bad message → dead-letter queue). Publish `complaint.opened` **after the database commit** (`@TransactionalEventListener(AFTER_COMMIT)`). The outbox pattern was not built: it is the next improvement (see section 6). Contract in `EVENTS.md`. |
 | 9b | Tables | `ddl-auto: update` (Hibernate creates the tables), same as the team. No Flyway. |
@@ -110,7 +110,7 @@ Every step added its own folder of Postman requests (with automatic tests) to `r
 
 ## 6. Next (integration with the team, possible improvements)
 
-- OpenFeign to MS1 (replace `LocalIdentityLookup`), MS2 (company exists, the caller is the recruiter of the review), MS3 (recruiter received an application from the candidate).
+- OpenFeign to MS1 (replace `LocalIdentityLookup`), MS3 (recruiter received an application from the candidate).
 - Agree the `application.accepted` message with MS3 (`EVENTS.md`).
 - Outbox pattern: save the event in a table in the same transaction, a scheduled job sends it, so no event is lost if RabbitMQ is down.
 - Maybe: let the RECRUTEUR answer a complaint directly (today Nadia logs a CONTACT_RECRUITER action).

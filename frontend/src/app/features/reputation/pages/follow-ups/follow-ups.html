@@ -2,11 +2,7 @@
   title="Follow-ups after hiring"
   subtitle="Check that the person started, then follow them in their new job"
   icon="work_history"
->
-  @if (isAgent) {
-    <button matButton="filled" (click)="create()"><mat-icon>add</mat-icon> Open a follow-up</button>
-  }
-</app-page-header>
+/>
 
 <app-load-area [loader]="followUps" (retry)="load()" />
 
@@ -21,14 +17,14 @@
             <app-status-badge class="push-right" [status]="item.status" />
           </div>
           <div class="meta">
-            <span>Company <app-reference [value]="item.recruiterId" /></span>
+            <span>Company: <app-company-name [id]="item.recruiterId" /></span>
             <span>Opened on {{ item.createdAt | date: 'mediumDate' }}</span>
             @if (item.hireConfirmedAt) {
               <span>Hire confirmed on {{ item.hireConfirmedAt | date: 'mediumDate' }}</span>
             }
           </div>
           @if (item.notes) {
-            <div class="note"><strong>Notes</strong>{{ item.notes }}</div>
+            <div class="note"><strong>Notes</strong>{{ readableNotes(item.notes) }}</div>
           }
           @if (item.status !== 'CLOSED') {
             <div class="item-actions">
@@ -46,7 +42,11 @@
         </mat-card-content>
       </mat-card>
     } @empty {
-      <app-empty-state icon="work_history" title="Nothing here" message="No follow-up to show." />
+      <app-empty-state
+        icon="work_history"
+        title="Nothing here"
+        message="A follow-up opens when a company accepts an application."
+      />
     }
   </div>
 }

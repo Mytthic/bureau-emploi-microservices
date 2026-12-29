@@ -94,17 +94,15 @@
           <dt>Applied on</dt>
           <dd>{{ a.appliedAt | date: 'medium' }}</dd>
           <dt>Job offer</dt>
-          <dd><code>{{ a.jobOfferId }}</code></dd>
+          <dd><app-offer-title [id]="a.jobOfferId" /></dd>
           <dt>CV</dt>
           <dd>
             @if (a.cvFileName) {
               <button matButton="tonal" (click)="viewCv()"><mat-icon>picture_as_pdf</mat-icon> {{ a.cvFileName }}</button>
             } @else {
-              <code>{{ a.cvId }}</code>
+              <span class="muted">No PDF attached</span>
             }
           </dd>
-          <dt>Submitted CV version</dt>
-          <dd><code>{{ a.submittedCvRef }}</code></dd>
         </dl>
         <h3>Cover letter</h3>
         <p class="letter">{{ a.coverLetter || 'No cover letter.' }}</p>

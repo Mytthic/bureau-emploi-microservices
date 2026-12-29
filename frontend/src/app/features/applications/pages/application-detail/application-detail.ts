@@ -38,6 +38,8 @@ import {
   RescheduleRequestResult,
 } from '../../components/reschedule-request-dialog/reschedule-request-dialog';
 import { ApplicationsApi } from '../../services/applications.api';
+import { OfferTitles } from '../../services/offer-titles';
+import { OfferTitle } from '../../components/offer-title/offer-title';
 import { CommentDialog, CommentDialogData } from '../../components/comment-dialog/comment-dialog';
 import {
   InterviewDialog,
@@ -80,6 +82,7 @@ const NEXT_STEP: Partial<Record<ApplicationStatus, { status: ApplicationStatus; 
     EmptyState,
     LoadingState,
     StatusBadge,
+    OfferTitle,
   ],
   templateUrl: './application-detail.html',
   styleUrls: ['./application-detail.scss', '../../applications.shared.scss'],
@@ -91,6 +94,7 @@ export class ApplicationDetail implements OnInit {
   private readonly api = inject(ApplicationsApi);
   private readonly router = inject(Router);
   private readonly jobsApi = inject(JobOffersApi);
+  private readonly titles = inject(OfferTitles);
   private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(ConfirmService);
   private readonly notify = inject(NotificationService);
@@ -148,6 +152,7 @@ export class ApplicationDetail implements OnInit {
       interviews: this.api.interviews(this.id()),
     }).subscribe({
       next: ({ application, history, interviews }) => {
+        this.titles.load([application.jobOfferId]);
         this.application.set(application);
         this.history.set(history);
         this.interviews.set(interviews);

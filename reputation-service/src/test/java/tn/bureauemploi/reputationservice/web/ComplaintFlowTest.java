@@ -16,11 +16,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
+
+import tn.bureauemploi.reputationservice.client.CompanyDirectory;
 
 /** Request -> review -> approve (Complaint) -> actions -> resolve / escalate; or reject. */
 @SpringBootTest
@@ -29,6 +32,7 @@ import com.jayway.jsonpath.JsonPath;
 class ComplaintFlowTest {
 
 	@Autowired MockMvc mvc;
+	@MockitoBean CompanyDirectory companies;   // no real call to MS2: every company exists
 
 	private final UUID ahmed = UUID.randomUUID();
 	private final UUID nadia = UUID.randomUUID();

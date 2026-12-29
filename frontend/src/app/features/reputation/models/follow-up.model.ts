@@ -13,11 +13,3 @@ export interface FollowUp {
   agentId: string | null;
   createdAt: string;
 }
-
-/** Body of POST /api/follow-ups. */
-export interface FollowUpCreate {
-  applicationId: string;
-  candidateId: string;
-  recruiterId: string;
-  notes?: string;
-}

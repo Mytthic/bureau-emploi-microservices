@@ -13,6 +13,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
+import { Companies } from '../services/companies';
+import { CompanyPicker } from './company-picker';
 import { StarRating } from './star-rating';
 
 export type FormValue = Record<string, string | number | boolean>;
@@ -21,7 +23,7 @@ export type FormValue = Record<string, string | number | boolean>;
 export interface FormField {
   key: string;
   label: string;
-  type: 'text' | 'textarea' | 'reference' | 'select' | 'checkbox' | 'rating';
+  type: 'text' | 'textarea' | 'company' | 'reference' | 'select' | 'checkbox' | 'rating';
   required?: boolean;
   maxLength?: number;
   hint?: string;
@@ -62,6 +64,7 @@ const notBlank: ValidatorFn = (control) =>
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    CompanyPicker,
     StarRating,
   ],
   templateUrl: './form-dialog.html',
@@ -87,6 +90,7 @@ const notBlank: ValidatorFn = (control) =>
 })
 export class FormDialog {
   protected readonly data = inject<FormDialogData>(MAT_DIALOG_DATA);
+  private readonly companies = inject(Companies);
   private readonly dialogRef = inject<MatDialogRef<FormDialog, unknown>>(MatDialogRef);
 
   protected readonly saving = signal(false);
@@ -132,6 +136,12 @@ export class FormDialog {
     const validators: ValidatorFn[] = [];
     if (field.required) validators.push(notBlank);
     if (field.maxLength) validators.push(Validators.maxLength(field.maxLength));
+    if (field.type === 'company') {
+      // The value is the id of a company of the list, not the letters typed by the user.
+      validators.push((c) =>
+        !c.value || this.companies.nameOf(c.value) ? null : { company: true },
+      );
+    }
     if (field.type === 'reference') {
       validators.push((c) => (!c.value || isReference(c.value) ? null : { reference: true }));
     }

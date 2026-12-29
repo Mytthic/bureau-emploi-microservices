@@ -22,10 +22,9 @@ export class ComplaintRequestForm {
       : [
           {
             key: 'targetRecruiterId',
-            label: 'Company reference',
-            type: 'reference',
+            label: 'Company',
+            type: 'company',
             required: true,
-            hint: 'The company gives you this reference',
           },
         ];
     const known = followUp

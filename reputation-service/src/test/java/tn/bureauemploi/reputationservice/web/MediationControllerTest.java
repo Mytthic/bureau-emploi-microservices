@@ -15,8 +15,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+
+import tn.bureauemploi.reputationservice.client.CompanyDirectory;
 
 /** Dashboard counts + the OpenAPI contract is served. */
 @SpringBootTest
@@ -25,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 class MediationControllerTest {
 
 	@Autowired MockMvc mvc;
+	@MockitoBean CompanyDirectory companies;   // no real call to MS2: every company exists
 
 	private JwtRequestPostProcessor as(UUID sub, String role) {
 		return jwt().jwt(j -> j.subject(sub.toString())).authorities(new SimpleGrantedAuthority("ROLE_" + role));

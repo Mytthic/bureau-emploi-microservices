@@ -36,8 +36,8 @@ import tn.bureauemploi.reputationservice.service.ReviewService;
  *   GET  /api/reviews?status=PENDING           AGENT_MEDIATION, ADMIN   moderation queue / audit
  *   GET  /api/reviews/{id}                     AGENT_MEDIATION, ADMIN   one review, full view
  *   POST /api/reviews/{id}/moderate            AGENT_MEDIATION   APPROVE or REJECT
- *   POST /api/reviews/{id}/dispute             RECRUTEUR         contest a published review
- *   POST /api/reviews/{id}/response            RECRUTEUR         public reply of the company
+ *   POST /api/reviews/{id}/dispute             RECRUTEUR         contest a review of their own company
+ *   POST /api/reviews/{id}/response            RECRUTEUR         public reply, own company only
  *
  * There is deliberately NO delete endpoint: nobody can make a negative review disappear.
  */
@@ -90,13 +90,15 @@ public class ReviewController {
 
 	@PostMapping("/{id}/dispute")
 	@PreAuthorize("hasRole('RECRUTEUR')")
-	public ReviewPublicResponse dispute(@PathVariable UUID id, @Valid @RequestBody DisputeRequest request) {
-		return service.dispute(id, request);
+	public ReviewPublicResponse dispute(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+			@Valid @RequestBody DisputeRequest request) {
+		return service.dispute(CurrentUser.id(jwt), id, request);
 	}
 
 	@PostMapping("/{id}/response")
 	@PreAuthorize("hasRole('RECRUTEUR')")
-	public ReviewPublicResponse reply(@PathVariable UUID id, @Valid @RequestBody RecruiterReplyRequest request) {
-		return service.reply(id, request);
+	public ReviewPublicResponse reply(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+			@Valid @RequestBody RecruiterReplyRequest request) {
+		return service.reply(CurrentUser.id(jwt), id, request);
 	}
 }

@@ -25,7 +25,7 @@ Company reviews, recommendations, employment follow-ups, complaints and mediatio
 | `/review-moderation`, `/recommendation-moderation` | AGENT_MEDIATION, ADMIN (read only) | Publish / approve or reject |
 | `/complaint-requests` | AGENT_MEDIATION, ADMIN (read only) | Take a request, then accept or reject it |
 | `/complaints`, `/complaints/<id>` | AGENT_MEDIATION (own cases), ADMIN (read only) | Mediation log, resolve, escalate |
-| `/follow-ups` | AGENT_MEDIATION, ADMIN (read only) | Open, confirm the hire, close |
+| `/follow-ups` | AGENT_MEDIATION, ADMIN (read only) | Confirm the hire, close (they open by themselves when an application is accepted) |
 | `/agent-profile` | AGENT_MEDIATION | Create the agent profile (needed once, first login) |
 | `/agents` | ADMIN | Activate or deactivate an agent |
 
@@ -40,6 +40,7 @@ reputation/
 ├── ui/                    ← small components used by several pages (form dialog, cards, stars)
 ├── services/
 │   ├── reputation.api.ts  ← all the calls to MS5
+│   ├── companies.ts       ← the names of the companies (MS2), so no id is shown
 │   ├── loader.ts          ← loading / failed / data signals, used by every page
 │   ├── agent-session.ts   ← the profile of the logged-in agent
 │   └── my-identity.ts     ← my candidateId / recruiterId
