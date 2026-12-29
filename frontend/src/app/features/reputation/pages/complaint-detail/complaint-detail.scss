@@ -1,0 +1,43 @@
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+dt {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+dd {
+  margin: 4px 0 0;
+}
+
+/* The log: a vertical line with one dot per action. */
+.log {
+  margin: 0 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  position: relative;
+  padding: 0 0 24px 24px;
+  border-left: 2px solid var(--mat-sys-outline-variant);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: -7px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--mat-sys-primary);
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+}

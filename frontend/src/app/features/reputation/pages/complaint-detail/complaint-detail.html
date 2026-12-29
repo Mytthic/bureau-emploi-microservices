@@ -1,0 +1,88 @@
+<app-load-area [loader]="file" (retry)="load()" />
+
+@if (file.ready() && file.data(); as data) {
+  @let complaint = data.complaint;
+  <app-page-header
+    [title]="complaint.subject"
+    [subtitle]="typeLabels[complaint.type] + ' complaint'"
+    icon="gavel"
+  >
+    <a matButton routerLink="/reputation/complaints">
+      <mat-icon>arrow_back</mat-icon> All complaints
+    </a>
+  </app-page-header>
+
+  <div class="stack">
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <dl class="facts">
+          <div>
+            <dt>Status</dt>
+            <dd><app-status-badge [status]="complaint.status" /></dd>
+          </div>
+          <div>
+            <dt>Opened</dt>
+            <dd>{{ complaint.openedAt | date: 'medium' }}</dd>
+          </div>
+          @if (complaint.closedAt) {
+            <div>
+              <dt>Closed</dt>
+              <dd>{{ complaint.closedAt | date: 'medium' }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Candidate</dt>
+            <dd><app-reference [value]="complaint.requesterKeycloakId" /></dd>
+          </div>
+          <div>
+            <dt>Company</dt>
+            <dd><app-reference [value]="complaint.targetRecruiterId" /></dd>
+          </div>
+        </dl>
+        @if (complaint.resolution) {
+          <div class="note">
+            <strong>{{
+              complaint.escalatedTo ? 'Escalated to ' + complaint.escalatedTo : 'Resolution'
+            }}</strong>{{ complaint.resolution }}
+          </div>
+        }
+        @if (canWork()) {
+          <div class="item-actions">
+            @if (complaint.status === 'IN_MEDIATION') {
+              <button matButton (click)="escalate()">Escalate</button>
+              <button matButton="tonal" (click)="resolve()">Resolve</button>
+            }
+            <button matButton="filled" (click)="addAction()">
+              <mat-icon>add</mat-icon> Add an action
+            </button>
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <section>
+      <h2 class="section-title">Mediation log</h2>
+      <ol class="log">
+        @for (action of data.actions; track action.id) {
+          <li>
+            <div class="item-head">
+              <h3 class="item-title">{{ actionLabels[action.actionType] }}</h3>
+              <span class="hint">{{ action.actionDate | date: 'medium' }}</span>
+            </div>
+            <p class="user-text">{{ action.description }}</p>
+            @if (action.outcome) {
+              <div class="note"><strong>Result</strong>{{ action.outcome }}</div>
+            }
+          </li>
+        }
+      </ol>
+      @if (data.actions.length === 0) {
+        <app-empty-state
+          icon="history"
+          title="No actions yet"
+          message="The mediation starts with the first action."
+        />
+      }
+    </section>
+  </div>
+}

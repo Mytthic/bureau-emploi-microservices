@@ -1,75 +1,52 @@
 <app-page-header
   title="Reviews & mediation"
-  subtitle="Company reviews, recommendations and complaints (MS5)"
-  icon="reviews"
+  [subtitle]="
+    isAgent
+      ? 'What is waiting for you today'
+      : 'Company reviews, recommendations and help after being hired'
+  "
+  icon="handshake"
 >
-  @if (isCandidate || isModerator) {
+  @if (isAgent) {
     <button matButton="outlined" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
   }
 </app-page-header>
 
-@if (isCandidate || isModerator) {
-  <mat-card appearance="outlined">
-    <mat-card-header>
-      <mat-card-title>
-        {{ isCandidate ? 'My company reviews' : 'Reviews waiting for moderation' }}
-      </mat-card-title>
-    </mat-card-header>
+<app-load-area [loader]="dashboard" (retry)="load()" />
+
+@if (dashboard.ready()) {
+  <div class="card-grid">
+    @for (card of cards(); track card.title) {
+      <a
+        class="overview-card"
+        [routerLink]="card.route"
+        [queryParams]="card.filter ? { filter: card.filter } : {}"
+      >
+        <mat-card appearance="outlined">
+          <mat-card-content>
+            <div class="overview-card__top">
+              <mat-icon>{{ card.icon }}</mat-icon>
+              @if (card.count !== undefined) {
+                <span class="overview-card__count" [class.is-zero]="card.count === 0">
+                  {{ card.count }}
+                </span>
+              }
+            </div>
+            <h2 class="item-title">{{ card.title }}</h2>
+            <p>{{ card.text }}</p>
+          </mat-card-content>
+        </mat-card>
+      </a>
+    }
+  </div>
+}
+
+@if (myReference; as mine) {
+  <mat-card appearance="outlined" class="my-reference">
     <mat-card-content>
-      @if (loading()) {
-        <app-loading-state message="Loading reviews..." />
-      } @else if (failed()) {
-        <app-empty-state
-          icon="cloud_off"
-          title="Could not load the reviews"
-          message="Check that reputation-service (8085) and the gateway (8080) are running."
-        >
-          <button matButton="filled" (click)="load()">Try again</button>
-        </app-empty-state>
-      } @else if (reviews().length === 0) {
-        <app-empty-state icon="rate_review" title="No reviews yet" />
-      } @else {
-        <div class="table-wrapper">
-          <table mat-table [dataSource]="reviews()">
-            <ng-container matColumnDef="company">
-              <th mat-header-cell *matHeaderCellDef>Company</th>
-              <td mat-cell *matCellDef="let review">
-                <code>{{ review.recruiterId.slice(0, 8) }}</code>
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="rating">
-              <th mat-header-cell *matHeaderCellDef>Rating</th>
-              <td mat-cell *matCellDef="let review" class="stars">{{ stars(review.rating) }}</td>
-            </ng-container>
-            <ng-container matColumnDef="comment">
-              <th mat-header-cell *matHeaderCellDef>Comment</th>
-              <td mat-cell *matCellDef="let review">{{ review.comment }}</td>
-            </ng-container>
-            <ng-container matColumnDef="status">
-              <th mat-header-cell *matHeaderCellDef>Status</th>
-              <td mat-cell *matCellDef="let review">
-                <app-status-badge [status]="review.status" />
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="createdAt">
-              <th mat-header-cell *matHeaderCellDef>Date</th>
-              <td mat-cell *matCellDef="let review">{{ review.createdAt | date: 'mediumDate' }}</td>
-            </ng-container>
-            <tr mat-header-row *matHeaderRowDef="columns"></tr>
-            <tr mat-row *matRowDef="let row; columns: columns"></tr>
-          </table>
-        </div>
-      }
-    </mat-card-content>
-  </mat-card>
-} @else {
-  <mat-card appearance="outlined">
-    <mat-card-content>
-      <app-empty-state
-        icon="handshake"
-        title="Nothing to show for your role yet"
-        message="Recruiters will see the reviews about their company here, and trainers their recommendations."
-      />
+      <h2 class="item-title">{{ mine.title }}</h2>
+      <p>{{ mine.text }}</p>
+      <app-reference [value]="mine.value" full />
     </mat-card-content>
   </mat-card>
 }

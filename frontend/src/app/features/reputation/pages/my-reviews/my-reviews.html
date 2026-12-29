@@ -1,0 +1,23 @@
+<app-page-header
+  title="My reviews"
+  subtitle="One review per company. An agent checks it before it is published."
+  icon="rate_review"
+>
+  <button matButton="filled" (click)="write()"><mat-icon>add</mat-icon> Write a review</button>
+</app-page-header>
+
+<app-load-area [loader]="reviews" (retry)="load()" />
+
+@if (reviews.ready()) {
+  <div class="stack">
+    @for (review of reviews.data(); track review.id) {
+      <app-review-card [review]="review" />
+    } @empty {
+      <app-empty-state
+        icon="rate_review"
+        title="No reviews yet"
+        message="Share your experience of a company where you worked."
+      />
+    }
+  </div>
+}

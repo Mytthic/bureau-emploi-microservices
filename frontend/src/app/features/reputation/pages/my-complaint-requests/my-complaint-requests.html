@@ -1,0 +1,44 @@
+<app-page-header
+  title="My requests for help"
+  subtitle="A problem at work? A mediation agent can help you."
+  icon="support_agent"
+>
+  <button matButton="filled" (click)="create()"><mat-icon>add</mat-icon> Ask for help</button>
+</app-page-header>
+
+<app-load-area [loader]="requests" (retry)="load()" />
+
+@if (requests.ready()) {
+  <div class="stack">
+    @for (request of requests.data(); track request.id) {
+      <mat-card appearance="outlined">
+        <mat-card-content>
+          <div class="item-head">
+            <h2 class="item-title">{{ request.subject }}</h2>
+            <app-status-badge
+              class="push-right"
+              [status]="request.complaintStatus ?? request.status"
+            />
+          </div>
+          <div class="meta">
+            <span>Company <app-reference [value]="request.targetRecruiterId" /></span>
+            <span>{{ request.createdAt | date: 'mediumDate' }}</span>
+          </div>
+          <p class="user-text">{{ request.description }}</p>
+          <div class="note"><strong>Where is my case?</strong>{{ nextStep(request) }}</div>
+          @if (request.rejectionReason) {
+            <div class="note note--problem">
+              <strong>Reason of the refusal</strong>{{ request.rejectionReason }}
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+    } @empty {
+      <app-empty-state
+        icon="support_agent"
+        title="No requests yet"
+        message="Your requests and their progress will appear here."
+      />
+    }
+  </div>
+}

@@ -6,24 +6,57 @@
 | Backend | `reputation-service` on port 8085 (always called **through the gateway**, `http://localhost:8080`) |
 | Gateway paths | `/api/reviews`, `/api/recommendations`, `/api/follow-ups`, `/api/complaint-requests`, `/api/complaints`, `/api/mediation`, `/api/agents` |
 | URL in the app | `http://localhost:4200/reputation` |
-| Status | Example page done (reviews list for CANDIDAT and AGENT_MEDIATION). |
+| Status | Screens done for CANDIDAT, RECRUTEUR, AGENT_MEDIATION and ADMIN. |
 
 Company reviews, recommendations, employment follow-ups, complaints and mediation.
 
 > This folder is the **complete example** of the template: copy its patterns (service, model, page with loading / error / empty / table, role-based content).
 
+## Pages
+
+| URL (after `/reputation`) | Who | What |
+|---|---|---|
+| *(empty)* | everyone logged in | Agent: dashboard with counts. Others: shortcuts, and "my reference" |
+| `/company-reviews?company=<id>` | everyone logged in | Public reviews. The recruiter can reply to or contest the ones about their company |
+| `/my-reviews` | CANDIDAT | My reviews, write a review |
+| `/recommendations` | CANDIDAT, RECRUTEUR | Write one, read the ones about me or about a candidate, contest |
+| `/my-complaint-requests` | CANDIDAT | Ask for help, follow the case |
+| `/my-follow-ups` | CANDIDAT | My follow-ups, report a problem |
+| `/review-moderation`, `/recommendation-moderation` | AGENT_MEDIATION, ADMIN (read only) | Publish / approve or reject |
+| `/complaint-requests` | AGENT_MEDIATION, ADMIN (read only) | Take a request, then accept or reject it |
+| `/complaints`, `/complaints/<id>` | AGENT_MEDIATION (own cases), ADMIN (read only) | Mediation log, resolve, escalate |
+| `/follow-ups` | AGENT_MEDIATION, ADMIN (read only) | Open, confirm the hire, close |
+| `/agent-profile` | AGENT_MEDIATION | Create the agent profile (needed once, first login) |
+| `/agents` | ADMIN | Activate or deactivate an agent |
+
 ## What is in this folder
 
 ```
 reputation/
-├── README.md              ← this file
-├── reputation.routes.ts      ← YOUR pages and who may open them (roles)
-├── reputation.nav.ts         ← YOUR links in the top menu
-├── pages/                 ← one folder per page (component)
-│   └── reputation-home/   ← starter page (example)
-├── services/              ← the calls to reputation-service (one class, e.g. `ReputationApi`)
-└── models/                ← TypeScript interfaces = your Java DTOs
+├── reputation.routes.ts   ← the pages and who may open them
+├── reputation.nav.ts      ← the links in the top menu
+├── reputation.scss        ← styles shared by the pages
+├── pages/                 ← one folder per page
+├── ui/                    ← small components used by several pages (form dialog, cards, stars)
+├── services/
+│   ├── reputation.api.ts  ← all the calls to MS5
+│   ├── loader.ts          ← loading / failed / data signals, used by every page
+│   ├── agent-session.ts   ← the profile of the logged-in agent
+│   └── my-identity.ts     ← my candidateId / recruiterId
+├── guards/                ← sends an agent without a profile to /agent-profile
+└── models/                ← TypeScript interfaces = the Java DTOs
 ```
+
+**How a form works:** a page calls `FormDialogService.open({ title, fields, submit })`. The dialog
+checks the fields (same rules as the Java DTO), calls `submit`, and closes only if the backend accepts.
+
+## To do at integration
+
+MS1 and MS2 are not ready, so people and companies are shown by their id ("reference"), and the
+backend uses the **Keycloak id** as candidateId and recruiterId. Look for `TODO integration`:
+
+- `services/my-identity.ts`: read my real candidateId (MS1) and recruiterId (MS2).
+- `ui/reference.ts`: show the real name instead of the id.
 
 You can change **everything in this folder**. Do not change files outside it without telling the team
 (see [CONTRIBUTING.md](../../../../CONTRIBUTING.md)).

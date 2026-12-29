@@ -1,0 +1,67 @@
+<app-page-header
+  title="Company reviews"
+  [subtitle]="
+    isMyCompany() ? 'What people say about your company' : 'Reviews checked by our agents'
+  "
+  icon="apartment"
+>
+  @if (isCandidate) {
+    <a
+      matButton="filled"
+      routerLink="/reputation/my-reviews"
+      [queryParams]="validId() ? { reviewCompany: companyId() } : {}"
+    >
+      <mat-icon>rate_review</mat-icon> Write a review
+    </a>
+  }
+</app-page-header>
+
+<form class="search-row" (ngSubmit)="open()">
+  <mat-form-field>
+    <mat-label>Company reference</mat-label>
+    <input matInput name="company" [(ngModel)]="search" autocomplete="off" />
+    <mat-hint>The company gives you this reference</mat-hint>
+  </mat-form-field>
+  <button matButton="tonal" type="submit"><mat-icon>search</mat-icon> Show the reviews</button>
+</form>
+
+@if (!validId()) {
+  <app-empty-state
+    icon="apartment"
+    title="Choose a company"
+    message="Paste the reference of a company to read its reviews."
+  />
+} @else {
+  <app-load-area [loader]="reviews" (retry)="load()" />
+  @if (reviews.ready()) {
+    @if (reviews.data().length === 0) {
+      <app-empty-state
+        icon="rate_review"
+        title="No reviews yet"
+        message="No review of this company has been published."
+      />
+    } @else {
+      <div class="average">
+        <span class="average__value">{{ average() | number: '1.1-1' }}</span>
+        <app-star-rating [value]="average()" />
+        <span class="hint">
+          {{ reviews.data().length }} {{ reviews.data().length === 1 ? 'review' : 'reviews' }}
+        </span>
+      </div>
+      <div class="stack">
+        @for (review of reviews.data(); track review.id) {
+          <app-review-card [review]="review" [showCompany]="false">
+            @if (isMyCompany()) {
+              @if (review.status === 'PUBLISHED') {
+                <button matButton (click)="dispute(review)">Contest</button>
+              }
+              <button matButton="tonal" (click)="reply(review)">
+                {{ review.recruiterResponse ? 'Edit your reply' : 'Reply' }}
+              </button>
+            }
+          </app-review-card>
+        }
+      </div>
+    }
+  }
+}

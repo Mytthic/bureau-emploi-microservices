@@ -1,0 +1,97 @@
+/* Styles shared by the MS5 pages (each page loads this file with `styleUrl`). */
+
+/* A list of cards, one under the other. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Card header: main information on the left, status on the right. */
+.item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+
+.item-title {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  overflow-wrap: anywhere;
+}
+
+.push-right {
+  margin-left: auto;
+}
+
+/* Small grey line: company, date, author... */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+/* Text typed by a user: keep the line breaks, and cut words that are too long. */
+.user-text {
+  margin: 8px 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Reply of the company, note of the agent, reason of a dispute... */
+.note {
+  margin: 12px 0 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container-low);
+  font: var(--mat-sys-body-medium);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+
+  strong {
+    display: block;
+    margin-bottom: 2px;
+    font: var(--mat-sys-label-large);
+  }
+}
+
+.note--problem {
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+.item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* Search bar: one field and its button. */
+.search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  mat-form-field {
+    flex: 1;
+    min-width: 240px;
+  }
+
+  button {
+    margin-top: 8px;
+  }
+}
+
+.tab-content {
+  padding-top: 20px;
+}

@@ -1,0 +1,52 @@
+<app-page-header
+  title="Follow-ups after hiring"
+  subtitle="Check that the person started, then follow them in their new job"
+  icon="work_history"
+>
+  @if (isAgent) {
+    <button matButton="filled" (click)="create()"><mat-icon>add</mat-icon> Open a follow-up</button>
+  }
+</app-page-header>
+
+<app-load-area [loader]="followUps" (retry)="load()" />
+
+@if (followUps.ready()) {
+  <app-status-filter [options]="options()" [(value)]="selected" />
+  <div class="stack">
+    @for (item of visible(); track item.id) {
+      <mat-card appearance="outlined">
+        <mat-card-content>
+          <div class="item-head">
+            <h2 class="item-title">Candidate <app-reference [value]="item.candidateId" /></h2>
+            <app-status-badge class="push-right" [status]="item.status" />
+          </div>
+          <div class="meta">
+            <span>Company <app-reference [value]="item.recruiterId" /></span>
+            <span>Opened on {{ item.createdAt | date: 'mediumDate' }}</span>
+            @if (item.hireConfirmedAt) {
+              <span>Hire confirmed on {{ item.hireConfirmedAt | date: 'mediumDate' }}</span>
+            }
+          </div>
+          @if (item.notes) {
+            <div class="note"><strong>Notes</strong>{{ item.notes }}</div>
+          }
+          @if (item.status !== 'CLOSED') {
+            <div class="item-actions">
+              @if (canWork(item)) {
+                @if (item.status === 'PENDING_CONFIRMATION') {
+                  <button matButton="filled" (click)="confirmHire(item)">Confirm the hire</button>
+                } @else {
+                  <button matButton="tonal" (click)="close(item)">Close</button>
+                }
+              } @else if (isAgent) {
+                <span class="hint">Handled by another agent</span>
+              }
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+    } @empty {
+      <app-empty-state icon="work_history" title="Nothing here" message="No follow-up to show." />
+    }
+  </div>
+}

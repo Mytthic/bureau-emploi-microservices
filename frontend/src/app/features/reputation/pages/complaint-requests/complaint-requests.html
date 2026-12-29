@@ -1,0 +1,58 @@
+<app-page-header
+  title="Complaint requests"
+  subtitle="What the candidates send before an official complaint"
+  icon="mark_email_unread"
+/>
+
+<app-load-area [loader]="requests" (retry)="load()" />
+
+@if (requests.ready()) {
+  <app-status-filter [options]="options()" [(value)]="selected" />
+  <div class="stack">
+    @for (request of visible(); track request.id) {
+      <mat-card appearance="outlined">
+        <mat-card-content>
+          <div class="item-head">
+            <h2 class="item-title">{{ request.subject }}</h2>
+            <app-status-badge class="push-right" [status]="request.status" />
+          </div>
+          <div class="meta">
+            <span>Candidate <app-reference [value]="request.requesterKeycloakId" /></span>
+            <span>Company <app-reference [value]="request.targetRecruiterId" /></span>
+            <span>{{ request.createdAt | date: 'mediumDate' }}</span>
+            @if (request.followUpId) {
+              <span>Linked to a follow-up after hiring</span>
+            }
+          </div>
+          <p class="user-text">{{ request.description }}</p>
+          @if (request.rejectionReason) {
+            <div class="note">
+              <strong>Reason of the refusal</strong>{{ request.rejectionReason }}
+            </div>
+          }
+
+          <div class="item-actions">
+            @if (isAgent && request.status === 'SUBMITTED') {
+              <button matButton="filled" (click)="take(request)">Take this request</button>
+            }
+            @if (request.status === 'UNDER_REVIEW') {
+              @if (session.isInCharge(request)) {
+                <button matButton (click)="refuse(request)">Refuse</button>
+                <button matButton="filled" (click)="accept(request)">Accept</button>
+              } @else if (isAgent) {
+                <span class="hint">Handled by another agent</span>
+              }
+            }
+            @if (request.complaintId && (isAdmin || session.isInCharge(request))) {
+              <a matButton="tonal" [routerLink]="['/reputation/complaints', request.complaintId]">
+                Open the complaint
+              </a>
+            }
+          </div>
+        </mat-card-content>
+      </mat-card>
+    } @empty {
+      <app-empty-state icon="inbox" title="Nothing here" message="No request to show." />
+    }
+  </div>
+}

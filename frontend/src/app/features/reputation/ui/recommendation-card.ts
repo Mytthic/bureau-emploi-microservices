@@ -1,0 +1,50 @@
+import { Component, input } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { MatCardModule } from '@angular/material/card';
+import { StatusBadge } from '@shared/ui';
+import { Recommendation, RecommendationView } from '../models/recommendation.model';
+import { Reference } from './reference';
+
+/** One recommendation (same idea as ReviewCard: buttons go between the tags). */
+@Component({
+  selector: 'app-recommendation-card',
+  imports: [DatePipe, MatCardModule, StatusBadge, Reference],
+  template: `
+    @let r = recommendation();
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <div class="item-head">
+          <h2 class="item-title">{{ r.professionalRelationship }}</h2>
+          <app-status-badge class="push-right" [status]="r.status" />
+        </div>
+        <div class="meta">
+          @if (showCandidate()) {
+            <span>Candidate <app-reference [value]="r.candidateId" /></span>
+          }
+          <span>{{ r.createdAt | date: 'mediumDate' }}</span>
+        </div>
+        <p class="user-text">{{ r.content }}</p>
+
+        @if (r.disputeReason) {
+          <div class="note" [class.note--problem]="r.status === 'DISPUTED'">
+            <strong>Contested by the candidate</strong>{{ r.disputeReason }}
+          </div>
+        }
+        @if (r.moderationNote) {
+          <div class="note"><strong>Note of the mediation agent</strong>{{ r.moderationNote }}</div>
+        }
+        <div class="item-actions"><ng-content /></div>
+      </mat-card-content>
+    </mat-card>
+  `,
+  styleUrl: '../reputation.scss',
+  styles: `
+    .item-actions:empty {
+      display: none;
+    }
+  `,
+})
+export class RecommendationCard {
+  readonly recommendation = input.required<RecommendationView & Partial<Recommendation>>();
+  readonly showCandidate = input(true);
+}
