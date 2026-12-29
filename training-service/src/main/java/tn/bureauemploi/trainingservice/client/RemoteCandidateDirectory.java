@@ -24,9 +24,9 @@ public class RemoteCandidateDirectory implements CandidateDirectory {
 		try {
 			client.myProfile();
 		} catch (FeignException.NotFound e) {
-			throw new ConflictException("Create your candidate profile first");
+			throw new ConflictException("Create your candidate dossier first (menu Candidates, My dossier), then enroll");
 		} catch (FeignException e) {
-			throw new ServiceUnavailableException("candidate-service cannot be reached, try again later", e);
+			throw new ServiceUnavailableException("Your dossier cannot be checked right now. Try again in a moment.", e);
 		}
 	}
 }

@@ -82,7 +82,9 @@ body {
 }
 
 /** Two-column form that becomes one column on mobile. */
-.form-grid {
+// "mat-dialog-content.form-grid": the dialog has its own "display: block", which would win otherwise.
+.form-grid,
+mat-dialog-content.form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   column-gap: 16px;

@@ -62,7 +62,7 @@ public class TrainerService {
 	/** The profile of the connected trainer, or a clear error if it is missing or deactivated. */
 	Trainer requireActive(UUID keycloakUserId) {
 		Trainer trainer = trainers.findByKeycloakUserId(keycloakUserId)
-				.orElseThrow(() -> new ConflictException("Create your trainer profile first (POST /api/trainers/me)"));
+				.orElseThrow(() -> new ConflictException("Create your trainer profile first"));
 		if (!trainer.isActive()) {
 			throw new ConflictException("Your trainer profile is deactivated");
 		}

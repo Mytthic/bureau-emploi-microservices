@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, formatDate } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -95,7 +95,7 @@ export class TrainingDetail implements OnInit {
     this.confirm
       .ask({
         title: 'Enroll in this session?',
-        message: `${session.trainingTitle}, starting on ${session.startDate}. You can cancel until the session starts.`,
+        message: `${session.trainingTitle}, starting on ${formatDate(session.startDate, 'mediumDate', 'en-US')}. You can cancel until the session starts.`,
         confirmText: 'Enroll',
       })
       .subscribe((yes) => {

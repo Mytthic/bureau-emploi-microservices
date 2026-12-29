@@ -47,8 +47,7 @@ Eureka, Config Server and the Gateway. Test users: `ahmed / ahmed123` (CANDIDAT)
 `sarah / sarah123` (RECRUTEUR), `mohamed / mohamed123` (FORMATEUR), `nadia / nadia123`
 (AGENT_MEDIATION), `admin / admin123` (ADMIN).
 
-On the home page, **Test the connection** calls `GET /api/test/hello` (MS0 test-service). If it says
-"Hello ahmed, the whole chain works!", the frontend, Keycloak, the gateway and Eureka are all OK.
+To check the whole chain (Keycloak, gateway, Eureka), log in and open **Trainings** or **Job offers**: the lists load.
 
 Other commands:
 

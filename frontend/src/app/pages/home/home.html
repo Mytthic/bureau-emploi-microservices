@@ -41,27 +41,3 @@
     </a>
   }
 </div>
-
-@if (auth.isLoggedIn()) {
-  <mat-card appearance="outlined" class="check">
-    <mat-card-header>
-      <mat-card-title>Backend connection check</mat-card-title>
-      <mat-card-subtitle>
-        Calls GET /api/test/hello (MS0 test-service) through the gateway with your token.
-      </mat-card-subtitle>
-    </mat-card-header>
-    <mat-card-content>
-      @if (checkResult(); as result) {
-        <p class="check__result" [class.check__result--ok]="result.ok">
-          <mat-icon>{{ result.ok ? 'check_circle' : 'error' }}</mat-icon>
-          {{ result.text }}
-        </p>
-      }
-    </mat-card-content>
-    <mat-card-actions>
-      <button matButton="tonal" (click)="checkBackend()" [disabled]="checking()">
-        <mat-icon>lan</mat-icon> {{ checking() ? 'Checking...' : 'Test the connection' }}
-      </button>
-    </mat-card-actions>
-  </mat-card>
-}

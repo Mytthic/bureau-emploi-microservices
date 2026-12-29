@@ -6,7 +6,7 @@
 
 .app-footer__inner {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: 2fr 1fr;
   gap: 32px;
   box-sizing: border-box;
   max-width: var(--app-content-width);

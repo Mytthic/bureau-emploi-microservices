@@ -58,7 +58,10 @@
 
           <div class="action">
             @if (enrollment.certificateId; as certificateId) {
-              <button matButton="filled" (click)="download(certificateId)">
+              <button
+                matButton="filled"
+                (click)="download(certificateId, enrollment.trainingTitle)"
+              >
                 <mat-icon>download</mat-icon> Certificate
               </button>
             } @else if (enrollment.status === 'REGISTERED') {

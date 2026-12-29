@@ -84,7 +84,7 @@
                   [tone]="toneOf(e.finalResult ?? e.status)"
                 />
                 @if (e.certificateId; as certificateId) {
-                  <button matButton (click)="download(certificateId)">
+                  <button matButton (click)="download(certificateId, s.trainingTitle)">
                     <mat-icon>download</mat-icon> Certificate
                   </button>
                 } @else if (e.finalResult === 'PASSED') {

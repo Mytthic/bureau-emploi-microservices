@@ -55,8 +55,8 @@ at the same time for 3 seats: exactly 3 succeed.
 ## Choices that are not in the document (to confirm with the team)
 
 1. `candidateId` = the Keycloak user id, like MS3 and MS5.
-2. The check of the candidate in MS1 is `static` (accepts every CANDIDAT) until MS1 is on `main`. Then set
-   `training.candidate-check.mode: remote` in `application.yml`. The remote call has not been tested with the real MS1 yet.
+2. To enroll, a candidate needs a dossier in MS1 (`training.candidate-check.mode: remote`). No dossier: 409. MS1 stopped: 503.
+   To work on this service alone, start it with `CANDIDATE_CHECK_MODE=static`: every CANDIDAT is accepted.
 3. Extra endpoints needed by the scenario: start / complete / cancel a session, cancel an enrollment, "mine" lists,
    edit and archive a training, verify a certificate.
 4. A session cannot start before its start date.

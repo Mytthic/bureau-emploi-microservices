@@ -74,10 +74,10 @@ public class SessionService {
 			throw new ConflictException("The training must be approved before planning a session");
 		}
 		if (request.endDate().isBefore(request.startDate())) {
-			throw new BadRequestException("endDate must be the same day as startDate or later");
+			throw new BadRequestException("The end date must be the same day as the start date or later");
 		}
 		if (request.mode() != SessionMode.ONLINE && (request.location() == null || request.location().isBlank())) {
-			throw new BadRequestException("A location is required for an ONSITE or HYBRID session");
+			throw new BadRequestException("A location is required for an on-site or hybrid session");
 		}
 		Trainer trainer = training.getTrainer();
 		if (request.trainerId() != null) {

@@ -17,5 +17,7 @@ eureka:
   client:
     enabled: false
 training:
+  candidate-check:
+    mode: static   # no MS1 during these tests; the real call is tested in RemoteCandidateDirectoryTest
   outbox:
     scheduling-enabled: false

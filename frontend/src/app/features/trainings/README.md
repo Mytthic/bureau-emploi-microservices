@@ -6,7 +6,7 @@
 | Backend        | `training-service` on port 8084 (always called **through the gateway**, `http://localhost:8080`) |
 | Gateway paths  | `/api/trainings`, `/api/sessions`, `/api/enrollments`, `/api/certificates`, `/api/trainers`      |
 | URL in the app | `http://localhost:4200/trainings`                                                                |
-| Status         | Starter page only: replace it with your screens.                                                 |
+| Status         | Connected to the real backend, and to candidate-service for the enrollments.                     |
 
 Trainings, sessions, enrollments and certificates. `GET /api/trainings/**` is public.
 

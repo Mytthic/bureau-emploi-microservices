@@ -141,8 +141,8 @@ export class SessionManage implements OnInit {
     this.run(this.api.issueCertificate(enrollment.id), 'Certificate generated');
   }
 
-  download(certificateId: string): void {
-    this.api.downloadCertificate(certificateId).subscribe({
+  download(certificateId: string, trainingTitle: string): void {
+    this.api.downloadCertificate(certificateId, trainingTitle).subscribe({
       next: () => this.notify.success('Certificate downloaded'),
       error: () => undefined, // the message is already shown
     });

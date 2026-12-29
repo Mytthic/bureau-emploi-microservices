@@ -78,8 +78,8 @@ export class MyEnrollments implements OnInit {
       });
   }
 
-  download(certificateId: string): void {
-    this.api.downloadCertificate(certificateId).subscribe({
+  download(certificateId: string, trainingTitle: string): void {
+    this.api.downloadCertificate(certificateId, trainingTitle).subscribe({
       next: () => this.notify.success('Certificate downloaded'),
       error: () => undefined, // the message is already shown
     });

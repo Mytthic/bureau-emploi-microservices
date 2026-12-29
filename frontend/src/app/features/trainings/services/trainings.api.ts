@@ -151,7 +151,7 @@ export class TrainingsApi {
   }
 
   /** Downloads the PDF with the token (a simple link would not send it), then saves it. */
-  downloadCertificate(id: string): Observable<void> {
+  downloadCertificate(id: string, trainingTitle: string): Observable<void> {
     return this.http
       .get(`${environment.apiUrl}/api/certificates/${id}/download`, { responseType: 'blob' })
       .pipe(
@@ -159,7 +159,7 @@ export class TrainingsApi {
           const url = URL.createObjectURL(pdf);
           const link = document.createElement('a');
           link.href = url;
-          link.download = `attestation-${id.slice(0, 8)}.pdf`;
+          link.download = `Certificate - ${trainingTitle}.pdf`;
           link.click();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
         }),

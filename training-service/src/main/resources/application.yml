@@ -17,8 +17,8 @@ eureka:
 
 training:
   candidate-check:
-    # static = accept every CANDIDAT (MS1 is not merged in main yet)
     # remote = ask candidate-service (MS1) with OpenFeign: GET /api/candidates/me
-    mode: ${CANDIDATE_CHECK_MODE:static}
+    # static = accept every CANDIDAT, to work on this service alone (without MS1)
+    mode: ${CANDIDATE_CHECK_MODE:remote}
   outbox:
     publish-interval-ms: 5000

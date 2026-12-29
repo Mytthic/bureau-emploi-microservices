@@ -74,20 +74,6 @@
   }
 }
 
-.check {
-  margin-top: 32px;
-}
-
-.check__result {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--mat-sys-error);
-  &--ok {
-    color: var(--app-success);
-  }
-}
-
 @media (max-width: 600px) {
   .hero__icon {
     display: none;
