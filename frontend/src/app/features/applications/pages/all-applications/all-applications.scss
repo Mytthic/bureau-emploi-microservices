@@ -1,0 +1,19 @@
+.candidate {
+  display: flex;
+  flex-direction: column;
+}
+
+.username {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.filters {
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.count {
+  margin: 0 0 8px;
+  color: var(--mat-sys-on-surface-variant);
+}

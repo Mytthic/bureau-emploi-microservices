@@ -1,22 +1,53 @@
-<app-page-header
-  title="Applications"
-  subtitle="Job applications and interviews"
-  icon="assignment"
-/>
+<app-page-header title="Applications" subtitle="Job applications, interviews and evaluations (MS3)" icon="assignment" />
 
-<mat-card appearance="outlined">
-  <mat-card-content>
-    <app-empty-state
-      icon="construction"
-      title="This page is ready to be built"
-      message="MS3 application-service owner: replace this starter page with your screens."
-    >
-      <p class="hint">Gateway paths for this service (http://localhost:8080 + path):</p>
-      <div class="chip-row">
-        @for (path of gatewayPaths; track path) {
-          <code>{{ path }}</code>
-        }
-      </div>
-    </app-empty-state>
-  </mat-card-content>
-</mat-card>
+<div class="card-grid">
+  @if (isCandidate) {
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-icon matCardAvatar>travel_explore</mat-icon>
+        <mat-card-title>Find a job</mat-card-title>
+        <mat-card-subtitle>Search the offers and apply with your CV (PDF)</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-actions>
+        <a matButton="filled" routerLink="/applications/jobs">Open</a>
+      </mat-card-actions>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-icon matCardAvatar>assignment_ind</mat-icon>
+        <mat-card-title>My applications</mat-card-title>
+        <mat-card-subtitle>Apply, follow, edit or delete</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-actions>
+        <a matButton="filled" routerLink="/applications/mine">Open</a>
+      </mat-card-actions>
+    </mat-card>
+  }
+
+  @if (isAdmin) {
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-icon matCardAvatar>admin_panel_settings</mat-icon>
+        <mat-card-title>All applications</mat-card-title>
+        <mat-card-subtitle>Supervise, filter, put or lift warnings</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-actions>
+        <a matButton="filled" routerLink="/applications/all">Open</a>
+      </mat-card-actions>
+    </mat-card>
+  }
+
+  @if (isRecruiter) {
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-icon matCardAvatar>work</mat-icon>
+        <mat-card-title>Received applications</mat-card-title>
+        <mat-card-subtitle>Pending and accepted candidates on your job offers</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-actions>
+        <a matButton="filled" routerLink="/applications/received">Open</a>
+      </mat-card-actions>
+    </mat-card>
+  }
+</div>

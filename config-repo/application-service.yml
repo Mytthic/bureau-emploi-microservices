@@ -10,3 +10,49 @@ spring:
   datasource:
     # Each microservice has its own database (database-per-service pattern)
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/application_db
+  jpa:
+    hibernate:
+      # MS3 creates its tables with Flyway (application-service/src/main/resources/db/migration).
+      # validate = Hibernate only CHECKS that the @Entity classes match the tables, it never changes them.
+      ddl-auto: validate
+  # CV uploads (PDF): 5 MB per file
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+# ---- Address announced to Eureka (the gateway uses it to call this service) ----
+# By default the service announces the PC's network IP (e.g. 192.168.1.18). That IP changes
+# when the PC changes network (or wakes up with another Wi-Fi address), and the gateway then
+# waits ~21 s and answers 500. All services run on the same PC in dev, so we announce 127.0.0.1.
+# To run MS3 on another machine, set the environment variable EUREKA_INSTANCE_IP.
+eureka:
+  instance:
+    prefer-ip-address: true
+    ip-address: ${EUREKA_INSTANCE_IP:127.0.0.1}
+
+# ---- Other microservices (MS1 candidate-service, MS2 job-service) ----
+# MS2 is not written yet: "static" = MS3 uses fixed data instead of calling it (StaticJobOfferClient).
+# When MS2 is ready, an OpenFeign client will be added and this will become "remote".
+ms3:
+  job-service:
+    mode: static
+  stub:
+    # Job offers that are NOT open for applications (candidates get 409):
+    closed-job-offers: []
+    # Job offer owners: "[jobOfferId]": <Keycloak id of the recruiter>.
+    # An offer that is not listed here is accepted for ANY recruiter.
+    job-offer-owners: {}
+
+# ---- RabbitMQ events (transactional outbox) ----
+# Every status change of an application is sent to the topic exchange below,
+# with routing key application.<status> (e.g. application.accepted). See application-service/EVENTS.md.
+  messaging:
+    exchange: bureau.exchange
+    monitor-queue: ms3.application-events.monitor
+  outbox:
+    publish-interval-ms: 5000
+  # Video interviews: a real meeting room is created here when the recruiter gives no link of their own
+  # (Jitsi Meet: free, nothing to install, no account). The recruiter can paste a Google Meet link instead.
+  meeting:
+    base-url: https://meet.jit.si

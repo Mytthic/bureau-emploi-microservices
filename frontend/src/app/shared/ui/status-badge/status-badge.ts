@@ -22,6 +22,13 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   IN_MEDIATION: 'warning',
   SCHEDULED: 'info',
   OPEN: 'info',
+  // MS3 application-service
+  SHORTLISTED: 'info',
+  INTERVIEWING: 'info',
+  CONFIRMED: 'info',
+  COMPLETED: 'success',
+  WITHDRAWN: 'neutral',
+  RESCHEDULE_REQUESTED: 'warning',
   // red: refused / problem
   REJECTED: 'danger',
   DISPUTED: 'danger',

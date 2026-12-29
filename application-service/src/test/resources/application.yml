@@ -1,0 +1,28 @@
+# Used only by the tests: start without Config Server, Eureka or Keycloak.
+spring:
+  application:
+    name: application-service
+  cloud:
+    config:
+      enabled: false
+  # Tests use H2 in memory: Flyway runs the same migration, then Hibernate
+  # checks that the @Entity classes match the tables (validate = never changes them).
+  jpa:
+    open-in-view: false            # same as config-repo/application.yml
+    hibernate:
+      ddl-auto: validate
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:8180/realms/bureau-emploi/protocol/openid-connect/certs
+server:
+  port: 0
+eureka:
+  client:
+    enabled: false
+
+# No RabbitMQ during the tests: the outbox publisher is not scheduled (tests call it themselves).
+ms3:
+  outbox:
+    scheduling-enabled: false

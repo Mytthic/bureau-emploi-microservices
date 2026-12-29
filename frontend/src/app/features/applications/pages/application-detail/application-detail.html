@@ -1,0 +1,259 @@
+<app-page-header title="Application" subtitle="Details, history and interviews" icon="description">
+  <a matButton="outlined" [routerLink]="back().link" [queryParams]="back().query"><mat-icon>arrow_back</mat-icon> Back</a>
+  <button matButton="outlined" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
+  @if (application(); as a) {
+    @if (isMine() && canEdit(a)) {
+      <button matButton="tonal" (click)="edit()"><mat-icon>edit</mat-icon> {{ a.warned ? 'Correct' : 'Edit' }}</button>
+    }
+    @if (isMine() && canDelete(a)) {
+      <button matButton="filled" class="danger-button" (click)="remove()"><mat-icon>delete</mat-icon> Delete</button>
+    }
+    @if (isAdmin && !a.warned && !isFinal(a.status)) {
+      <button matButton="filled" class="danger-button" (click)="warn()"><mat-icon>warning</mat-icon> Put a warning</button>
+    }
+    @if (isAdmin && a.warned) {
+      <button matButton="tonal" (click)="liftWarning()"><mat-icon>check</mat-icon> Lift the warning</button>
+    }
+  }
+</app-page-header>
+
+@if (loading()) {
+  <app-loading-state message="Loading the application..." />
+} @else if (failed() || !application()) {
+  <mat-card appearance="outlined">
+    <mat-card-content>
+      <app-empty-state
+        icon="cloud_off"
+        title="Could not load this application"
+        message="It may not exist, or you are not allowed to see it."
+      >
+        <button matButton="filled" (click)="load()">Try again</button>
+      </app-empty-state>
+    </mat-card-content>
+  </mat-card>
+} @else {
+  @let a = application()!;
+
+  <!-- Warning by an administrator (seen by the candidate and the admin; the recruiter cannot open it) -->
+  @if (a.warned) {
+    <div class="warning-banner" role="alert">
+      <mat-icon>warning</mat-icon>
+      <div>
+        <strong>Warning from an administrator</strong>
+        <p>{{ a.warningReason }}</p>
+        <span class="muted">
+          {{ a.warnedAt | date: 'medium' }} ·
+          @if (isMine()) {
+            Correct your application (this lifts the warning) or delete it. Until then, the recruiter does not see it.
+          } @else {
+            The recruiter does not see this application until it is corrected or the warning is lifted.
+          }
+        </span>
+      </div>
+    </div>
+  }
+
+  <!-- Recruiter decision bar -->
+  @if (isRecruiter && !isFinal(a.status)) {
+    <mat-card appearance="outlined" class="decision">
+      <mat-card-content class="decision__content">
+        <div>
+          <strong>Recruiter actions</strong>
+          <p class="muted">Move the application forward step by step, or reject it with a reason.</p>
+        </div>
+        <div class="decision__buttons">
+          @if (nextStep(); as step) {
+            <button matButton="filled" (click)="moveForward()"><mat-icon>{{ step.icon }}</mat-icon> {{ step.label }}</button>
+          }
+          @if (canPlanInterview()) {
+            <button matButton="tonal" (click)="planInterview()"><mat-icon>event</mat-icon> Plan an interview</button>
+          }
+          <button matButton="outlined" class="danger-outline" (click)="reject()"><mat-icon>block</mat-icon> Reject</button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  <div class="detail-grid">
+    <!-- Information -->
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Information</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <dl class="info">
+          <dt>Candidate</dt>
+          <dd>
+            {{ candidateLabel(a) }}
+            @if (a.candidateName && a.candidateUsername) {
+              <span class="muted">&#64;{{ a.candidateUsername }}</span>
+            }
+          </dd>
+          <dt>Status</dt>
+          <dd><app-status-badge [status]="a.status" /></dd>
+          <dt>Applied on</dt>
+          <dd>{{ a.appliedAt | date: 'medium' }}</dd>
+          <dt>Job offer</dt>
+          <dd><code>{{ a.jobOfferId }}</code></dd>
+          <dt>CV</dt>
+          <dd>
+            @if (a.cvFileName) {
+              <button matButton="tonal" (click)="viewCv()"><mat-icon>picture_as_pdf</mat-icon> {{ a.cvFileName }}</button>
+            } @else {
+              <code>{{ a.cvId }}</code>
+            }
+          </dd>
+          <dt>Submitted CV version</dt>
+          <dd><code>{{ a.submittedCvRef }}</code></dd>
+        </dl>
+        <h3>Cover letter</h3>
+        <p class="letter">{{ a.coverLetter || 'No cover letter.' }}</p>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- History -->
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Status history</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <ol class="timeline">
+          @for (h of history(); track h.id) {
+            <li>
+              <div class="timeline__head">
+                <app-status-badge [status]="h.newStatus" />
+                <span class="muted">{{ h.changedAt | date: 'medium' }}</span>
+              </div>
+              @if (h.comment) {
+                <p>{{ h.comment }}</p>
+              }
+            </li>
+          }
+        </ol>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- Interviews -->
+  <mat-card appearance="outlined" class="interviews">
+    <mat-card-header>
+      <mat-card-title>Interviews</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      @if (interviews().length === 0) {
+        <app-empty-state icon="event_busy" title="No interview planned">
+          @if (canPlanInterview()) {
+            <button matButton="filled" (click)="planInterview()"><mat-icon>event</mat-icon> Plan an interview</button>
+          }
+        </app-empty-state>
+      } @else {
+        @for (i of interviews(); track i.id) {
+          <div class="interview">
+            <div class="interview__main">
+              <mat-icon>{{ i.mode === 'ON_SITE' ? 'apartment' : i.mode === 'VIDEO' ? 'videocam' : 'call' }}</mat-icon>
+              <div>
+                <strong>{{ i.scheduledAt | date: 'EEEE d MMMM y, HH:mm' }}</strong>
+                <div class="muted">{{ i.durationMinutes }} min · {{ modeLabels[i.mode] }}</div>
+              </div>
+              <app-status-badge [status]="i.status" />
+              @if (i.meetingLink && isOpenInterview(i.status)) {
+                <a matButton="filled" class="join" [href]="i.meetingLink" target="_blank" rel="noopener">
+                  <mat-icon>videocam</mat-icon> Join the meeting
+                </a>
+              }
+            </div>
+
+            @if (i.meetingLink) {
+              <div class="interview__line muted">
+                <mat-icon inline>link</mat-icon> <a [href]="i.meetingLink" target="_blank" rel="noopener">{{ i.meetingLink }}</a>
+              </div>
+            }
+            @if (i.location) {
+              <div class="interview__line">
+                <mat-icon inline>place</mat-icon> {{ i.location }} ·
+                <a [href]="mapsLink(i.location)" target="_blank" rel="noopener">Open in Google Maps</a>
+              </div>
+            }
+            @if (i.status === 'CANCELLED' && i.cancelledBy) {
+              <div class="interview__line muted">
+                Cancelled by {{ i.cancelledBy === 'CANDIDATE' ? 'the candidate' : i.cancelledBy === 'RECRUITER' ? 'the recruiter' : 'the final decision' }}
+              </div>
+            }
+
+            <!-- reschedule asked by the candidate -->
+            @if (i.status === 'RESCHEDULE_REQUESTED') {
+              <div class="request">
+                <mat-icon>schedule</mat-icon>
+                <div>
+                  <strong>{{ isMine() ? 'You asked for another date' : 'The candidate asks for another date' }}</strong>
+                  @if (i.rescheduleReason) {
+                    <p>{{ i.rescheduleReason }}</p>
+                  }
+                  @if (i.proposedAt) {
+                    <span class="muted">Proposed date: {{ i.proposedAt | date: 'EEEE d MMMM y, HH:mm' }}</span>
+                  }
+                  @if (isMine()) {
+                    <div class="muted">Waiting for the recruiter to choose a new date.</div>
+                  }
+                </div>
+              </div>
+            }
+
+            <div class="interview__actions">
+              <!-- candidate -->
+              @if (isMine()) {
+                @if (i.status === 'SCHEDULED') {
+                  <button matButton="filled" (click)="confirmInterview(i)"><mat-icon>check</mat-icon> Confirm</button>
+                }
+                @if (i.status === 'SCHEDULED' || i.status === 'CONFIRMED') {
+                  <button matButton="outlined" (click)="askAnotherDate(i)"><mat-icon>edit_calendar</mat-icon> Ask for another date</button>
+                }
+                @if (isOpenInterview(i.status)) {
+                  <button matButton="outlined" class="danger-outline" (click)="cancelInterview(i)"><mat-icon>event_busy</mat-icon> Cancel</button>
+                }
+              }
+              <!-- recruiter -->
+              @if (isRecruiter) {
+                @if (isOpenInterview(i.status)) {
+                  <button [matButton]="i.status === 'RESCHEDULE_REQUESTED' ? 'filled' : 'outlined'" (click)="reschedule(i)">
+                    <mat-icon>edit_calendar</mat-icon> Reschedule
+                  </button>
+                  <button matButton="outlined" class="danger-outline" (click)="cancelInterview(i)"><mat-icon>event_busy</mat-icon> Cancel</button>
+                }
+                @if (i.status === 'CONFIRMED') {
+                  <button matButton="filled" (click)="completeInterview(i)"><mat-icon>task_alt</mat-icon> Mark as done</button>
+                }
+                @if (i.status === 'SCHEDULED') {
+                  <span class="muted">Waiting for the candidate to confirm.</span>
+                }
+              }
+              <!-- recruiter + admin: evaluation -->
+              @if ((isRecruiter || isAdmin) && i.status === 'COMPLETED' && !evaluations()[i.id]) {
+                @if (isRecruiter) {
+                  <button matButton="filled" (click)="evaluate(i)"><mat-icon>grade</mat-icon> Evaluate</button>
+                }
+                <button matButton="outlined" (click)="showEvaluation(i)"><mat-icon>visibility</mat-icon> Show evaluation</button>
+              }
+            </div>
+
+            @if (evaluations()[i.id]; as e) {
+              <div class="evaluation">
+                <div class="evaluation__score">{{ e.score }}<span>/100</span></div>
+                <div class="evaluation__text">
+                  <app-status-badge [status]="e.recommendation" [tone]="e.recommendation === 'RECOMMENDED' ? 'success' : e.recommendation === 'NEUTRAL' ? 'warning' : 'danger'" />
+                  <p>{{ e.feedback || 'No feedback.' }}</p>
+                  <span class="muted">Evaluated on {{ e.evaluatedAt | date: 'medium' }}</span>
+                </div>
+                @if (isRecruiter && !isFinal(a.status)) {
+                  <button matIconButton (click)="editEvaluation(i, e)" matTooltip="Edit the evaluation">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+      }
+    </mat-card-content>
+  </mat-card>
+}

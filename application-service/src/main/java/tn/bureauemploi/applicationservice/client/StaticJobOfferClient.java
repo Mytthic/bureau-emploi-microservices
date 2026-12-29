@@ -1,0 +1,49 @@
+package tn.bureauemploi.applicationservice.client;
+
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.stereotype.Component;
+
+import tn.bureauemploi.applicationservice.config.StubProperties;
+
+/**
+ * TEMPORARY replacement of MS2 (job-service), used while MS2 is not written.
+ * Active when ms3.job-service.mode = static (the default).
+ *
+ * - every offer is open, except those listed in ms3.stub.closed-job-offers
+ * - an offer listed in ms3.stub.job-offer-owners belongs to that recruiter only;
+ *   any other offer is accepted for every recruiter (a warning is logged).
+ */
+@Component
+@EnableConfigurationProperties(StubProperties.class)
+@ConditionalOnProperty(name = "ms3.job-service.mode", havingValue = "static", matchIfMissing = true)
+public class StaticJobOfferClient implements JobOfferClient {
+
+	private static final Logger log = LoggerFactory.getLogger(StaticJobOfferClient.class);
+
+	private final StubProperties stub;
+
+	public StaticJobOfferClient(StubProperties stub) {
+		this.stub = stub;
+		log.warn("MS2 (job-service) is SIMULATED: job offers are checked with static data (ms3.stub.*)");
+	}
+
+	@Override
+	public boolean isOpenForApplications(UUID jobOfferId) {
+		return !stub.closedJobOffers().contains(jobOfferId);
+	}
+
+	@Override
+	public boolean isOwnedBy(UUID jobOfferId, String recruiterKeycloakId) {
+		String owner = stub.jobOfferOwners().get(jobOfferId);
+		if (owner == null) {
+			log.warn("Job offer {} has no static owner: recruiter {} is accepted", jobOfferId, recruiterKeycloakId);
+			return true;
+		}
+		return owner.equals(recruiterKeycloakId);
+	}
+}
