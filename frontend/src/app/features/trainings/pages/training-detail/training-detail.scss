@@ -1,0 +1,52 @@
+.back {
+  margin: 0 0 8px -12px;
+}
+
+.about {
+  margin-bottom: 24px;
+}
+
+.text {
+  margin-top: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.sessions {
+  display: grid;
+  gap: 12px;
+}
+
+.session {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+
+.when {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 220px;
+
+  span {
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-medium);
+  }
+}
+
+.seats {
+  color: var(--app-success);
+  font: var(--mat-sys-label-large);
+
+  &.full {
+    color: var(--mat-sys-error);
+  }
+}
+
+.action {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 170px;
+}

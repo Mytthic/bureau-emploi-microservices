@@ -1,0 +1,47 @@
+<app-page-header
+  title="Check a certificate"
+  subtitle="Type the verification code printed at the bottom of the certificate"
+  icon="verified"
+/>
+
+<mat-card appearance="outlined">
+  <mat-card-content>
+    <form class="form" [formGroup]="form" (ngSubmit)="check()">
+      <mat-form-field>
+        <mat-label>Verification code</mat-label>
+        <input
+          matInput
+          formControlName="code"
+          placeholder="XXXX-XXXX-XXXX-XXXX"
+          maxlength="30"
+          autocomplete="off"
+        />
+        <mat-error>Type the code first</mat-error>
+      </mat-form-field>
+      <button matButton="filled" type="submit" [disabled]="busy()">Check</button>
+    </form>
+
+    <div aria-live="polite">
+      @if (result(); as r) {
+        <div class="result valid">
+          <mat-icon>verified</mat-icon>
+          <div>
+            <strong>This certificate is real</strong>
+            <p>
+              {{ r.candidateName }} passed “{{ r.trainingTitle }}” ({{ r.durationHours }} hours).
+            </p>
+            <p>No. {{ r.certificateNumber }}, issued on {{ r.issueDate | date: 'mediumDate' }}</p>
+          </div>
+        </div>
+      } @else if (unknown()) {
+        <div class="result invalid">
+          <mat-icon>error</mat-icon>
+          <div>
+            <strong>No certificate has this code</strong>
+            <p>Check that you typed it exactly as printed.</p>
+          </div>
+        </div>
+      }
+    </div>
+  </mat-card-content>
+</mat-card>

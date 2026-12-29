@@ -1,32 +1,31 @@
 # MS4 training-service: frontend
 
-| | |
-|---|---|
-| Owner | _(write your name here)_ |
-| Backend | `training-service` on port 8084 (always called **through the gateway**, `http://localhost:8080`) |
-| Gateway paths | `/api/trainings`, `/api/sessions`, `/api/enrollments`, `/api/certificates`, `/api/trainers` |
-| URL in the app | `http://localhost:4200/trainings` |
-| Status | Starter page only: replace it with your screens. |
+|                |                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| Owner          | _(write your name here)_                                                                         |
+| Backend        | `training-service` on port 8084 (always called **through the gateway**, `http://localhost:8080`) |
+| Gateway paths  | `/api/trainings`, `/api/sessions`, `/api/enrollments`, `/api/certificates`, `/api/trainers`      |
+| URL in the app | `http://localhost:4200/trainings`                                                                |
+| Status         | Starter page only: replace it with your screens.                                                 |
 
 Trainings, sessions, enrollments and certificates. `GET /api/trainings/**` is public.
 
 > Model to copy: [`features/reputation`](../reputation/README.md) (MS5), which already loads real data from the gateway.
 
-## What is in this folder
+## The pages
 
-```
-trainings/
-├── README.md              ← this file
-├── trainings.routes.ts      ← YOUR pages and who may open them (roles)
-├── trainings.nav.ts         ← YOUR links in the top menu
-├── pages/                 ← one folder per page (component)
-│   └── training-home/   ← starter page, replace it
-├── services/              ← the calls to training-service (one class, e.g. `TrainingsApi`)
-└── models/                ← TypeScript interfaces = your Java DTOs
-```
+| URL | Who | Page |
+|---|---|---|
+| `/trainings` | everyone | `training-home`: catalogue, search, categories |
+| `/trainings/:id` | everyone | `training-detail`: sessions, seats left, enroll |
+| `/trainings/my-enrollments` | CANDIDAT | `my-enrollments`: progress, cancel, certificate |
+| `/trainings/trainer` | FORMATEUR | `trainer-space`: profile, trainings, sessions |
+| `/trainings/sessions/:id` | FORMATEUR | `session-manage`: start, progress, results, certificates |
+| `/trainings/admin` | ADMIN | `training-admin`: approve, archive, activate trainers |
+| `/trainings/verify` | logged in | `verify-certificate`: is this certificate real? |
 
-You can change **everything in this folder**. Do not change files outside it without telling the team
-(see [CONTRIBUTING.md](../../../../CONTRIBUTING.md)).
+`dialogs/` = the 3 pop-up forms, `services/trainings.api.ts` = all the calls to the backend,
+`models/training.model.ts` = the same fields as the Java DTOs.
 
 ## Checklist for a new page
 

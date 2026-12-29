@@ -1,0 +1,92 @@
+<a matButton routerLink="/trainings" class="back"><mat-icon>arrow_back</mat-icon> All trainings</a>
+
+@if (loading()) {
+  <app-loading-state message="Loading the training..." />
+} @else if (training(); as t) {
+  <app-page-header
+    [title]="t.title"
+    [subtitle]="t.category + ' · ' + t.durationHours + ' hours · ' + t.trainerName"
+    icon="school"
+  />
+
+  <mat-card appearance="outlined" class="about">
+    <mat-card-content>
+      <p class="text">{{ t.description }}</p>
+      @if (t.prerequisites) {
+        <h2 class="section-title">Prerequisites</h2>
+        <p class="text">{{ t.prerequisites }}</p>
+      }
+    </mat-card-content>
+  </mat-card>
+
+  <h2 class="section-title">Sessions</h2>
+  @if (shown().length === 0) {
+    <mat-card appearance="outlined">
+      <app-empty-state
+        icon="event_busy"
+        title="No session planned yet"
+        message="Come back later: the trainer has not chosen the dates."
+      />
+    </mat-card>
+  } @else {
+    <div class="sessions">
+      @for (session of shown(); track session.id) {
+        <mat-card appearance="outlined">
+          <mat-card-content class="session">
+            <div class="when">
+              <strong>
+                {{ session.startDate | date: 'mediumDate' }}
+                @if (session.endDate !== session.startDate) {
+                  – {{ session.endDate | date: 'mediumDate' }}
+                }
+              </strong>
+              <span>
+                {{ modes[session.mode] }}
+                @if (session.location) {
+                  · {{ session.location }}
+                }
+                · {{ session.trainerName }}
+              </span>
+            </div>
+            <div class="seats" [class.full]="session.seatsLeft === 0">
+              @if (!isOpen(session)) {
+                <!-- the status is shown on the right -->
+              } @else if (session.seatsLeft > 0) {
+                {{ session.seatsLeft }} of {{ session.capacity }} seats left
+              } @else {
+                Full
+              }
+            </div>
+            <div class="action">
+              @if (isEnrolled(session)) {
+                <a matButton routerLink="/trainings/my-enrollments">
+                  <mat-icon>check_circle</mat-icon> You are enrolled
+                </a>
+              } @else if (!isOpen(session)) {
+                <app-status-badge [status]="session.status" [tone]="toneOf(session.status)" />
+              } @else if (isCandidate) {
+                <button
+                  matButton="filled"
+                  [disabled]="busy() || session.seatsLeft === 0"
+                  (click)="enroll(session)"
+                >
+                  Enroll
+                </button>
+              } @else if (!auth.isLoggedIn()) {
+                <button matButton="outlined" (click)="auth.login()">Log in to enroll</button>
+              }
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+    </div>
+  }
+} @else {
+  <mat-card appearance="outlined">
+    <app-empty-state
+      icon="search_off"
+      title="This training is not available"
+      message="It may have been archived, or it is not published yet."
+    />
+  </mat-card>
+}

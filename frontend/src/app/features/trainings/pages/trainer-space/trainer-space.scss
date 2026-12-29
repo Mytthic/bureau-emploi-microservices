@@ -1,0 +1,30 @@
+.block {
+  margin-bottom: 32px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.end {
+  text-align: right;
+}
+
+td {
+  padding-block: 8px;
+}
+
+td a:not([matButton]) {
+  color: var(--mat-sys-primary);
+}
+
+.warning {
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--app-warning-container);
+  color: var(--app-on-warning-container);
+}

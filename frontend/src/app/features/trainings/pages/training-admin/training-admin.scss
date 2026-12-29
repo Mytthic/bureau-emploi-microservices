@@ -1,0 +1,21 @@
+.block {
+  margin-bottom: 32px;
+}
+
+.queue {
+  display: grid;
+  gap: 12px;
+}
+
+.text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.end {
+  text-align: right;
+}
+
+td a {
+  color: var(--mat-sys-primary);
+}

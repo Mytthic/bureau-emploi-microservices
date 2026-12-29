@@ -1,0 +1,69 @@
+.back {
+  margin: 0 0 8px -12px;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-bottom: 24px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.note {
+  color: var(--app-warning);
+  font: var(--mat-sys-label-large);
+}
+
+.list {
+  display: grid;
+  gap: 12px;
+}
+
+.candidate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+
+.who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 200px;
+  overflow-wrap: anywhere;
+
+  span {
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-small);
+  }
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: var(--mat-sys-label-large);
+
+  mat-slider {
+    width: 200px;
+  }
+
+  span {
+    min-width: 40px;
+  }
+}
+
+.done {
+  font: var(--mat-sys-label-large);
+}
+
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}

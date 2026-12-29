@@ -1,0 +1,21 @@
+# Used only by the tests: no Config Server, Eureka, Keycloak, RabbitMQ or Postgres.
+# The database is H2 in memory. Flyway creates the tables with the REAL migrations, then
+# Hibernate checks that the @Entity classes match them (validate).
+spring:
+  application:
+    name: training-service
+  cloud:
+    config:
+      enabled: false
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+server:
+  port: 0
+eureka:
+  client:
+    enabled: false
+training:
+  outbox:
+    scheduling-enabled: false
