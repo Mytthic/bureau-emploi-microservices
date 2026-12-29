@@ -1,5 +1,7 @@
 package tn.bureauemploi.reputationservice.messaging;
 
+import java.util.UUID;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
@@ -28,12 +30,13 @@ public class ApplicationAcceptedListener {
 
 	@RabbitListener(queues = RabbitConfig.APPLICATION_ACCEPTED_QUEUE)
 	public void onApplicationAccepted(ApplicationAcceptedEvent event) {
-		if (event.applicationId() == null || event.candidateId() == null || event.recruiterId() == null) {
+		UUID recruiterId = event.hiringRecruiterId();
+		if (event.applicationId() == null || event.candidateId() == null || recruiterId == null) {
 			// invalid message: don't retry forever, send it to the dead-letter queue
 			log.warn("Invalid ApplicationAccepted event, sent to the DLQ: {}", event);
-			throw new AmqpRejectAndDontRequeueException("applicationId, candidateId and recruiterId are required");
+			throw new AmqpRejectAndDontRequeueException("applicationId, candidateId and changedBy (or recruiterId) are required");
 		}
-		followUpService.openFromAcceptedApplication(event.applicationId(), event.candidateId(), event.recruiterId())
+		followUpService.openFromAcceptedApplication(event.applicationId(), event.candidateId(), recruiterId)
 				.ifPresentOrElse(
 						f -> log.info("Follow-up {} opened for application {}", f.id(), event.applicationId()),
 						() -> log.info("Duplicate event ignored: follow-up already exists for application {}",

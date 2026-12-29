@@ -14,15 +14,24 @@ When a recruiter accepts an application. MS5 opens an `EmploymentFollowUp` (stat
 
 ```json
 {
+  "eventId":       "7c4e...uuid",
+  "eventType":     "ApplicationAccepted",
+  "occurredAt":    "2026-12-04T12:30:00.123",
   "applicationId": "3f2b...uuid",
-  "candidateId":   "9a1c...uuid",
-  "recruiterId":   "77de...uuid",
+  "candidateId":   "9a1c...uuid (Keycloak id of the candidate)",
   "jobOfferId":    "c0ff...uuid",
-  "acceptedAt":    "2026-12-07T18:00:00"
+  "oldStatus":     "INTERVIEWING",
+  "newStatus":     "ACCEPTED",
+  "changedBy":     "77de...uuid (Keycloak id of the recruiter who accepted)",
+  "comment":       "Evaluation positive"
 }
 ```
 
-- `applicationId`, `candidateId`, `recruiterId` are **required**. Without them the message goes to the dead-letter queue.
+This is the message described in `application-service/EVENTS.md`.
+
+- `applicationId`, `candidateId` and `changedBy` are **required**. Without them the message goes to the dead-letter queue.
+- **The company is `changedBy`**: only the recruiter who owns the offer can accept, and one recruiter = one company.
+  If MS3 sends a `recruiterId` one day, MS5 uses it instead.
 - Idempotent: the same `applicationId` twice creates only one follow-up.
 - MS5 queue: `reputation.application-accepted.queue` (binding `application.accepted`),
   dead-letter queue: `reputation.application-accepted.dlq`.
