@@ -33,7 +33,7 @@ describe('CandidateHome', () => {
         of({
           percentage: 50,
           complete: false,
-          missing: ['CV', 'Diplôme', "Préférences d'emploi"],
+          missing: ['CV', 'Diploma', 'Job preferences'],
         }),
       listCvs: () => of([]),
       listDiplomas: () => of([]),

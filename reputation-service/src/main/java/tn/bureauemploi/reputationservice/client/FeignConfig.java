@@ -11,7 +11,7 @@ import feign.RequestInterceptor;
 
 /** Turns on OpenFeign and forwards the user's token, otherwise the other service answers 401. */
 @Configuration
-@EnableFeignClients(clients = CompanyClient.class)
+@EnableFeignClients(clients = { CompanyClient.class, CandidateClient.class })
 public class FeignConfig {
 
 	@Bean

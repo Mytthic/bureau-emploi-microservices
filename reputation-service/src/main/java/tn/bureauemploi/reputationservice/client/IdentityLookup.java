@@ -5,13 +5,10 @@ import java.util.UUID;
 /**
  * Answers "which Candidate (MS1) is this logged-in user?".
  *
- * In MS1, a Candidate has its own id AND a keycloakUserId. Our recommendations store the
- * MS1 candidateId, but the token only gives us the Keycloak id ("sub"). So to check that
- * Ahmed disputes a recommendation about HIMSELF, we must translate Keycloak id -> candidateId.
- *
- * Today (MS1 not ready): LocalIdentityLookup, candidateId = Keycloak id.
- * At integration: a second implementation will call MS1 (GET /api/candidates/me) with OpenFeign.
- * The services only know this interface, so nothing else will change.
+ * The team chose ONE id for a person in all the services: the Keycloak id ("sub" in the token).
+ * MS3, MS4 and MS5 store it as candidateId, and MS1 knows it (keycloakUserId). So no call to MS1
+ * is needed to check that Ahmed disputes a recommendation about HIMSELF (see LocalIdentityLookup).
+ * MS1 is only asked if a candidate exists (CandidateDirectory), and by the front for the names.
  */
 public interface IdentityLookup {
 

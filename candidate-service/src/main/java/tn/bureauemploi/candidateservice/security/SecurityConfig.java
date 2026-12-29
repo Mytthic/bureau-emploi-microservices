@@ -35,6 +35,9 @@ public class SecurityConfig {
                 .requestMatchers("/api/internal/**").hasAnyRole("SERVICE", "ADMIN")
                 // espace du candidat
                 .requestMatchers("/api/candidates/me", "/api/candidates/me/**").hasRole("CANDIDAT")
+                // noms des candidats (nom et ville seulement), utilisés par MS5 et par le front
+                .requestMatchers(HttpMethod.GET, "/api/candidates/names").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/candidates/search").hasAnyRole("CANDIDAT", "RECRUTEUR", "AGENT_MEDIATION", "ADMIN")
                 // consultation limitée par un tiers autorisé
                 .requestMatchers(HttpMethod.GET, "/api/candidates", "/api/candidates/**").hasAnyRole("RECRUTEUR", "AGENT_MEDIATION", "ADMIN")
                 .anyRequest().denyAll())

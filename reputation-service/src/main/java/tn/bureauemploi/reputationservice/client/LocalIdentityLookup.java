@@ -5,8 +5,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
- * Standalone mode (before integration with MS1):
- * we use the candidate's Keycloak id as his candidateId.
+ * The candidateId of a user IS their Keycloak id: the rule shared by MS3, MS4 and MS5.
  * In Postman, recommendations about ahmed use ahmed's Keycloak id ({{sub_ahmed}}).
  */
 @Component

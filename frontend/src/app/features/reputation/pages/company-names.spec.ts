@@ -9,13 +9,14 @@ import { FollowUps } from './follow-ups/follow-ups';
 
 const GATEWAY = 'http://localhost:8080';
 const SARAH = '3f2b8c1e-1234-4abc-9def-0123456789ab';
+const AHMED = '7c045f26-1234-4abc-9def-0123456789ab';
 const TECH_SOLUTIONS = {
   recruiterId: SARAH,
   companyName: 'TechSolutions',
   companySector: 'IT',
 };
 
-describe('the pages show company names, not ids', () => {
+describe('the pages show names, not ids', () => {
   let http: HttpTestingController;
 
   function open<T>(page: Type<T>, role: string) {
@@ -58,6 +59,26 @@ describe('the pages show company names, not ids', () => {
     expect(page.text()).toContain('Company: TechSolutions');
     expect(page.text()).toContain('Dec 7, 2026, 8:04 PM: Started on Monday');
     expect(page.text()).not.toContain(SARAH.slice(0, 8));
+  });
+
+  it('follow-ups: names of the candidates, asked in one call', async () => {
+    const page = open(FollowUps, 'AGENT_MEDIATION');
+    const item = { recruiterId: SARAH, status: 'ACTIVE', createdAt: '2026-12-07T10:00:00' };
+    page.answer('/api/follow-ups', [
+      { ...item, id: 'f1', candidateId: AHMED },
+      { ...item, id: 'f2', candidateId: 'without-dossier' },
+      { ...item, id: 'f3', candidateId: AHMED },
+    ]);
+    page.answer('/api/recruiters/companies', [TECH_SOLUTIONS]);
+    await new Promise((resolve) => setTimeout(resolve));
+    page.answer(`/api/candidates/names?ids=${AHMED},without-dossier`, [
+      { userId: AHMED, fullName: 'Ahmed Ben Ali', city: 'Tunis' },
+    ]);
+    expect(page.text().match(/Ahmed Ben Ali/g)).toHaveLength(2);
+    expect(page.text()).toContain('Name not available');
+    expect(page.text()).not.toContain('without-dossier');
+    await new Promise((resolve) => setTimeout(resolve));
+    http.verify(); // a name that does not exist is not asked again and again
   });
 
   it('company reviews: a recruiter sees the name of their company', () => {

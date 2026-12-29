@@ -35,7 +35,7 @@ export function errorMessage(error: HttpErrorResponse): string {
 
   switch (error.status) {
     case 0:
-      return 'Cannot reach the server. Is the API Gateway running on port 8080?';
+      return 'Cannot reach the server. Try again in a moment.';
     case 400:
       return serverMessage || 'Some fields are not valid.';
     case 401:
@@ -47,7 +47,7 @@ export function errorMessage(error: HttpErrorResponse): string {
     case 409:
       return serverMessage || 'This action is not allowed in the current state.';
     case 503:
-      return 'This service is not available yet (not started, or not yet registered in Eureka).';
+      return 'This service is not available right now. Try again in a moment.';
     default:
       return serverMessage || `Unexpected error (${error.status}).`;
   }

@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import tn.bureauemploi.reputationservice.client.CandidateDirectory;
 import tn.bureauemploi.reputationservice.client.IdentityLookup;
 import tn.bureauemploi.reputationservice.dto.DisputeRequest;
 import tn.bureauemploi.reputationservice.dto.ModerationRequest;
@@ -38,20 +39,22 @@ public class RecommendationService {
 	private final CandidateRecommendationRepository recommendations;
 	private final AgentService agentService;
 	private final IdentityLookup identity;
+	private final CandidateDirectory candidates;
 
 	public RecommendationService(CandidateRecommendationRepository recommendations,
-			AgentService agentService, IdentityLookup identity) {
+			AgentService agentService, IdentityLookup identity, CandidateDirectory candidates) {
 		this.recommendations = recommendations;
 		this.agentService = agentService;
 		this.identity = identity;
+		this.candidates = candidates;
 	}
 
 	/** CANDIDAT or RECRUTEUR writes a recommendation about a candidate. */
 	public RecommendationResponse create(UUID authorKeycloakId, RecommendationRequest request) {
-		// TODO integration (verify-external): check with MS1 that candidateId exists
 		if (request.candidateId().equals(identity.candidateIdOf(authorKeycloakId))) {
 			throw new ConflictException("You cannot recommend yourself");
 		}
+		candidates.requireCandidate(request.candidateId());   // asks MS1
 		CandidateRecommendation r = new CandidateRecommendation();
 		r.setCandidateId(request.candidateId());
 		r.setAuthorKeycloakId(authorKeycloakId);

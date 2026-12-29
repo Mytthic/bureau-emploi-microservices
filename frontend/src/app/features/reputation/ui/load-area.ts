@@ -18,7 +18,7 @@ import { Loader } from '../services/loader';
       <app-empty-state
         icon="cloud_off"
         title="Could not load the data"
-        message="Check that reputation-service (8085) and the gateway (8080) are running."
+        message="The service is not available right now. Try again in a moment."
       >
         <button matButton="filled" (click)="retry.emit()">Try again</button>
       </app-empty-state>

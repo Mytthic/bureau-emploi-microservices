@@ -13,7 +13,7 @@
       <mat-card appearance="outlined">
         <mat-card-content>
           <div class="item-head">
-            <h2 class="item-title">Candidate <app-reference [value]="item.candidateId" /></h2>
+            <h2 class="item-title"><app-candidate-name [id]="item.candidateId" /></h2>
             <app-status-badge class="push-right" [status]="item.status" />
           </div>
           <div class="meta">

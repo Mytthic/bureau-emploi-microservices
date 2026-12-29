@@ -1,6 +1,6 @@
 <app-page-header
   title="Candidate directory"
-  subtitle="Authorized recruitment & supervision view (no personal phone or Keycloak identifiers)"
+  subtitle="Find a candidate and open their professional dossier"
   icon="groups"
 >
   <button matButton="outlined" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
@@ -36,7 +36,7 @@
       <app-empty-state
         icon="cloud_off"
         title="Could not load candidates"
-        message="Check that candidate-service (8081) and the API Gateway (8080) are running."
+        message="The service is not available right now. Try again in a moment."
       >
         <button matButton="filled" (click)="load()">Try again</button>
       </app-empty-state>

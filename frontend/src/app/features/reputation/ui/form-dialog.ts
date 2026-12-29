@@ -13,7 +13,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
+import { Candidates } from '../services/candidates';
 import { Companies } from '../services/companies';
+import { CandidatePicker } from './candidate-picker';
 import { CompanyPicker } from './company-picker';
 import { StarRating } from './star-rating';
 
@@ -23,7 +25,7 @@ export type FormValue = Record<string, string | number | boolean>;
 export interface FormField {
   key: string;
   label: string;
-  type: 'text' | 'textarea' | 'company' | 'reference' | 'select' | 'checkbox' | 'rating';
+  type: 'text' | 'textarea' | 'company' | 'candidate' | 'select' | 'checkbox' | 'rating';
   required?: boolean;
   maxLength?: number;
   hint?: string;
@@ -43,9 +45,6 @@ export interface FormDialogData {
   submit: (value: FormValue) => Observable<unknown>;
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const isReference = (text: string) => UUID.test(text.trim());
-
 /** Refuses a text made only of spaces, like @NotBlank in Java. */
 const notBlank: ValidatorFn = (control) =>
   String(control.value ?? '').trim() ? null : { required: true };
@@ -64,6 +63,7 @@ const notBlank: ValidatorFn = (control) =>
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    CandidatePicker,
     CompanyPicker,
     StarRating,
   ],
@@ -91,6 +91,7 @@ const notBlank: ValidatorFn = (control) =>
 export class FormDialog {
   protected readonly data = inject<FormDialogData>(MAT_DIALOG_DATA);
   private readonly companies = inject(Companies);
+  private readonly candidates = inject(Candidates);
   private readonly dialogRef = inject<MatDialogRef<FormDialog, unknown>>(MatDialogRef);
 
   protected readonly saving = signal(false);
@@ -119,8 +120,7 @@ export class FormDialog {
     if (!errors) return '';
     if (errors['min']) return 'Choose from 1 to 5 stars';
     if (errors['required']) return `${field.label} is required`;
-    if (errors['maxlength']) return `Maximum ${field.maxLength} characters`;
-    return 'This is not a valid reference (example: 3f2b8c1e-1234-4abc-9def-0123456789ab)';
+    return `Maximum ${field.maxLength} characters`;
   }
 
   private controlFor(field: FormField): FormControl {
@@ -142,8 +142,10 @@ export class FormDialog {
         !c.value || this.companies.nameOf(c.value) ? null : { company: true },
       );
     }
-    if (field.type === 'reference') {
-      validators.push((c) => (!c.value || isReference(c.value) ? null : { reference: true }));
+    if (field.type === 'candidate') {
+      validators.push((c) =>
+        !c.value || this.candidates.nameOf(c.value) ? null : { candidate: true },
+      );
     }
     return new FormControl(field.value ?? '', { nonNullable: true, validators });
   }

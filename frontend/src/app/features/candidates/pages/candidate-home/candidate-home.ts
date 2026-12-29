@@ -648,9 +648,9 @@ export class CandidateHome implements OnInit {
       this.selectedTabIndex.set(2);
     } else if (label.includes('exp')) {
       this.selectedTabIndex.set(3);
-    } else if (label.includes('comp')) {
+    } else if (label.includes('skill')) {
       this.selectedTabIndex.set(4);
-    } else if (label.includes('préf') || label.includes('pref')) {
+    } else if (label.includes('pref')) {
       this.selectedTabIndex.set(5);
     } else {
       this.selectedTabIndex.set(0);

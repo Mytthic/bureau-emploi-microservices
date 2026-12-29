@@ -23,8 +23,8 @@ public final class CandidateDtos {
 
     /** PATCH : seuls les champs non nuls sont modifiés. */
     public record CandidateUpdateRequest(
-            @Size(min = 1, max = 100) @Pattern(regexp = ".*\\S.*", message = "ne doit pas être vide") String firstName,
-            @Size(min = 1, max = 100) @Pattern(regexp = ".*\\S.*", message = "ne doit pas être vide") String lastName,
+            @Size(min = 1, max = 100) @Pattern(regexp = ".*\\S.*", message = "must not be empty") String firstName,
+            @Size(min = 1, max = 100) @Pattern(regexp = ".*\\S.*", message = "must not be empty") String lastName,
             @Size(max = 30) String phone,
             @Size(max = 100) String city,
             @Size(max = 100) String educationLevel) {}
@@ -35,6 +35,12 @@ public final class CandidateDtos {
     /** Vue limitée aux informations utiles à un recrutement (ni téléphone, ni identifiant Keycloak). */
     public record CandidateSummary(UUID id, String firstName, String lastName, String city,
                                    String educationLevel, ProfileStatus status) {}
+
+    /**
+     * Le nom d'un candidat, pour que les autres services affichent un nom et jamais un identifiant.
+     * userId = id Keycloak : c'est l'identifiant que MS3, MS4 et MS5 enregistrent.
+     */
+    public record CandidateName(UUID userId, String fullName, String city) {}
 
     /** Dossier professionnel autorisé en consultation (recrutement / médiation / supervision), sans téléphone ni storageKey. */
     public record CandidateProfileSummary(

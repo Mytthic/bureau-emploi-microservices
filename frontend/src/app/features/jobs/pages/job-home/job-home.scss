@@ -225,3 +225,8 @@
     grid-column: auto;
   }
 }
+
+/* The "Refresh" button of a card stays on the right of its title. */
+mat-card-header > button {
+  margin: 0 0 8px auto;
+}

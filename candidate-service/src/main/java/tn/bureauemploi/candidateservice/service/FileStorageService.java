@@ -35,17 +35,17 @@ public class FileStorageService {
 
     public String store(MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            throw new BadRequestException("Le fichier est vide.");
+            throw new BadRequestException("The file is empty.");
         }
         String original = StringUtils.cleanPath(Objects.requireNonNullElse(file.getOriginalFilename(), ""));
         String ext = StringUtils.getFilenameExtension(original);
         if (ext == null || !ALLOWED_EXTENSIONS.contains(ext.toLowerCase(Locale.ROOT))) {
-            throw new BadRequestException("Format non autorisé (PDF, DOC ou DOCX uniquement).");
+            throw new BadRequestException("This format is not accepted (PDF, DOC or DOCX only).");
         }
         String key = UUID.randomUUID() + "." + ext.toLowerCase(Locale.ROOT);
         Path target = root.resolve(key).normalize();
         if (!target.startsWith(root)) {
-            throw new BadRequestException("Nom de fichier invalide.");
+            throw new BadRequestException("The file name is not valid.");
         }
         try (InputStream in = file.getInputStream()) {
             Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
@@ -58,7 +58,7 @@ public class FileStorageService {
     public Resource load(String storageKey) {
         Path path = root.resolve(storageKey).normalize();
         if (!path.startsWith(root) || !Files.exists(path)) {
-            throw new ResourceNotFoundException("Fichier introuvable.");
+            throw new ResourceNotFoundException("File not found.");
         }
         return new FileSystemResource(path);
     }

@@ -17,7 +17,7 @@
         <app-empty-state
           icon="cloud_off"
           title="Could not load your dossier"
-          message="Check that candidate-service (8081) and the API Gateway (8080) are running."
+          message="The service is not available right now. Try again in a moment."
         >
           <button matButton="filled" (click)="loadCandidateDossier()">Try again</button>
         </app-empty-state>
@@ -29,7 +29,7 @@
         <mat-icon matCardAvatar>person_add</mat-icon>
         <mat-card-title>Create your professional profile</mat-card-title>
         <mat-card-subtitle>
-          Your account is linked to your Keycloak identity. Fill in your basic details to unlock CVs,
+          Fill in your basic details to unlock CVs,
           diplomas, experiences, skills and preferences.
         </mat-card-subtitle>
       </mat-card-header>
@@ -410,7 +410,7 @@
           <mat-card-header>
             <mat-card-title>{{ editingSkillId() ? 'Update skill level' : 'Declare a skill' }}</mat-card-title>
             <mat-card-subtitle>
-              Pick from the shared MS1 skills catalogue.
+              Pick from the shared skills catalogue.
               <a routerLink="/candidates/skills">Browse full catalogue</a>
             </mat-card-subtitle>
           </mat-card-header>
@@ -548,7 +548,7 @@
 } @else {
   <app-page-header
     title="Candidates"
-    subtitle="Candidate profiles and shared skills catalogue (MS1)"
+    subtitle="Candidate profiles and shared skills catalogue"
     icon="badge"
   />
   <mat-card appearance="outlined">
@@ -556,7 +556,7 @@
       <app-empty-state
         icon="psychology"
         title="Candidate dossiers are reserved for candidates and recruiters"
-        message="You can still browse the shared MS1 skills catalogue."
+        message="You can still browse the shared skills catalogue."
       >
         <a matButton="filled" routerLink="/candidates/skills">Browse skills catalogue</a>
       </app-empty-state>

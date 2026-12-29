@@ -3,12 +3,12 @@ import { DatePipe } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { StatusBadge } from '@shared/ui';
 import { Recommendation, RecommendationView } from '../models/recommendation.model';
-import { Reference } from './reference';
+import { CandidateName } from './candidate-name';
 
 /** One recommendation (same idea as ReviewCard: buttons go between the tags). */
 @Component({
   selector: 'app-recommendation-card',
-  imports: [DatePipe, MatCardModule, StatusBadge, Reference],
+  imports: [DatePipe, MatCardModule, StatusBadge, CandidateName],
   template: `
     @let r = recommendation();
     <mat-card appearance="outlined">
@@ -19,7 +19,7 @@ import { Reference } from './reference';
         </div>
         <div class="meta">
           @if (showCandidate()) {
-            <span>Candidate <app-reference [value]="r.candidateId" /></span>
+            <span>Candidate: <app-candidate-name [id]="r.candidateId" /></span>
           }
           <span>{{ r.createdAt | date: 'mediumDate' }}</span>
         </div>

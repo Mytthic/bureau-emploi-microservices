@@ -72,7 +72,7 @@ public class CvService {
     public CvResponse setPrimary(UUID kid, UUID cvId) {
         Candidate c = candidateService.require(kid);
         Cv target = cvs.findByIdAndCandidateId(cvId, c.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("CV introuvable."));
+                .orElseThrow(() -> new ResourceNotFoundException("CV not found."));
         if (Boolean.TRUE.equals(target.getIsPrimary())) {
             return Mappers.toResponse(target);
         }
@@ -91,7 +91,7 @@ public class CvService {
     public void delete(UUID kid, UUID cvId) {
         Candidate c = candidateService.require(kid);
         Cv cv = cvs.findByIdAndCandidateId(cvId, c.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("CV introuvable."));
+                .orElseThrow(() -> new ResourceNotFoundException("CV not found."));
         boolean wasPrimary = Boolean.TRUE.equals(cv.getIsPrimary());
         String key = cv.getStorageKey();
         cvs.delete(cv);
@@ -109,7 +109,7 @@ public class CvService {
     public DownloadedCv download(UUID kid, UUID cvId) {
         Candidate c = candidateService.require(kid);
         Cv cv = cvs.findByIdAndCandidateId(cvId, c.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("CV introuvable."));
+                .orElseThrow(() -> new ResourceNotFoundException("CV not found."));
         return new DownloadedCv(cv.getFileName(), storage.load(cv.getStorageKey()));
     }
 
@@ -117,7 +117,7 @@ public class CvService {
     @Transactional(readOnly = true)
     public DownloadedCv contentForService(UUID candidateId, UUID cvId) {
         Cv cv = cvs.findByIdAndCandidateId(cvId, candidateId)
-                .orElseThrow(() -> new ResourceNotFoundException("CV introuvable pour ce candidat."));
+                .orElseThrow(() -> new ResourceNotFoundException("CV not found for this candidate."));
         return new DownloadedCv(cv.getFileName(), storage.load(cv.getStorageKey()));
     }
 
@@ -125,7 +125,7 @@ public class CvService {
     @Transactional(readOnly = true)
     public CvOwnershipResponse checkOwnership(UUID candidateId, UUID cvId) {
         if (!candidates.existsById(candidateId)) {
-            throw new ResourceNotFoundException("Candidat introuvable.");
+            throw new ResourceNotFoundException("Candidate not found.");
         }
         return new CvOwnershipResponse(candidateId, cvId, cvs.existsByIdAndCandidateId(cvId, candidateId));
     }

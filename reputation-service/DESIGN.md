@@ -8,7 +8,7 @@ Owner: ammouna. Decisions taken together on 4 and 7 December 2026. Updated at th
 | # | Topic | Decision |
 |---|---|---|
 | 1 | Owner | ammouna builds and presents MS5: step by step, commented code, tested in IntelliJ + Postman. |
-| 2 | Other services (MS1, MS2, MS3) | MS5 works **alone** first. `recruiterId` is now checked: MS5 asks MS2 with OpenFeign (`client/CompanyDirectory`), 503 if MS2 is stopped. `candidateId` and `applicationId` are still accepted without checking. The places where a check will be added are marked `// TODO integration (verify-external)`. The link "Keycloak user → candidateId" goes through the `IdentityLookup` interface: today `LocalIdentityLookup` (candidateId = Keycloak id), at integration an OpenFeign call to MS1. |
+| 2 | Other services (MS1, MS2, MS3) | MS5 works **alone** first. `recruiterId` is now checked: MS5 asks MS2 with OpenFeign (`client/CompanyDirectory`), 503 if MS2 is stopped. The `candidateId` of a recommendation is checked the same way with MS1 (`client/CandidateDirectory`). `applicationId` comes from the RabbitMQ event of MS3. All the services store the same id for a person, the Keycloak id, so candidateId = Keycloak id (`LocalIdentityLookup`). |
 | 3 | Who writes a review | Any **CANDIDAT** (the "employee"). Review starts `PENDING`. Nadia publishes it only if she has checked the author (`authorVerified = true`), otherwise 409. Rejecting needs a note. Only `PUBLISHED` and `DISPUTED` reviews are public, without the author's id. |
 | 4 | Statuses | See section 3. Every status class has a `canMoveTo(next)` method, so a forbidden move gives 409. |
 | 5 | Extra fields | Added (see section 2). |
@@ -110,7 +110,7 @@ Every step added its own folder of Postman requests (with automatic tests) to `r
 
 ## 6. Next (integration with the team, possible improvements)
 
-- OpenFeign to MS1 (replace `LocalIdentityLookup`), MS3 (recruiter received an application from the candidate).
+- OpenFeign to MS3 (recruiter received an application from the candidate).
 - Agree the `application.accepted` message with MS3 (`EVENTS.md`).
 - Outbox pattern: save the event in a table in the same transaction, a scheduled job sends it, so no event is lost if RabbitMQ is down.
 - Maybe: let the RECRUTEUR answer a complaint directly (today Nadia logs a CONTACT_RECRUITER action).

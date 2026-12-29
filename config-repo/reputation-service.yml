@@ -11,7 +11,7 @@ spring:
     # Each microservice has its own database (database-per-service pattern)
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/reputation_db
 
-  # ---- OpenFeign (calls to job-service): don't wait too long for a service that doesn't answer
+  # ---- OpenFeign (calls to job-service and candidate-service): don't wait too long for a service that doesn't answer
   cloud:
     openfeign:
       client:

@@ -16,7 +16,7 @@ Company reviews, recommendations, employment follow-ups, complaints and mediatio
 
 | URL (after `/reputation`) | Who | What |
 |---|---|---|
-| *(empty)* | everyone logged in | Agent: dashboard with counts. Others: shortcuts, and "my reference" |
+| *(empty)* | everyone logged in | Agent: dashboard with counts. Others: shortcuts |
 | `/company-reviews?company=<id>` | everyone logged in | Public reviews. The recruiter can reply to or contest the ones about their company |
 | `/my-reviews` | CANDIDAT | My reviews, write a review |
 | `/recommendations` | CANDIDAT, RECRUTEUR | Write one, read the ones about me or about a candidate, contest |
@@ -41,6 +41,7 @@ reputation/
 ├── services/
 │   ├── reputation.api.ts  ← all the calls to MS5
 │   ├── companies.ts       ← the names of the companies (MS2), so no id is shown
+│   ├── candidates.ts      ← the names of the candidates (MS1), and the search by name
 │   ├── loader.ts          ← loading / failed / data signals, used by every page
 │   ├── agent-session.ts   ← the profile of the logged-in agent
 │   └── my-identity.ts     ← my candidateId / recruiterId
@@ -51,13 +52,14 @@ reputation/
 **How a form works:** a page calls `FormDialogService.open({ title, fields, submit })`. The dialog
 checks the fields (same rules as the Java DTO), calls `submit`, and closes only if the backend accepts.
 
-## To do at integration
+## Names, never ids
 
-MS1 and MS2 are not ready, so people and companies are shown by their id ("reference"), and the
-backend uses the **Keycloak id** as candidateId and recruiterId. Look for `TODO integration`:
+The backend stores the **Keycloak id** of a person as candidateId and recruiterId. The user never
+sees or types an id:
 
-- `services/my-identity.ts`: read my real candidateId (MS1) and recruiterId (MS2).
-- `ui/reference.ts`: show the real name instead of the id.
+- `<app-company-name [id]>` and `<app-company-picker>`: the companies of MS2.
+- `<app-candidate-name [id]>` and `<app-candidate-picker>`: the candidates of MS1. A person who did
+  not create their dossier in MS1 has no name there: the page shows "Name not available".
 
 You can change **everything in this folder**. Do not change files outside it without telling the team
 (see [CONTRIBUTING.md](../../../../CONTRIBUTING.md)).

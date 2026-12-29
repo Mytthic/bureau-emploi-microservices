@@ -17,7 +17,7 @@
             <app-status-badge class="push-right" [status]="request.status" />
           </div>
           <div class="meta">
-            <span>Candidate <app-reference [value]="request.requesterKeycloakId" /></span>
+            <span>Candidate: <app-candidate-name [id]="request.requesterKeycloakId" /></span>
             <span>Company: <app-company-name [id]="request.targetRecruiterId" /></span>
             <span>{{ request.createdAt | date: 'mediumDate' }}</span>
             @if (request.followUpId) {

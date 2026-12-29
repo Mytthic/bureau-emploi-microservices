@@ -27,13 +27,13 @@ public class SkillService {
     @Transactional(readOnly = true)
     public SkillResponse getById(UUID id) {
         return Mappers.toResponse(skills.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Compétence introuvable.")));
+                .orElseThrow(() -> new ResourceNotFoundException("Skill not found.")));
     }
 
     @Transactional
     public SkillResponse create(SkillRequest r) {
         if (skills.existsByNameIgnoreCase(r.name().trim())) {
-            throw new ConflictException("Cette compétence existe déjà dans le catalogue.");
+            throw new ConflictException("This skill is already in the catalogue.");
         }
         Skill s = new Skill();
         s.setName(r.name().trim());

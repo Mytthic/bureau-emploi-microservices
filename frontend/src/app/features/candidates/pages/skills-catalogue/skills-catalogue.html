@@ -1,6 +1,6 @@
 <app-page-header
   title="Skills catalogue"
-  subtitle="Shared MS1 reference skills used across candidate profiles"
+  subtitle="Shared skills used across candidate profiles"
   icon="psychology"
 >
   <button matButton="outlined" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
@@ -55,7 +55,7 @@
       <app-empty-state
         icon="cloud_off"
         title="Could not load skills"
-        message="Check that candidate-service (8081) and the gateway (8080) are running."
+        message="The service is not available right now. Try again in a moment."
       >
         <button matButton="filled" (click)="load()">Try again</button>
       </app-empty-state>

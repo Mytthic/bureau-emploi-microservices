@@ -32,13 +32,13 @@ public class CompletionService {
 
         List<String> missing = new ArrayList<>();
         if (blank(c.getPhone()) || blank(c.getCity()) || blank(c.getEducationLevel())) {
-            missing.add("Informations personnelles (téléphone, ville, niveau d'études)");
+            missing.add("Personal information (phone, city, education level)");
         }
         if (!hasCv) missing.add("CV");
-        if (!hasDiploma) missing.add("Diplôme");
-        if (!hasExperience) missing.add("Expérience (emploi ou stage)");
-        if (!hasSkill) missing.add("Compétences");
-        if (!hasPreferences) missing.add("Préférences d'emploi");
+        if (!hasDiploma) missing.add("Diploma");
+        if (!hasExperience) missing.add("Experience (job or internship)");
+        if (!hasSkill) missing.add("Skills");
+        if (!hasPreferences) missing.add("Job preferences");
 
         int done = TOTAL_SECTIONS - missing.size();
         return new CompletionResponse(done * 100 / TOTAL_SECTIONS, missing.isEmpty(), missing);

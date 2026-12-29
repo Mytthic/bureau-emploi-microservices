@@ -17,6 +17,10 @@ public final class Mappers {
                 c.getEducationLevel(), c.getStatus());
     }
 
+    public static CandidateName toName(Candidate c) {
+        return new CandidateName(c.getKeycloakUserId(), c.getFirstName() + " " + c.getLastName(), c.getCity());
+    }
+
     public static CvResponse toResponse(Cv cv) {
         return new CvResponse(cv.getId(), cv.getFileName(), cv.getIsPrimary(), cv.getUploadedAt());
     }

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { of, throwError } from 'rxjs';
-import { FormDialog, FormDialogData, isReference } from './form-dialog';
+import { FormDialog, FormDialogData } from './form-dialog';
 
 describe('FormDialog', () => {
   const close = vi.fn();
@@ -70,10 +70,5 @@ describe('FormDialog', () => {
     dialog.send();
     expect(submit).not.toHaveBeenCalled();
     expect(dialog.page.textContent).toContain('Choose from 1 to 5 stars');
-  });
-
-  it('recognises a full reference', () => {
-    expect(isReference(' 3f2b8c1e-1234-4abc-9def-0123456789ab ')).toBe(true);
-    expect(isReference('3f2b8c1e')).toBe(false);
   });
 });

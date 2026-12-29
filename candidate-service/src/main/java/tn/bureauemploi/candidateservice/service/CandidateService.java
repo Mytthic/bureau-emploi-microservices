@@ -2,6 +2,7 @@ package tn.bureauemploi.candidateservice.service;
 
 import tn.bureauemploi.candidateservice.mapper.Mappers;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.bureauemploi.candidateservice.dto.CandidateDtos.*;
@@ -12,7 +13,9 @@ import tn.bureauemploi.candidateservice.exception.ResourceNotFoundException;
 import tn.bureauemploi.candidateservice.messaging.OutboxService;
 import tn.bureauemploi.candidateservice.repository.*;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -35,7 +38,7 @@ public class CandidateService {
     // ---------- Profil ----------
     public CandidateResponse create(UUID keycloakUserId, CandidateRequest r) {
         if (candidates.existsByKeycloakUserId(keycloakUserId)) {
-            throw new ConflictException("Un profil candidat existe déjà pour cet utilisateur.");
+            throw new ConflictException("You already have a candidate profile.");
         }
         Candidate c = new Candidate();
         c.setKeycloakUserId(keycloakUserId);
@@ -59,7 +62,7 @@ public class CandidateService {
     @Transactional(readOnly = true)
     public CandidateResponse getById(UUID candidateId) {
         return Mappers.toResponse(candidates.findById(candidateId)
-                .orElseThrow(() -> new ResourceNotFoundException("Candidat introuvable.")));
+                .orElseThrow(() -> new ResourceNotFoundException("Candidate not found.")));
     }
 
     @Transactional(readOnly = true)
@@ -67,16 +70,32 @@ public class CandidateService {
         return candidates.findAll().stream().map(Mappers::toSummary).toList();
     }
 
+    /** Les noms des candidats demandés (ids Keycloak). Un candidat sans dossier est absent de la réponse. */
+    @Transactional(readOnly = true)
+    public List<CandidateName> names(Collection<UUID> keycloakUserIds) {
+        return candidates.findByKeycloakUserIdIn(keycloakUserIds).stream().map(Mappers::toName).toList();
+    }
+
+    /** Recherche par nom : au moins 2 lettres et 10 résultats au plus, pour ne pas exposer toute la liste. */
+    @Transactional(readOnly = true)
+    public List<CandidateName> searchByName(String name) {
+        String text = name.trim().toLowerCase(Locale.ROOT);
+        if (text.length() < 2) {
+            throw new BadRequestException("Type at least 2 letters of the name.");
+        }
+        return candidates.searchByName(text, Limit.of(10)).stream().map(Mappers::toName).toList();
+    }
+
     @Transactional(readOnly = true)
     public CandidateSummary getSummaryById(UUID candidateId) {
         return Mappers.toSummary(candidates.findById(candidateId)
-                .orElseThrow(() -> new ResourceNotFoundException("Candidat introuvable.")));
+                .orElseThrow(() -> new ResourceNotFoundException("Candidate not found.")));
     }
 
     @Transactional(readOnly = true)
     public CandidateProfileSummary getProfileSummaryById(UUID candidateId) {
         Candidate c = candidates.findById(candidateId)
-                .orElseThrow(() -> new ResourceNotFoundException("Candidat introuvable."));
+                .orElseThrow(() -> new ResourceNotFoundException("Candidate not found."));
         CvResponse primaryCv = cvs.findFirstByCandidateIdAndIsPrimaryTrue(c.getId())
                 .map(Mappers::toResponse)
                 .orElse(null);
@@ -130,7 +149,7 @@ public class CandidateService {
     public DiplomaResponse updateDiploma(UUID kid, UUID id, DiplomaRequest r) {
         Candidate c = require(kid);
         Diploma d = diplomas.findByIdAndCandidateId(id, c.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Diplôme introuvable."));
+                .orElseThrow(() -> new ResourceNotFoundException("Diploma not found."));
         applyDiploma(d, r);
         return Mappers.toResponse(d);
     }
@@ -138,7 +157,7 @@ public class CandidateService {
     public void deleteDiploma(UUID kid, UUID id) {
         Candidate c = require(kid);
         Diploma d = diplomas.findByIdAndCandidateId(id, c.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Diplôme introuvable."));
+                .orElseThrow(() -> new ResourceNotFoundException("Diploma not found."));
         diplomas.delete(d);
         completion.refreshStatus(c);
     }
@@ -170,7 +189,7 @@ public class CandidateService {
     public ExperienceResponse updateExperience(UUID kid, UUID id, ExperienceRequest r) {
         Candidate c = require(kid);
         Experience e = experiences.findByIdAndCandidateId(id, c.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Expérience introuvable."));
+                .orElseThrow(() -> new ResourceNotFoundException("Experience not found."));
         applyExperience(e, r);
         return Mappers.toResponse(e);
     }
@@ -178,14 +197,14 @@ public class CandidateService {
     public void deleteExperience(UUID kid, UUID id) {
         Candidate c = require(kid);
         Experience e = experiences.findByIdAndCandidateId(id, c.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Expérience introuvable."));
+                .orElseThrow(() -> new ResourceNotFoundException("Experience not found."));
         experiences.delete(e);
         completion.refreshStatus(c);
     }
 
     private void applyExperience(Experience e, ExperienceRequest r) {
         if (r.endDate() != null && r.endDate().isBefore(r.startDate())) {
-            throw new BadRequestException("La date de fin doit être postérieure à la date de début.");
+            throw new BadRequestException("The end date must be after the start date.");
         }
         e.setPosition(r.position().trim());
         e.setCompany(r.company().trim());
@@ -204,9 +223,9 @@ public class CandidateService {
     public CandidateSkillResponse addSkill(UUID kid, CandidateSkillRequest r) {
         Candidate c = require(kid);
         Skill skill = skills.findById(r.skillId())
-                .orElseThrow(() -> new ResourceNotFoundException("Compétence absente du catalogue."));
+                .orElseThrow(() -> new ResourceNotFoundException("This skill is not in the catalogue."));
         if (candidateSkills.existsByCandidateIdAndSkillId(c.getId(), skill.getId())) {
-            throw new ConflictException("Compétence déjà déclarée.");
+            throw new ConflictException("You have already added this skill.");
         }
         CandidateSkill cs = new CandidateSkill();
         cs.setCandidate(c);
@@ -221,7 +240,7 @@ public class CandidateService {
     public CandidateSkillResponse updateSkill(UUID kid, UUID skillId, CandidateSkillUpdateRequest r) {
         Candidate c = require(kid);
         CandidateSkill cs = candidateSkills.findByCandidateIdAndSkillId(c.getId(), skillId)
-                .orElseThrow(() -> new ResourceNotFoundException("Compétence non déclarée."));
+                .orElseThrow(() -> new ResourceNotFoundException("You have not added this skill."));
         cs.setLevel(r.level());
         cs.setYearsExperience(r.yearsExperience());
         return Mappers.toResponse(cs);
@@ -230,7 +249,7 @@ public class CandidateService {
     public void removeSkill(UUID kid, UUID skillId) {
         Candidate c = require(kid);
         CandidateSkill cs = candidateSkills.findByCandidateIdAndSkillId(c.getId(), skillId)
-                .orElseThrow(() -> new ResourceNotFoundException("Compétence non déclarée."));
+                .orElseThrow(() -> new ResourceNotFoundException("You have not added this skill."));
         candidateSkills.delete(cs);
         completion.refreshStatus(c);
     }
@@ -240,7 +259,7 @@ public class CandidateService {
     public JobPreferenceResponse getPreferences(UUID kid) {
         Candidate c = require(kid);
         return preferences.findByCandidateId(c.getId()).map(Mappers::toResponse)
-                .orElseThrow(() -> new ResourceNotFoundException("Aucune préférence renseignée."));
+                .orElseThrow(() -> new ResourceNotFoundException("No job preferences yet."));
     }
 
     public JobPreferenceResponse savePreferences(UUID kid, JobPreferenceRequest r) {
@@ -265,6 +284,6 @@ public class CandidateService {
     // ---------- util ----------
     public Candidate require(UUID keycloakUserId) {
         return candidates.findByKeycloakUserId(keycloakUserId).orElseThrow(() ->
-                new ResourceNotFoundException("Profil introuvable : créez-le d'abord (POST /api/candidates/me)."));
+                new ResourceNotFoundException("Profile not found. Create your candidate profile first."));
     }
 }

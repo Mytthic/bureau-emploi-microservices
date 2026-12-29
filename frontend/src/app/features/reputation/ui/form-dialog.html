@@ -29,6 +29,12 @@
               [required]="!!field.required"
             />
           }
+          @case ('candidate') {
+            <app-candidate-picker
+              [control]="form.controls[field.key]"
+              [required]="!!field.required"
+            />
+          }
           @default {
             <mat-form-field subscriptSizing="dynamic">
               <mat-label>{{ field.label }}</mat-label>

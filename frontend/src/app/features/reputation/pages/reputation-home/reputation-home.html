@@ -40,13 +40,3 @@
     }
   </div>
 }
-
-@if (myReference; as mine) {
-  <mat-card appearance="outlined" class="my-reference">
-    <mat-card-content>
-      <h2 class="item-title">{{ mine.title }}</h2>
-      <p>{{ mine.text }}</p>
-      <app-reference [value]="mine.value" full />
-    </mat-card-content>
-  </mat-card>
-}

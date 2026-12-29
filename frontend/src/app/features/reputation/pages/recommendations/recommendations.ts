@@ -1,9 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormControl } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatTabsModule } from '@angular/material/tabs';
 import { AuthService } from '@core/auth/auth.service';
 import { Role } from '@core/auth/roles';
@@ -16,7 +14,7 @@ import {
 } from '../../models/recommendation.model';
 import { Loader } from '../../services/loader';
 import { ReputationApi } from '../../services/reputation.api';
-import { FormDialogService, LoadArea, RecommendationCard, isReference } from '../../ui';
+import { CandidatePicker, FormDialogService, LoadArea, RecommendationCard } from '../../ui';
 
 /**
  * CANDIDAT: the recommendations about me (I can contest an approved one) + the ones I wrote.
@@ -25,15 +23,13 @@ import { FormDialogService, LoadArea, RecommendationCard, isReference } from '..
 @Component({
   selector: 'app-recommendations',
   imports: [
-    FormsModule,
     MatButtonModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
     MatTabsModule,
     PageHeader,
     EmptyState,
     LoadArea,
+    CandidatePicker,
     RecommendationCard,
   ],
   templateUrl: './recommendations.html',
@@ -52,7 +48,7 @@ export class Recommendations implements OnInit {
   protected readonly written = new Loader<Recommendation[]>([]);
   protected readonly found = new Loader<RecommendationView[]>([]);
 
-  protected search = '';
+  protected readonly search = new FormControl('', { nonNullable: true });
   /** The candidate shown in the "Find a candidate" tab. */
   protected readonly candidateId = signal('');
 
@@ -69,13 +65,8 @@ export class Recommendations implements OnInit {
     this.written.load(this.api.recommendationsWritten());
   }
 
-  protected find(): void {
-    const id = this.search.trim();
-    if (!isReference(id)) {
-      this.notify.error('Paste the full reference of the candidate (36 characters).');
-      return;
-    }
-    this.candidateId.set(id);
+  protected show(candidateId: string): void {
+    this.candidateId.set(candidateId);
     this.loadFound();
   }
 
@@ -91,10 +82,9 @@ export class Recommendations implements OnInit {
         fields: [
           {
             key: 'candidateId',
-            label: 'Candidate reference',
-            type: 'reference',
+            label: 'Candidate',
+            type: 'candidate',
             required: true,
-            hint: 'The candidate gives you this reference',
             value: this.candidateId(),
           },
           {

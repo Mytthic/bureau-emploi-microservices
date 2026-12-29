@@ -8,9 +8,8 @@ import { Role } from '@core/auth/roles';
 import { PageHeader } from '@shared/ui';
 import { Dashboard } from '../../models/agent.model';
 import { Loader } from '../../services/loader';
-import { MyIdentity } from '../../services/my-identity';
 import { ReputationApi } from '../../services/reputation.api';
-import { LoadArea, Reference } from '../../ui';
+import { LoadArea } from '../../ui';
 
 interface OverviewCard {
   icon: string;
@@ -35,7 +34,6 @@ interface OverviewCard {
     MatIconModule,
     PageHeader,
     LoadArea,
-    Reference,
   ],
   templateUrl: './reputation-home.html',
   styleUrl: './reputation-home.scss',
@@ -43,19 +41,9 @@ interface OverviewCard {
 export class ReputationHome implements OnInit {
   private readonly api = inject(ReputationApi);
   private readonly auth = inject(AuthService);
-  private readonly identity = inject(MyIdentity);
 
   protected readonly isAgent = this.auth.hasRole(Role.AGENT_MEDIATION);
   protected readonly dashboard = new Loader<Dashboard | null>(null);
-
-  /** TODO step 3 (names of MS1): remove it. The id that the user gives to other people (see MyIdentity). */
-  protected readonly myReference = this.auth.hasRole(Role.CANDIDAT)
-    ? {
-        title: 'My candidate reference',
-        text: 'Give it to a former manager or colleague who wants to recommend you.',
-        value: this.identity.candidateId(),
-      }
-    : null;
 
   protected readonly cards = computed<OverviewCard[]>(() => {
     const counts = this.dashboard.data();

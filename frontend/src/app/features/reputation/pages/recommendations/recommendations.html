@@ -25,7 +25,7 @@
               <app-empty-state
                 icon="recommend"
                 title="No recommendations about you yet"
-                message='Give your candidate reference to a former manager or colleague. It is on the page "Reviews &amp; mediation".'
+                message='Create your dossier in "Candidates", then a former manager or colleague can find you by your name and recommend you.'
               />
             }
           </div>
@@ -36,14 +36,9 @@
   @if (isRecruiter) {
     <mat-tab label="Find a candidate">
       <div class="tab-content">
-        <form class="search-row" (ngSubmit)="find()">
-          <mat-form-field>
-            <mat-label>Candidate reference</mat-label>
-            <input matInput name="candidate" [(ngModel)]="search" autocomplete="off" />
-            <mat-hint>The candidate gives you this reference</mat-hint>
-          </mat-form-field>
-          <button matButton="tonal" type="submit"><mat-icon>search</mat-icon> Search</button>
-        </form>
+        <div class="search-row">
+          <app-candidate-picker [control]="search" (picked)="show($event)" />
+        </div>
         @if (candidateId()) {
           <app-load-area [loader]="found" (retry)="loadFound()" />
           @if (found.ready()) {

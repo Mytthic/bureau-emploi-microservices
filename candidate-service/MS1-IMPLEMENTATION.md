@@ -11,5 +11,7 @@ les 11 endpoints de la section 9, et les règles de la section 10.
 - Le profil est lié au claim `sub` du JWT (`keycloakUserId`) ; aucun mot de passe, aucune table User.
 
 Droits : CANDIDAT (`/api/candidates/me/**`), RECRUTEUR / AGENT_MEDIATION / ADMIN (`GET /api/candidates`, `GET /api/candidates/{id}`, `GET /api/candidates/{id}/profile`, vue limitée),
-ADMIN (`POST /api/skills`). `GET /api/skills` et `GET /api/skills/{id}` sont publics (comme dans la passerelle).
+ADMIN (`POST /api/skills`).
+Noms pour les autres services (ids Keycloak, jamais affichés) : `GET /api/candidates/names?ids=` (tout utilisateur connecté, appelé par MS5 avec OpenFeign et par le front)
+et `GET /api/candidates/search?name=` (CANDIDAT, RECRUTEUR, AGENT_MEDIATION, ADMIN ; 2 lettres minimum, 10 résultats maximum). Nom et ville seulement. `GET /api/skills` et `GET /api/skills/{id}` sont publics (comme dans la passerelle).
 Endpoints `/api/internal/**` : réservés aux rôles SERVICE / ADMIN, non routés par la passerelle.

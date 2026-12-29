@@ -48,3 +48,6 @@ docker/data/
 # ===== OS =====
 .DS_Store
 Thumbs.db
+
+# CVs uploaded by the candidates (candidate-service)
+uploads/
