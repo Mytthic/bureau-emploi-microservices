@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: candidate-service
+  cloud:
+    config:
+      enabled: false
+    discovery:
+      enabled: false
+    service-registry:
+      auto-registration:
+        enabled: false
+  datasource:
+    url: jdbc:h2:mem:candidate_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  flyway:
+    enabled: false
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:8180/realms/bureau-emploi/protocol/openid-connect/certs
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+server:
+  port: 0
+eureka:
+  client:
+    enabled: false
+app:
+  storage:
+    location: ./target/test-uploads
+  outbox:
+    enabled: false
