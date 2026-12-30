@@ -14,6 +14,5 @@ export const CANDIDATES_NAV: NavSection = {
       route: '/candidates/directory',
       roles: [Role.RECRUTEUR, Role.AGENT_MEDIATION, Role.ADMIN],
     },
-    { label: 'Skills catalogue', icon: 'psychology', route: '/candidates/skills', public: true },
   ],
 };

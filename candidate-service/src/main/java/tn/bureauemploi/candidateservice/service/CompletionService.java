@@ -10,23 +10,24 @@ import tn.bureauemploi.candidateservice.repository.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Indicateur de complétude : informatif, ne bloque aucune fonction. */
+/**
+ * Indicateur de complétude : informatif, ne bloque aucune fonction.
+ * L'expérience est facultative : un jeune diplômé n'en a pas et peut quand même atteindre 100 %.
+ */
 @Service
 @RequiredArgsConstructor
 public class CompletionService {
 
-    private static final int TOTAL_SECTIONS = 6;
+    private static final int TOTAL_SECTIONS = 5;
 
     private final CvRepository cvs;
     private final DiplomaRepository diplomas;
-    private final ExperienceRepository experiences;
     private final CandidateSkillRepository candidateSkills;
     private final JobPreferenceRepository preferences;
 
     public CompletionResponse evaluate(Candidate c) {
         boolean hasCv = cvs.existsByCandidateId(c.getId());
         boolean hasDiploma = diplomas.existsByCandidateId(c.getId());
-        boolean hasExperience = experiences.existsByCandidateId(c.getId());
         boolean hasSkill = candidateSkills.existsByCandidateId(c.getId());
         boolean hasPreferences = preferences.existsByCandidateId(c.getId());
 
@@ -36,7 +37,6 @@ public class CompletionService {
         }
         if (!hasCv) missing.add("CV");
         if (!hasDiploma) missing.add("Diploma");
-        if (!hasExperience) missing.add("Experience (job or internship)");
         if (!hasSkill) missing.add("Skills");
         if (!hasPreferences) missing.add("Job preferences");
 

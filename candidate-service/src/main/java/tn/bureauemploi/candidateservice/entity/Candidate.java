@@ -37,4 +37,12 @@ public class Candidate {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ProfileStatus status = ProfileStatus.INCOMPLETE;
+
+    /** false = compte bloqué ou désactivé dans user-service (MS0) : absent de l'annuaire. */
+    @Column(nullable = false)
+    private boolean accountActive = true;
+
+    /** Choix du candidat : apparaître ou non dans l'annuaire des recruteurs. */
+    @Column(nullable = false)
+    private boolean visibleToRecruiters = true;
 }

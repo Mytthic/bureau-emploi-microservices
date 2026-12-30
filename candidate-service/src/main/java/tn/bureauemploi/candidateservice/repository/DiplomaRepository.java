@@ -11,4 +11,5 @@ public interface DiplomaRepository extends JpaRepository<Diploma, UUID> {
     List<Diploma> findByCandidateIdOrderByGraduationYearDesc(UUID candidateId);
     Optional<Diploma> findByIdAndCandidateId(UUID id, UUID candidateId);
     boolean existsByCandidateId(UUID candidateId);
+    void deleteByCandidateId(UUID candidateId);
 }

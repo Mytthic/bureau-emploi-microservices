@@ -4,6 +4,11 @@
     subtitle="Manage your professional profile, CVs, diplomas, experiences, skills and job preferences"
     icon="badge"
   >
+    @if (profile()) {
+      <a matButton="tonal" routerLink="/candidates/preview">
+        <mat-icon>visibility</mat-icon> View as a recruiter
+      </a>
+    }
     <button matButton="outlined" (click)="loadCandidateDossier()">
       <mat-icon>refresh</mat-icon> Refresh
     </button>
@@ -29,49 +34,12 @@
         <mat-icon matCardAvatar>person_add</mat-icon>
         <mat-card-title>Create your professional profile</mat-card-title>
         <mat-card-subtitle>
-          Fill in your basic details to unlock CVs,
+          It takes one minute. It unlocks CVs,
           diplomas, experiences, skills and preferences.
         </mat-card-subtitle>
       </mat-card-header>
       <mat-card-content>
-        <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="form-grid">
-          <mat-form-field>
-            <mat-label>First name</mat-label>
-            <input matInput formControlName="firstName" />
-            @if (profileForm.controls.firstName.hasError('required')) {
-              <mat-error>First name is required</mat-error>
-            }
-          </mat-form-field>
-
-          <mat-form-field>
-            <mat-label>Last name</mat-label>
-            <input matInput formControlName="lastName" />
-            @if (profileForm.controls.lastName.hasError('required')) {
-              <mat-error>Last name is required</mat-error>
-            }
-          </mat-form-field>
-
-          <mat-form-field>
-            <mat-label>Phone</mat-label>
-            <input matInput formControlName="phone" placeholder="e.g. 20123456" />
-          </mat-form-field>
-
-          <mat-form-field>
-            <mat-label>City</mat-label>
-            <input matInput formControlName="city" placeholder="e.g. Tunis" />
-          </mat-form-field>
-
-          <mat-form-field class="full-width">
-            <mat-label>Education level</mat-label>
-            <input matInput formControlName="educationLevel" placeholder="e.g. Licence, Master, Engineering" />
-          </mat-form-field>
-
-          <div class="form-actions full-width">
-            <button matButton="filled" type="submit" [disabled]="profileForm.invalid || savingProfile()">
-              <mat-icon>check</mat-icon> Create profile
-            </button>
-          </div>
-        </form>
+        <a matButton="filled" routerLink="/account/profile">Create my profile</a>
       </mat-card-content>
     </mat-card>
   } @else {
@@ -117,25 +85,15 @@
           </mat-card-header>
           <mat-card-content>
             <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="form-grid">
-              <mat-form-field>
-                <mat-label>First name</mat-label>
-                <input matInput formControlName="firstName" />
-                @if (profileForm.controls.firstName.hasError('required')) {
-                  <mat-error>First name is required</mat-error>
-                }
-              </mat-form-field>
-
-              <mat-form-field>
-                <mat-label>Last name</mat-label>
-                <input matInput formControlName="lastName" />
-                @if (profileForm.controls.lastName.hasError('required')) {
-                  <mat-error>Last name is required</mat-error>
-                }
-              </mat-form-field>
-
+              <p class="hint full-width name-hint">
+                Your name comes from your account. You can change it in
+                <a routerLink="/account/profile">My profile</a>.
+              </p>
               <mat-form-field>
                 <mat-label>Phone</mat-label>
-                <input matInput formControlName="phone" />
+                <input matInput type="tel" formControlName="phone" placeholder="+216 20 123 456" />
+                <mat-hint>Recruiters do not see it</mat-hint>
+                <mat-error>{{ phoneMessage }}</mat-error>
               </mat-form-field>
 
               <mat-form-field>
@@ -145,8 +103,23 @@
 
               <mat-form-field class="full-width">
                 <mat-label>Education level</mat-label>
-                <input matInput formControlName="educationLevel" />
+                <mat-select formControlName="educationLevel">
+                  @for (level of educationLevels; track level) {
+                    <mat-option [value]="level">{{ level }}</mat-option>
+                  }
+                </mat-select>
               </mat-form-field>
+
+              <div class="full-width visibility">
+                <mat-slide-toggle formControlName="visibleToRecruiters">Visible to recruiters</mat-slide-toggle>
+                <p class="hint">
+                  {{
+                    profileForm.controls.visibleToRecruiters.value
+                      ? 'Recruiters can find you in the candidate directory.'
+                      : 'You are not in the directory of the recruiters. A company where you apply still sees your dossier.'
+                  }}
+                </p>
+              </div>
 
               <div class="form-actions full-width">
                 <button matButton="filled" type="submit" [disabled]="profileForm.invalid || savingProfile()">
@@ -221,7 +194,8 @@
 
                   <ng-container matColumnDef="actions">
                     <th mat-header-cell *matHeaderCellDef></th>
-                    <td mat-cell *matCellDef="let cv" class="row-actions">
+                    <td mat-cell *matCellDef="let cv">
+                      <div class="row-actions">
                       @if (!cv.isPrimary) {
                         <button matButton="tonal" type="button" (click)="setPrimaryCv(cv)">
                           <mat-icon>star</mat-icon> Set primary
@@ -233,6 +207,7 @@
                       <button matIconButton type="button" aria-label="Delete CV" (click)="deleteCv(cv)">
                         <mat-icon>delete</mat-icon>
                       </button>
+                      </div>
                     </td>
                   </ng-container>
 
@@ -277,6 +252,7 @@
               <mat-form-field>
                 <mat-label>Graduation year</mat-label>
                 <input matInput type="number" formControlName="graduationYear" />
+                <mat-error>Enter a year between 1950 and {{ thisYear }}</mat-error>
               </mat-form-field>
 
               <div class="form-actions full-width">
@@ -327,6 +303,9 @@
             <mat-card-title>
               {{ editingExperienceId() ? 'Edit experience' : 'Add job or internship experience' }}
             </mat-card-title>
+            <mat-card-subtitle>
+              Optional: your dossier can reach 100% without any experience.
+            </mat-card-subtitle>
           </mat-card-header>
           <mat-card-content>
             <form [formGroup]="experienceForm" (ngSubmit)="saveExperience()" class="form-grid">
@@ -342,12 +321,14 @@
 
               <mat-form-field>
                 <mat-label>Start date</mat-label>
-                <input matInput type="date" formControlName="startDate" />
+                <input matInput type="date" formControlName="startDate" [max]="today" />
+                <mat-error>Choose a date that is not in the future</mat-error>
               </mat-form-field>
 
               <mat-form-field>
                 <mat-label>End date</mat-label>
-                <input matInput type="date" formControlName="endDate" />
+                <input matInput type="date" formControlName="endDate" [max]="today" />
+                <mat-error>Choose a date that is not in the future</mat-error>
                 <mat-hint>Leave empty if ongoing</mat-hint>
               </mat-form-field>
 
@@ -408,31 +389,28 @@
       <mat-tab [label]="'Skills (' + mySkills().length + ')'">
         <mat-card appearance="outlined" class="tab-card">
           <mat-card-header>
-            <mat-card-title>{{ editingSkillId() ? 'Update skill level' : 'Declare a skill' }}</mat-card-title>
+            <mat-card-title>{{ editingSkillId() ? 'Edit a skill' : 'Add a skill' }}</mat-card-title>
             <mat-card-subtitle>
-              Pick from the shared skills catalogue.
-              <a routerLink="/candidates/skills">Browse full catalogue</a>
+              Type any skill: a language, a tool, a job or a personal quality.
             </mat-card-subtitle>
           </mat-card-header>
           <mat-card-content>
             <form [formGroup]="skillForm" (ngSubmit)="saveCandidateSkill()" class="form-grid">
               <mat-form-field>
                 <mat-label>Skill</mat-label>
-                <mat-select formControlName="skillId">
-                  @if (editingSkillId()) {
-                    @for (cs of mySkills(); track cs.id) {
-                      @if (cs.skill.id === editingSkillId()) {
-                        <mat-option [value]="cs.skill.id">{{ cs.skill.name }}</mat-option>
-                      }
-                    }
-                  } @else {
-                    @for (s of availableSkills(); track s.id) {
-                      <mat-option [value]="s.id">
-                        {{ s.name }} @if (s.category) { ({{ s.category }}) }
-                      </mat-option>
-                    }
+                <input
+                  matInput
+                  formControlName="name"
+                  placeholder="Java, English, Welding..."
+                  maxlength="100"
+                  [matAutocomplete]="skillNames"
+                />
+                <mat-autocomplete #skillNames="matAutocomplete">
+                  @for (name of suggestedSkills(); track name) {
+                    <mat-option [value]="name">{{ name }}</mat-option>
                   }
-                </mat-select>
+                </mat-autocomplete>
+                <mat-error>Write a skill, with at least one letter</mat-error>
               </mat-form-field>
 
               <mat-form-field>
@@ -464,7 +442,7 @@
 
         @if (mySkills().length === 0) {
           <mat-card appearance="outlined" class="tab-card">
-            <app-empty-state icon="psychology" title="No skills declared yet" />
+            <app-empty-state icon="psychology" title="No skills yet" />
           </mat-card>
         } @else {
           <div class="card-grid tab-card">
@@ -473,7 +451,6 @@
                 <mat-card-header>
                   <mat-icon matCardAvatar>psychology</mat-icon>
                   <mat-card-title>{{ cs.skill.name }}</mat-card-title>
-                  <mat-card-subtitle>{{ cs.skill.category || 'General' }}</mat-card-subtitle>
                 </mat-card-header>
                 <mat-card-content>
                   <div class="skill-meta">
@@ -548,7 +525,7 @@
 } @else {
   <app-page-header
     title="Candidates"
-    subtitle="Candidate profiles and shared skills catalogue"
+    subtitle="Candidate profiles"
     icon="badge"
   />
   <mat-card appearance="outlined">
@@ -556,10 +533,8 @@
       <app-empty-state
         icon="psychology"
         title="Candidate dossiers are reserved for candidates and recruiters"
-        message="You can still browse the shared skills catalogue."
-      >
-        <a matButton="filled" routerLink="/candidates/skills">Browse skills catalogue</a>
-      </app-empty-state>
+        message="Your role does not need them."
+      />
     </mat-card-content>
   </mat-card>
 }

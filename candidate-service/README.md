@@ -25,7 +25,7 @@ Paths the gateway sends to your service (`config-repo/api-gateway.yml`):
 
 Public without a token (rule in the gateway `SecurityConfig`):
 
-- `GET /api/skills/**` (anyone can read the list of skills)
+- `GET /api/skills/**` (the skills suggested while a candidate types)
 
 Every other path needs a valid token. `/api/admin/**` is reserved for `ADMIN`.
 

@@ -4,7 +4,6 @@ import { Role } from '@core/auth/roles';
 import { CandidateDirectory } from './pages/candidate-directory/candidate-directory';
 import { CandidateHome } from './pages/candidate-home/candidate-home';
 import { CandidateProfileView } from './pages/candidate-profile/candidate-profile';
-import { SkillsCatalogue } from './pages/skills-catalogue/skills-catalogue';
 
 /**
  * MS1 candidate-service: pages under /candidates.
@@ -24,9 +23,12 @@ export const CANDIDATES_ROUTES: Routes = [
     title: 'Candidate directory',
   },
   {
-    path: 'skills',
-    component: SkillsCatalogue,
-    title: 'Skills catalogue',
+    // the candidate's own dossier, as the recruiters see it
+    path: 'preview',
+    component: CandidateProfileView,
+    canActivate: [authGuard],
+    data: { roles: [Role.CANDIDAT] },
+    title: 'My dossier',
   },
   {
     path: ':id',

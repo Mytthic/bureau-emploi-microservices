@@ -1,16 +1,19 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatChipsModule } from '@angular/material/chips';
+import { MatChip, MatChipSet } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTableModule } from '@angular/material/table';
 import { MatTabsModule } from '@angular/material/tabs';
 import { forkJoin } from 'rxjs';
@@ -28,13 +31,21 @@ import {
   CvResponse,
   DiplomaResponse,
   ExperienceResponse,
+  EDUCATION_LEVELS,
   JobPreferenceResponse,
+  PHONE_MESSAGE,
+  PHONE_PATTERN,
   SKILL_LEVELS,
   SkillLevel,
   SkillResponse,
 } from '../../models/candidate.model';
 import { CandidatesApi } from '../../services/candidates.api';
+import { saveFile } from '../../services/save-file';
 import { CandidateDirectory } from '../candidate-directory/candidate-directory';
+
+/** Local date, like 2026-12-29: the format of the date fields. */
+const today = () => new Date().toLocaleDateString('sv');
+const notInFuture: ValidatorFn = ({ value }) => (value && value > today() ? { future: true } : null);
 
 @Component({
   selector: 'app-candidate-home',
@@ -42,15 +53,19 @@ import { CandidateDirectory } from '../candidate-directory/candidate-directory';
     DatePipe,
     ReactiveFormsModule,
     RouterLink,
+    MatAutocompleteModule,
     MatButtonModule,
     MatCardModule,
     MatCheckboxModule,
-    MatChipsModule,
+    // Not MatChipsModule: it brings the default rule of Angular Material for red fields.
+    MatChip,
+    MatChipSet,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
     MatSelectModule,
+    MatSlideToggleModule,
     MatTableModule,
     MatTabsModule,
     PageHeader,
@@ -76,6 +91,10 @@ export class CandidateHome implements OnInit {
 
   protected readonly skillLevels = SKILL_LEVELS;
   protected readonly contractTypes = CONTRACT_TYPES;
+  protected readonly educationLevels = EDUCATION_LEVELS;
+  protected readonly phoneMessage = PHONE_MESSAGE;
+  protected readonly thisYear = new Date().getFullYear();
+  protected readonly today = today();
 
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
@@ -94,26 +113,20 @@ export class CandidateHome implements OnInit {
   protected readonly diplomas = signal<DiplomaResponse[]>([]);
   protected readonly experiences = signal<ExperienceResponse[]>([]);
   protected readonly mySkills = signal<CandidateSkillResponse[]>([]);
-  protected readonly skillCatalogue = signal<SkillResponse[]>([]);
+  protected readonly knownSkills = signal<SkillResponse[]>([]);
   protected readonly preferences = signal<JobPreferenceResponse | null>(null);
 
   protected readonly editingDiplomaId = signal<string | null>(null);
   protected readonly editingExperienceId = signal<string | null>(null);
   protected readonly editingSkillId = signal<string | null>(null);
 
-  protected readonly availableSkills = computed(() => {
-    const declaredIds = new Set(this.mySkills().map((cs) => cs.skill.id));
-    return this.skillCatalogue().filter((s) => !declaredIds.has(s.id));
-  });
-
   protected readonly cvColumns = ['fileName', 'uploadedAt', 'primary', 'actions'];
 
   protected readonly profileForm = this.fb.nonNullable.group({
-    firstName: ['', [Validators.required, Validators.maxLength(100)]],
-    lastName: ['', [Validators.required, Validators.maxLength(100)]],
-    phone: ['', [Validators.maxLength(30)]],
+    phone: ['', [Validators.maxLength(30), Validators.pattern(PHONE_PATTERN)]],
     city: ['', [Validators.maxLength(100)]],
-    educationLevel: ['', [Validators.maxLength(100)]],
+    educationLevel: [''],
+    visibleToRecruiters: [true],
   });
 
   protected readonly diplomaForm = this.fb.nonNullable.group({
@@ -122,22 +135,36 @@ export class CandidateHome implements OnInit {
     specialty: ['', [Validators.maxLength(200)]],
     graduationYear: [
       new Date().getFullYear(),
-      [Validators.required, Validators.min(1950), Validators.max(2100)],
+      [Validators.required, Validators.min(1950), Validators.max(new Date().getFullYear())],
     ],
   });
 
   protected readonly experienceForm = this.fb.nonNullable.group({
     position: ['', [Validators.required, Validators.maxLength(200)]],
     company: ['', [Validators.required, Validators.maxLength(200)]],
-    startDate: ['', [Validators.required]],
-    endDate: [''],
+    startDate: ['', [Validators.required, notInFuture]],
+    endDate: ['', [notInFuture]],
     description: ['', [Validators.maxLength(2000)]],
   });
 
   protected readonly skillForm = this.fb.nonNullable.group({
-    skillId: ['', [Validators.required]],
+    name: ['', [Validators.required, Validators.pattern(/\p{L}/u)]],
     level: ['INTERMEDIATE' as SkillLevel, [Validators.required]],
     yearsExperience: [null as number | null, [Validators.min(0), Validators.max(60)]],
+  });
+  private readonly typedSkill = toSignal(this.skillForm.controls.name.valueChanges, {
+    initialValue: '',
+  });
+  /** The first known skills that contain what the candidate types, without the ones they already have. */
+  protected readonly suggestedSkills = computed(() => {
+    const typed = this.typedSkill().trim().toLowerCase();
+    const mine = new Set(this.mySkills().map((cs) => cs.skill.id));
+    if (!typed) return [];
+    return this.knownSkills()
+      .filter((s) => !mine.has(s.id) && s.name.toLowerCase().includes(typed))
+      .map((s) => s.name)
+      .sort((a, b) => Number(b.toLowerCase().startsWith(typed)) - Number(a.toLowerCase().startsWith(typed)))
+      .slice(0, 8);
   });
 
   protected readonly preferencesForm = this.fb.nonNullable.group({
@@ -161,7 +188,6 @@ export class CandidateHome implements OnInit {
       next: (profile) => {
         this.profile.set(profile);
         if (!profile) {
-          this.prefillProfileFromAuth();
           this.loading.set(false);
           return;
         }
@@ -182,7 +208,7 @@ export class CandidateHome implements OnInit {
       diplomas: this.candidatesApi.listDiplomas(),
       experiences: this.candidatesApi.listExperiences(),
       mySkills: this.candidatesApi.listMySkills(),
-      catalogue: this.candidatesApi.listSkillCatalogue(),
+      knownSkills: this.candidatesApi.listKnownSkills(),
       preferences: this.candidatesApi.getMyPreferencesOptional(),
     }).subscribe({
       next: (res) => {
@@ -191,7 +217,7 @@ export class CandidateHome implements OnInit {
         this.diplomas.set(res.diplomas);
         this.experiences.set(res.experiences);
         this.mySkills.set(res.mySkills);
-        this.skillCatalogue.set(res.catalogue);
+        this.knownSkills.set(res.knownSkills);
         this.preferences.set(res.preferences);
         if (res.preferences) {
           this.preferencesForm.patchValue({
@@ -222,59 +248,35 @@ export class CandidateHome implements OnInit {
     });
   }
 
-  private prefillProfileFromAuth(): void {
-    const parts = this.auth.fullName().trim().split(/\s+/).filter(Boolean);
-    this.profileForm.patchValue({
-      firstName: parts[0] ?? '',
-      lastName: parts.slice(1).join(' '),
-    });
-  }
-
   private patchProfileForm(p: CandidateResponse): void {
     this.profileForm.patchValue({
-      firstName: p.firstName,
-      lastName: p.lastName,
       phone: p.phone ?? '',
       city: p.city ?? '',
       educationLevel: p.educationLevel ?? '',
+      visibleToRecruiters: p.visibleToRecruiters,
     });
   }
 
   saveProfile(): void {
     if (this.profileForm.invalid || this.savingProfile()) return;
     const raw = this.profileForm.getRawValue();
-    const firstName = raw.firstName.trim();
-    const lastName = raw.lastName.trim();
-    if (!firstName || !lastName) {
-      this.notify.error('First name and last name are required.');
-      return;
-    }
-
+    // An empty text clears the field (null would mean "do not change it")
     const payload = {
-      firstName,
-      lastName,
-      phone: raw.phone.trim() || null,
-      city: raw.city.trim() || null,
-      educationLevel: raw.educationLevel.trim() || null,
+      phone: raw.phone.trim(),
+      city: raw.city.trim(),
+      // A level typed before the list existed cannot be sent again: null keeps it
+      educationLevel: EDUCATION_LEVELS.includes(raw.educationLevel) ? raw.educationLevel : null,
+      visibleToRecruiters: raw.visibleToRecruiters,
     };
 
     this.savingProfile.set(true);
-    const isCreate = !this.profile();
-    const call$ = isCreate
-      ? this.candidatesApi.createProfile(payload)
-      : this.candidatesApi.updateProfile(payload);
-
-    call$.subscribe({
+    this.candidatesApi.updateProfile(payload).subscribe({
       next: (saved) => {
         this.profile.set(saved);
         this.patchProfileForm(saved);
         this.savingProfile.set(false);
-        this.notify.success(isCreate ? 'Profile created' : 'Profile updated');
-        if (isCreate) {
-          this.loadDossierSections();
-        } else {
-          this.refreshCompletionAndProfile();
-        }
+        this.notify.success('Profile updated');
+        this.refreshCompletionAndProfile();
       },
       error: () => {
         this.savingProfile.set(false);
@@ -329,12 +331,7 @@ export class CandidateHome implements OnInit {
       next: (response) => {
         const blob = response.body;
         if (!blob) return;
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = cv.fileName;
-        link.click();
-        URL.revokeObjectURL(url);
+        saveFile(blob, cv.fileName);
       },
     });
   }
@@ -535,9 +532,9 @@ export class CandidateHome implements OnInit {
 
   editCandidateSkill(cs: CandidateSkillResponse): void {
     this.editingSkillId.set(cs.skill.id);
-    this.skillForm.controls.skillId.disable();
+    this.skillForm.controls.name.disable();
     this.skillForm.patchValue({
-      skillId: cs.skill.id,
+      name: cs.skill.name,
       level: cs.level,
       yearsExperience: cs.yearsExperience,
     });
@@ -545,9 +542,9 @@ export class CandidateHome implements OnInit {
 
   cancelSkillEdit(): void {
     this.editingSkillId.set(null);
-    this.skillForm.controls.skillId.enable();
+    this.skillForm.controls.name.enable();
     this.skillForm.reset({
-      skillId: '',
+      name: '',
       level: 'INTERMEDIATE',
       yearsExperience: null,
     });
@@ -566,7 +563,7 @@ export class CandidateHome implements OnInit {
     const call$ = editingId
       ? this.candidatesApi.updateMySkill(editingId, { level: raw.level, yearsExperience: years })
       : this.candidatesApi.addMySkill({
-          skillId: raw.skillId,
+          name: raw.name.trim(),
           level: raw.level,
           yearsExperience: years,
         });

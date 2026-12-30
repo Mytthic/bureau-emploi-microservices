@@ -4,16 +4,14 @@ import tn.bureauemploi.candidateservice.mapper.Mappers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tn.bureauemploi.candidateservice.dto.CandidateDtos.SkillRequest;
 import tn.bureauemploi.candidateservice.dto.CandidateDtos.SkillResponse;
-import tn.bureauemploi.candidateservice.entity.Skill;
-import tn.bureauemploi.candidateservice.exception.ConflictException;
 import tn.bureauemploi.candidateservice.exception.ResourceNotFoundException;
 import tn.bureauemploi.candidateservice.repository.SkillRepository;
 
 import java.util.List;
 import java.util.UUID;
 
+/** The known skills, suggested while a candidate types. A new one is created by CandidateService.addSkill. */
 @Service
 @RequiredArgsConstructor
 public class SkillService {
@@ -28,16 +26,5 @@ public class SkillService {
     public SkillResponse getById(UUID id) {
         return Mappers.toResponse(skills.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Skill not found.")));
-    }
-
-    @Transactional
-    public SkillResponse create(SkillRequest r) {
-        if (skills.existsByNameIgnoreCase(r.name().trim())) {
-            throw new ConflictException("This skill is already in the catalogue.");
-        }
-        Skill s = new Skill();
-        s.setName(r.name().trim());
-        s.setCategory(r.category());
-        return Mappers.toResponse(skills.save(s));
     }
 }

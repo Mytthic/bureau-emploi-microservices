@@ -12,6 +12,7 @@ import tn.bureauemploi.candidateservice.exception.ResourceNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -42,6 +43,7 @@ public class FileStorageService {
         if (ext == null || !ALLOWED_EXTENSIONS.contains(ext.toLowerCase(Locale.ROOT))) {
             throw new BadRequestException("This format is not accepted (PDF, DOC or DOCX only).");
         }
+        checkContent(file, ext.toLowerCase(Locale.ROOT));
         String key = UUID.randomUUID() + "." + ext.toLowerCase(Locale.ROOT);
         Path target = root.resolve(key).normalize();
         if (!target.startsWith(root)) {
@@ -53,6 +55,25 @@ public class FileStorageService {
             throw new UncheckedIOException("Échec d'enregistrement du fichier", e);
         }
         return key;
+    }
+
+    /** L'extension ne prouve rien : le début du fichier doit être celui d'un vrai PDF, DOC ou DOCX. */
+    private static void checkContent(MultipartFile file, String ext) {
+        byte[] start;
+        try (InputStream in = file.getInputStream()) {
+            start = in.readNBytes(1024);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Échec de lecture du fichier", e);
+        }
+        String text = new String(start, StandardCharsets.ISO_8859_1);
+        boolean real = switch (ext) {
+            case "pdf" -> text.contains("%PDF-"); // quelques octets avant l'en-tête sont tolérés
+            case "docx" -> text.startsWith("PK\u0003\u0004"); // archive zip
+            default -> text.startsWith("\u00D0\u00CF\u0011\u00E0"); // ancien format Word
+        };
+        if (!real) {
+            throw new BadRequestException("This file is not a real " + ext.toUpperCase(Locale.ROOT) + " document.");
+        }
     }
 
     public Resource load(String storageKey) {

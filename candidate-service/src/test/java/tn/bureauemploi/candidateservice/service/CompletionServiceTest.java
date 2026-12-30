@@ -20,7 +20,6 @@ class CompletionServiceTest {
 
     @Mock CvRepository cvs;
     @Mock DiplomaRepository diplomas;
-    @Mock ExperienceRepository experiences;
     @Mock CandidateSkillRepository candidateSkills;
     @Mock JobPreferenceRepository preferences;
     @InjectMocks CompletionService service;
@@ -33,7 +32,7 @@ class CompletionServiceTest {
         if (fullProfile) {
             c.setPhone("20123456");
             c.setCity("Tunis");
-            c.setEducationLevel("Licence");
+            c.setEducationLevel("Bachelor");
         }
         return c;
     }
@@ -44,17 +43,16 @@ class CompletionServiceTest {
         CompletionResponse r = service.evaluate(c);
         assertFalse(r.complete());
         assertEquals(0, r.percentage());
-        assertEquals(6, r.missing().size());
+        assertEquals(5, r.missing().size());
         service.refreshStatus(c);
         assertEquals(ProfileStatus.INCOMPLETE, c.getStatus());
     }
 
     @Test
-    void fullProfileIsComplete() {
+    void fullProfileIsCompleteEvenWithoutExperience() {
         Candidate c = candidate(true);
         when(cvs.existsByCandidateId(c.getId())).thenReturn(true);
         when(diplomas.existsByCandidateId(c.getId())).thenReturn(true);
-        when(experiences.existsByCandidateId(c.getId())).thenReturn(true);
         when(candidateSkills.existsByCandidateId(c.getId())).thenReturn(true);
         when(preferences.existsByCandidateId(c.getId())).thenReturn(true);
 

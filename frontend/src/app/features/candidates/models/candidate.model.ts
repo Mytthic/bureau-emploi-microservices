@@ -19,6 +19,22 @@ export const CONTRACT_TYPES: readonly { value: ContractType; label: string }[] =
   { value: 'ALTERNANCE', label: 'Work-study' },
 ];
 
+/** Same list as EDUCATION_LEVELS in CandidateDtos.java. */
+export const EDUCATION_LEVELS: readonly string[] = [
+  'Secondary school',
+  'Baccalaureate',
+  'Vocational diploma',
+  'Bachelor',
+  'Master',
+  'Engineer',
+  'PhD',
+  'Other',
+];
+
+/** Between 8 and 15 digits, like "20 123 456" or "+216 20 123 456". Same rule as in CandidateDtos.java. */
+export const PHONE_PATTERN = /^\+?(?:[ ().-]*[0-9]){8,15}$/;
+export const PHONE_MESSAGE = 'Not valid. Example: +216 20 123 456';
+
 export interface CandidateRequest {
   firstName: string;
   lastName: string;
@@ -33,6 +49,7 @@ export interface CandidateUpdateRequest {
   phone?: string | null;
   city?: string | null;
   educationLevel?: string | null;
+  visibleToRecruiters?: boolean;
 }
 
 export interface CandidateResponse {
@@ -44,6 +61,7 @@ export interface CandidateResponse {
   city: string | null;
   educationLevel: string | null;
   status: ProfileStatus;
+  visibleToRecruiters: boolean;
 }
 
 export interface CandidateSummary {
@@ -53,6 +71,11 @@ export interface CandidateSummary {
   city: string | null;
   educationLevel: string | null;
   status: ProfileStatus;
+}
+
+/** One line of the directory. */
+export interface CandidateListItem extends CandidateSummary {
+  skills: string[];
 }
 
 export interface CvResponse {
@@ -94,11 +117,6 @@ export interface ExperienceResponse {
   description: string | null;
 }
 
-export interface SkillRequest {
-  name: string;
-  category?: string | null;
-}
-
 export interface SkillResponse {
   id: string;
   name: string;
@@ -106,7 +124,7 @@ export interface SkillResponse {
 }
 
 export interface CandidateSkillRequest {
-  skillId: string;
+  name: string;
   level: SkillLevel;
   yearsExperience?: number | null;
 }
@@ -145,10 +163,21 @@ export interface CompletionResponse {
 }
 
 export interface CandidateProfileSummary {
+  /** The id stored by the other services (Keycloak). Never shown on screen. */
+  userId: string;
   candidate: CandidateSummary;
   primaryCv: CvResponse | null;
   diplomas: DiplomaResponse[];
   experiences: ExperienceResponse[];
   skills: CandidateSkillResponse[];
   preferences: JobPreferenceResponse | null;
+  certificates: CertificateResponse[];
+}
+
+/** Earned in a training of the platform. The code opens the page that checks it. */
+export interface CertificateResponse {
+  id: string;
+  trainingTitle: string;
+  issueDate: string;
+  verificationCode: string;
 }

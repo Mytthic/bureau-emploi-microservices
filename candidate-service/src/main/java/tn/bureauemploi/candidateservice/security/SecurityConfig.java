@@ -27,9 +27,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
-                // catalogue de compétences public (même règle que la passerelle)
+                // liste des compétences publique (même règle que la passerelle)
                 .requestMatchers(HttpMethod.GET, "/api/skills", "/api/skills/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/skills").hasRole("ADMIN")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 // appels inter-services directs (non routés par la passerelle)
                 .requestMatchers("/api/internal/**").hasAnyRole("SERVICE", "ADMIN")

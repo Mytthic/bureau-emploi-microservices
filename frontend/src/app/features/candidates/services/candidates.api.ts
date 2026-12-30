@@ -5,13 +5,13 @@ import { ApiService, ListOrPage, asList } from '@core/api/api.service';
 import { SKIP_ERROR_TOAST } from '@core/api/http-error.interceptor';
 import { environment } from '@env';
 import {
+  CandidateListItem,
   CandidateProfileSummary,
   CandidateRequest,
   CandidateResponse,
   CandidateSkillRequest,
   CandidateSkillResponse,
   CandidateSkillUpdateRequest,
-  CandidateSummary,
   CandidateUpdateRequest,
   CompletionResponse,
   CvResponse,
@@ -21,7 +21,6 @@ import {
   ExperienceResponse,
   JobPreferenceRequest,
   JobPreferenceResponse,
-  SkillRequest,
   SkillResponse,
 } from '../models/candidate.model';
 
@@ -53,6 +52,11 @@ export class CandidatesApi {
     return this.api.patch<CandidateResponse>('/api/candidates/me', body);
   }
 
+  /** My dossier as the recruiters see it. */
+  getMyProfileSummary(): Observable<CandidateProfileSummary> {
+    return this.api.get<CandidateProfileSummary>('/api/candidates/me/profile');
+  }
+
   getCompletion(): Observable<CompletionResponse> {
     return this.api.get<CompletionResponse>('/api/candidates/me/completion');
   }
@@ -78,10 +82,11 @@ export class CandidatesApi {
   }
 
   downloadCv(id: string): Observable<HttpResponse<Blob>> {
-    return this.http.get(`${environment.apiUrl}/api/candidates/me/cvs/${id}/download`, {
-      responseType: 'blob',
-      observe: 'response',
-    });
+    return this.download(`/api/candidates/me/cvs/${id}/download`);
+  }
+
+  private download(path: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(environment.apiUrl + path, { responseType: 'blob', observe: 'response' });
   }
 
   // ----- Diplomas (CANDIDAT) -----
@@ -158,23 +163,24 @@ export class CandidatesApi {
     return this.api.put<JobPreferenceResponse>('/api/candidates/me/preferences', body);
   }
 
-  // ----- Skills catalogue (public GET, ADMIN POST) -----
+  // ----- Known skills, suggested while the candidate types -----
 
-  listSkillCatalogue(): Observable<SkillResponse[]> {
+  listKnownSkills(): Observable<SkillResponse[]> {
     return this.api.get<ListOrPage<SkillResponse>>('/api/skills').pipe(map(asList));
-  }
-
-  createSkill(body: SkillRequest): Observable<SkillResponse> {
-    return this.api.post<SkillResponse>('/api/skills', body);
   }
 
   // ----- Authorized consultation (RECRUTEUR, AGENT_MEDIATION, ADMIN) -----
 
-  listCandidates(): Observable<CandidateSummary[]> {
-    return this.api.get<ListOrPage<CandidateSummary>>('/api/candidates').pipe(map(asList));
+  listCandidates(): Observable<CandidateListItem[]> {
+    return this.api.get<ListOrPage<CandidateListItem>>('/api/candidates').pipe(map(asList));
   }
 
+  /** The id of the dossier (directory) or of the user (application). */
   getCandidateProfile(candidateId: string): Observable<CandidateProfileSummary> {
     return this.api.get<CandidateProfileSummary>(`/api/candidates/${candidateId}/profile`);
+  }
+
+  downloadPrimaryCv(candidateId: string): Observable<HttpResponse<Blob>> {
+    return this.download(`/api/candidates/${candidateId}/cv`);
   }
 }

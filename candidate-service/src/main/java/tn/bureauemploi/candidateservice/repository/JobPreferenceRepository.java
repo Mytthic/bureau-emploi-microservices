@@ -9,4 +9,5 @@ import java.util.UUID;
 public interface JobPreferenceRepository extends JpaRepository<JobPreference, UUID> {
     Optional<JobPreference> findByCandidateId(UUID candidateId);
     boolean existsByCandidateId(UUID candidateId);
+    void deleteByCandidateId(UUID candidateId);
 }

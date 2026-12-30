@@ -13,11 +13,13 @@ import tn.bureauemploi.candidateservice.exception.ResourceNotFoundException;
 import tn.bureauemploi.candidateservice.messaging.OutboxService;
 import tn.bureauemploi.candidateservice.repository.*;
 
+import java.time.Year;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Profil, diplômes, expériences, compétences et préférences du candidat connecté. */
 @Service
@@ -29,11 +31,13 @@ public class CandidateService {
     private final CvRepository cvs;
     private final DiplomaRepository diplomas;
     private final ExperienceRepository experiences;
+    private final CertificateRepository certificates;
     private final SkillRepository skills;
     private final CandidateSkillRepository candidateSkills;
     private final JobPreferenceRepository preferences;
     private final CompletionService completion;
     private final OutboxService outbox;
+    private final FileStorageService storage;
 
     // ---------- Profil ----------
     public CandidateResponse create(UUID keycloakUserId, CandidateRequest r) {
@@ -66,8 +70,15 @@ public class CandidateService {
     }
 
     @Transactional(readOnly = true)
-    public List<CandidateSummary> listSummaries() {
-        return candidates.findAll().stream().map(Mappers::toSummary).toList();
+    public List<CandidateListItem> listDirectory(boolean forRecruiter) {
+        List<Candidate> list = candidates.findByAccountActiveTrueOrderByLastNameAscFirstNameAsc().stream()
+                .filter(c -> !forRecruiter || c.isVisibleToRecruiters())
+                .toList();
+        Map<UUID, List<String>> skillNames = candidateSkills
+                .findAllWithSkillOf(list.stream().map(Candidate::getId).toList()).stream()
+                .collect(Collectors.groupingBy(cs -> cs.getCandidate().getId(),
+                        Collectors.mapping(cs -> cs.getSkill().getName(), Collectors.toList())));
+        return list.stream().map(c -> Mappers.toListItem(c, skillNames.getOrDefault(c.getId(), List.of()))).toList();
     }
 
     /** Les noms des candidats demandés (ids Keycloak). Un candidat sans dossier est absent de la réponse. */
@@ -93,9 +104,24 @@ public class CandidateService {
     }
 
     @Transactional(readOnly = true)
-    public CandidateProfileSummary getProfileSummaryById(UUID candidateId) {
-        Candidate c = candidates.findById(candidateId)
-                .orElseThrow(() -> new ResourceNotFoundException("Candidate not found."));
+    public CandidateProfileSummary getProfileSummaryById(UUID candidateOrUserId) {
+        return profileSummary(requireByAnyId(candidateOrUserId));
+    }
+
+    /** Ce que voit un recruteur, montré au candidat lui-même. */
+    @Transactional(readOnly = true)
+    public CandidateProfileSummary getMyProfileSummary(UUID keycloakUserId) {
+        return profileSummary(require(keycloakUserId));
+    }
+
+    /** Une candidature (MS3) connaît l'id Keycloak du candidat, l'annuaire connaît l'id du dossier. */
+    Candidate requireByAnyId(UUID candidateOrUserId) {
+        return candidates.findById(candidateOrUserId)
+                .or(() -> candidates.findByKeycloakUserId(candidateOrUserId))
+                .orElseThrow(() -> new ResourceNotFoundException("This candidate has no dossier."));
+    }
+
+    private CandidateProfileSummary profileSummary(Candidate c) {
         CvResponse primaryCv = cvs.findFirstByCandidateIdAndIsPrimaryTrue(c.getId())
                 .map(Mappers::toResponse)
                 .orElse(null);
@@ -108,7 +134,8 @@ public class CandidateService {
         JobPreferenceResponse pref = preferences.findByCandidateId(c.getId())
                 .map(Mappers::toResponse)
                 .orElse(null);
-        return new CandidateProfileSummary(Mappers.toSummary(c), primaryCv, diplomaList, experienceList, skillList, pref);
+        return new CandidateProfileSummary(c.getKeycloakUserId(), Mappers.toSummary(c), primaryCv, diplomaList, experienceList, skillList, pref,
+                certificates.findByCandidateIdOrderByIssueDateDesc(c.getId()).stream().map(Mappers::toResponse).toList());
     }
 
     public CandidateResponse update(UUID keycloakUserId, CandidateUpdateRequest r) {
@@ -118,6 +145,7 @@ public class CandidateService {
         if (r.phone() != null) c.setPhone(r.phone());
         if (r.city() != null) c.setCity(r.city());
         if (r.educationLevel() != null) c.setEducationLevel(r.educationLevel());
+        if (r.visibleToRecruiters() != null) c.setVisibleToRecruiters(r.visibleToRecruiters());
         completion.refreshStatus(c);
         outbox.record("Candidate", c.getId(), "CandidateProfileUpdated", "candidate.profile.updated",
                 Map.of("candidateId", c.getId(), "status", c.getStatus().name()));
@@ -163,6 +191,9 @@ public class CandidateService {
     }
 
     private void applyDiploma(Diploma d, DiplomaRequest r) {
+        if (r.graduationYear() > Year.now().getValue()) {
+            throw new BadRequestException("The graduation year cannot be in the future.");
+        }
         d.setTitle(r.title().trim());
         d.setInstitution(r.institution().trim());
         d.setSpecialty(r.specialty());
@@ -222,8 +253,7 @@ public class CandidateService {
 
     public CandidateSkillResponse addSkill(UUID kid, CandidateSkillRequest r) {
         Candidate c = require(kid);
-        Skill skill = skills.findById(r.skillId())
-                .orElseThrow(() -> new ResourceNotFoundException("This skill is not in the catalogue."));
+        Skill skill = findOrCreateSkill(r.name());
         if (candidateSkills.existsByCandidateIdAndSkillId(c.getId(), skill.getId())) {
             throw new ConflictException("You have already added this skill.");
         }
@@ -235,6 +265,16 @@ public class CandidateService {
         cs = candidateSkills.save(cs);
         completion.refreshStatus(c);
         return Mappers.toResponse(cs);
+    }
+
+    /** The candidate types any skill. "java" and "Java" are the same one: the skill that exists is used again. */
+    private Skill findOrCreateSkill(String typed) {
+        String name = typed.trim().replaceAll("\\s+", " ");
+        return skills.findFirstByNameIgnoreCase(name).orElseGet(() -> {
+            Skill skill = new Skill();
+            skill.setName(name);
+            return skills.save(skill);
+        });
     }
 
     public CandidateSkillResponse updateSkill(UUID kid, UUID skillId, CandidateSkillUpdateRequest r) {
@@ -279,6 +319,23 @@ public class CandidateService {
                 Map.of("candidateId", c.getId(), "contractType", p.getContractType().name(),
                         "remoteAccepted", p.getRemoteAccepted()));
         return Mappers.toResponse(p);
+    }
+
+    // ---------- Compte supprimé ----------
+    /** The account was deleted: the whole dossier is private data, so it is erased, CV files included. */
+    public void eraseDossier(UUID keycloakUserId) {
+        candidates.findByKeycloakUserId(keycloakUserId).ifPresent(c -> {
+            List<String> files = cvs.findByCandidateId(c.getId()).stream().map(Cv::getStorageKey).toList();
+            cvs.deleteByCandidateId(c.getId());
+            diplomas.deleteByCandidateId(c.getId());
+            experiences.deleteByCandidateId(c.getId());
+            certificates.deleteByCandidateId(c.getId());
+            candidateSkills.deleteByCandidateId(c.getId());
+            preferences.deleteByCandidateId(c.getId());
+            candidates.delete(c);
+            candidates.flush(); // les fichiers sont supprimés seulement si la base a accepté
+            files.forEach(storage::delete);
+        });
     }
 
     // ---------- util ----------

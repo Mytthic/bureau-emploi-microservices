@@ -1,3 +1,4 @@
+import { FormControl } from '@angular/forms';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -26,8 +27,9 @@ describe('CandidateHome', () => {
           lastName: 'Ben Ali',
           phone: '20123456',
           city: 'Tunis',
-          educationLevel: 'Licence',
+          educationLevel: 'Bachelor',
           status: 'INCOMPLETE' as const,
+          visibleToRecruiters: true,
         }),
       getCompletion: () =>
         of({
@@ -39,7 +41,7 @@ describe('CandidateHome', () => {
       listDiplomas: () => of([]),
       listExperiences: () => of([]),
       listMySkills: () => of([]),
-      listSkillCatalogue: () => of([{ id: 's-1', name: 'Java', category: 'Programmation' }]),
+      listKnownSkills: () => of([{ id: 's-1', name: 'Java', category: 'Programmation' }]),
       getMyPreferencesOptional: () => of(null),
       listCandidates: () =>
         of([
@@ -48,8 +50,9 @@ describe('CandidateHome', () => {
             firstName: 'Ahmed',
             lastName: 'Ben Ali',
             city: 'Tunis',
-            educationLevel: 'Licence',
+            educationLevel: 'Bachelor',
             status: 'INCOMPLETE' as const,
+            skills: ['Java'],
           },
         ]),
     };
@@ -76,6 +79,25 @@ describe('CandidateHome', () => {
     expect(text).toContain('My candidate dossier');
     expect(text).toContain('Dossier completion: 50%');
     expect(text).toContain('CV');
+  });
+
+  it('suggests a known skill, but accepts any other one', () => {
+    setup([Role.CANDIDAT]);
+    const fixture = TestBed.createComponent(CandidateHome);
+    fixture.detectChanges();
+    const page = fixture.componentInstance as unknown as {
+      skillForm: { controls: { name: FormControl<string> } };
+      suggestedSkills: () => string[];
+    };
+    const name = page.skillForm.controls.name;
+
+    name.setValue('ja');
+    expect(page.suggestedSkills()).toEqual(['Java']);
+    name.setValue('Solar panels');
+    expect(page.suggestedSkills()).toEqual([]);
+    expect(name.valid).toBe(true);
+    name.setValue('123');
+    expect(name.valid).toBe(false);
   });
 
   it('renders candidate directory for RECRUTEUR', async () => {

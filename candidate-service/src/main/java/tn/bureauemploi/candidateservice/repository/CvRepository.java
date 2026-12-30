@@ -14,5 +14,6 @@ public interface CvRepository extends JpaRepository<Cv, UUID> {
     Optional<Cv> findFirstByCandidateIdOrderByUploadedAtDesc(UUID candidateId);
     Optional<Cv> findFirstByCandidateIdAndIsPrimaryTrue(UUID candidateId);
     boolean existsByCandidateId(UUID candidateId);
+    void deleteByCandidateId(UUID candidateId);
     boolean existsByIdAndCandidateId(UUID id, UUID candidateId);
 }

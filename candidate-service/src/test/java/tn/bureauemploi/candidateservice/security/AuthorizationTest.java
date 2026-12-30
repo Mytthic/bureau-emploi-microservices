@@ -68,6 +68,8 @@ class AuthorizationTest {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/candidates/" + UUID.randomUUID() + "/profile").with(as("CANDIDAT")))
                 .andExpect(status().isForbidden());
+        mvc.perform(get("/api/candidates/" + UUID.randomUUID() + "/cv").with(as("CANDIDAT")))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -88,12 +90,13 @@ class AuthorizationTest {
     }
 
     @Test
-    void onlyAdminCreatesCatalogueSkills() throws Exception {
-        String body = "{\"name\":\"Kotlin\",\"category\":\"Programmation\"}";
-        mvc.perform(post("/api/skills").with(as("CANDIDAT")).contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isForbidden());
-        mvc.perform(post("/api/skills").with(as("ADMIN")).contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isCreated());
+    void aCandidateAddsASkillByItsName() throws Exception {
+        mvc.perform(post("/api/candidates/me/skills").with(as("CANDIDAT")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Kotlin\",\"level\":\"BEGINNER\"}")).andExpect(status().isCreated());
+        mvc.perform(post("/api/candidates/me/skills").with(as("CANDIDAT")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"123\",\"level\":\"BEGINNER\"}")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/candidates/me/skills").with(as("RECRUTEUR")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Kotlin\",\"level\":\"BEGINNER\"}")).andExpect(status().isForbidden());
     }
 
     @Test

@@ -16,8 +16,35 @@
           matInput
           [ngModel]="query()"
           (ngModelChange)="query.set($event)"
-          placeholder="Name, city, education level..."
+          placeholder="Name or city"
         />
+      </mat-form-field>
+
+      <mat-form-field class="skill-field">
+        <mat-label>Skill</mat-label>
+        <mat-icon matPrefix>psychology</mat-icon>
+        <input
+          matInput
+          [ngModel]="skill()"
+          (ngModelChange)="skill.set($event)"
+          [matAutocomplete]="skillList"
+          placeholder="e.g. Java"
+        />
+        <mat-autocomplete #skillList="matAutocomplete">
+          @for (name of suggestedSkills(); track name) {
+            <mat-option [value]="name">{{ name }}</mat-option>
+          }
+        </mat-autocomplete>
+      </mat-form-field>
+
+      <mat-form-field class="status-field">
+        <mat-label>Education level</mat-label>
+        <mat-select [ngModel]="educationFilter()" (ngModelChange)="educationFilter.set($event)">
+          <mat-option value="ALL">All levels</mat-option>
+          @for (level of educationLevels; track level) {
+            <mat-option [value]="level">{{ level }}</mat-option>
+          }
+        </mat-select>
       </mat-form-field>
 
       <mat-form-field class="status-field">
@@ -40,12 +67,20 @@
       >
         <button matButton="filled" (click)="load()">Try again</button>
       </app-empty-state>
+    } @else if (candidates().length === 0) {
+      <app-empty-state
+        icon="person_search"
+        title="No candidate yet"
+        message="The candidates appear here when they create their profile."
+      />
     } @else if (filteredCandidates().length === 0) {
       <app-empty-state
         icon="person_search"
         title="No matching candidates"
-        message="Try clearing your search filter or wait until candidates create their profiles."
-      />
+        message="No candidate has everything you asked for."
+      >
+        <button matButton="filled" (click)="clearFilters()">Clear the filters</button>
+      </app-empty-state>
     } @else {
       <div class="table-wrapper">
         <table mat-table [dataSource]="filteredCandidates()">
@@ -64,6 +99,24 @@
           <ng-container matColumnDef="educationLevel">
             <th mat-header-cell *matHeaderCellDef>Education level</th>
             <td mat-cell *matCellDef="let c">{{ c.educationLevel || '—' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="skills">
+            <th mat-header-cell *matHeaderCellDef>Skills</th>
+            <td mat-cell *matCellDef="let c">
+              @if (c.skills.length) {
+                <mat-chip-set>
+                  @for (name of c.skills.slice(0, 3); track name) {
+                    <mat-chip>{{ name }}</mat-chip>
+                  }
+                  @if (c.skills.length > 3) {
+                    <span class="hint more" [title]="c.skills.slice(3).join(', ')">+{{ c.skills.length - 3 }}</span>
+                  }
+                </mat-chip-set>
+              } @else {
+                —
+              }
+            </td>
           </ng-container>
 
           <ng-container matColumnDef="status">

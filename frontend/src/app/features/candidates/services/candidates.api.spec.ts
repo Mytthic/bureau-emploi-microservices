@@ -54,9 +54,9 @@ describe('CandidatesApi', () => {
     expect(uploadedName).toBe('cv-java.pdf');
   });
 
-  it('lists skill catalogue via GET /api/skills', () => {
+  it('lists the known skills via GET /api/skills', () => {
     let names: string[] = [];
-    api.listSkillCatalogue().subscribe((skills) => {
+    api.listKnownSkills().subscribe((skills) => {
       names = skills.map((s) => s.name);
     });
 

@@ -1,11 +1,8 @@
 package tn.bureauemploi.candidateservice.web;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import tn.bureauemploi.candidateservice.dto.CandidateDtos.SkillRequest;
 import tn.bureauemploi.candidateservice.dto.CandidateDtos.SkillResponse;
 import tn.bureauemploi.candidateservice.service.SkillService;
 
@@ -28,11 +25,5 @@ public class SkillController {
     @GetMapping("/{id}")
     public SkillResponse get(@PathVariable UUID id) {
         return service.getById(id);
-    }
-
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public SkillResponse create(@Valid @RequestBody SkillRequest body) {
-        return service.create(body);
     }
 }

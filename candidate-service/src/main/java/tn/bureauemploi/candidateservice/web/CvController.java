@@ -53,7 +53,10 @@ public class CvController {
 
     @GetMapping("/{id}/download")
     public ResponseEntity<Resource> download(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        CvService.DownloadedCv cv = service.download(currentUserId(jwt), id);
+        return asDownload(service.download(currentUserId(jwt), id));
+    }
+
+    static ResponseEntity<Resource> asDownload(CvService.DownloadedCv cv) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename(cv.fileName(), StandardCharsets.UTF_8).build().toString())

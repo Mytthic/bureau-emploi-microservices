@@ -46,3 +46,24 @@
   align-items: center;
   padding-bottom: 16px;
 }
+
+.name-hint {
+  margin: 0 0 16px;
+}
+
+.tab-card mat-card-header {
+  padding-bottom: 12px;
+}
+
+.visibility {
+  margin-bottom: 16px;
+
+  p {
+    margin: 4px 0 0;
+  }
+}
+
+// room for the messages under the fields
+.form-grid {
+  row-gap: 8px;
+}

@@ -65,6 +65,29 @@ class ValidationAndErrorHandlingTest {
     }
 
     @Test
+    void phoneAndEducationLevelMustBeReal() throws Exception {
+        for (String body : new String[] {"{\"phone\":\"hello abc\"}", "{\"phone\":\"123\"}", "{\"educationLevel\":\"Wizard\"}"}) {
+            mvc.perform(patch("/api/candidates/me").with(asCandidate(UUID.randomUUID()))
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest());
+        }
+        for (String body : new String[] {"{\"phone\":\"+216 20 123 456\"}", "{\"phone\":\"\"}", "{\"educationLevel\":\"Bachelor\"}"}) {
+            mvc.perform(patch("/api/candidates/me").with(asCandidate(UUID.randomUUID()))
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void experienceCannotStartInTheFuture() throws Exception {
+        mvc.perform(post("/api/candidates/me/experiences").with(asCandidate(UUID.randomUUID()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"position\":\"Dev\",\"company\":\"ACME\",\"startDate\":\"2090-01-01\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.startDate").exists());
+    }
+
+    @Test
     void preferencesRejectInvalidContractTypeEnum() throws Exception {
         mvc.perform(put("/api/candidates/me/preferences").with(asCandidate(UUID.randomUUID()))
                         .contentType(MediaType.APPLICATION_JSON)

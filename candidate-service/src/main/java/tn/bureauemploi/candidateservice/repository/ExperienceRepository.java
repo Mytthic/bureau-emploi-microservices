@@ -11,4 +11,5 @@ public interface ExperienceRepository extends JpaRepository<Experience, UUID> {
     List<Experience> findByCandidateIdOrderByStartDateDesc(UUID candidateId);
     Optional<Experience> findByIdAndCandidateId(UUID id, UUID candidateId);
     boolean existsByCandidateId(UUID candidateId);
+    void deleteByCandidateId(UUID candidateId);
 }

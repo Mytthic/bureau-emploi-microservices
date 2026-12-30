@@ -90,11 +90,25 @@ class CandidateServiceTest {
         s.setId(UUID.randomUUID());
         s.setName("Java");
         when(candidates.findByKeycloakUserId(kid)).thenReturn(Optional.of(c));
-        when(skills.findById(s.getId())).thenReturn(Optional.of(s));
+        when(skills.findFirstByNameIgnoreCase("java")).thenReturn(Optional.of(s));
         when(candidateSkills.existsByCandidateIdAndSkillId(c.getId(), s.getId())).thenReturn(true);
 
         assertThrows(ConflictException.class,
-                () -> service.addSkill(kid, new CandidateSkillRequest(s.getId(), SkillLevel.INTERMEDIATE, 2)));
+                () -> service.addSkill(kid, new CandidateSkillRequest(" java ", SkillLevel.INTERMEDIATE, 2)));
+        verify(skills, never()).save(any());
+    }
+
+    @Test
+    void addSkillCreatesASkillThatNobodyHasYet() {
+        when(candidates.findByKeycloakUserId(kid)).thenReturn(Optional.of(existingCandidate()));
+        when(skills.findFirstByNameIgnoreCase("Solar panels")).thenReturn(Optional.empty());
+        when(skills.save(any(Skill.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(candidateSkills.save(any(CandidateSkill.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        CandidateSkillResponse res = service.addSkill(kid,
+                new CandidateSkillRequest(" Solar   panels ", SkillLevel.BEGINNER, null));
+
+        assertEquals("Solar panels", res.skill().name());
     }
 
     @Test

@@ -7,10 +7,15 @@
   subtitle="Professional dossier"
   icon="assignment_ind"
 >
-  <a matButton="outlined" routerLink="/candidates/directory">
-    <mat-icon>arrow_back</mat-icon> Back to directory
-  </a>
+  <button matButton="outlined" (click)="back()"><mat-icon>arrow_back</mat-icon> Back</button>
 </app-page-header>
+
+@if (isPreview()) {
+  <p class="preview-note">
+    <mat-icon>visibility</mat-icon>
+    This is what recruiters see when they open your dossier. Your phone number is not shown.
+  </p>
+}
 
 @if (loading()) {
   <app-loading-state message="Loading candidate dossier..." />
@@ -19,10 +24,16 @@
     <mat-card-content>
       <app-empty-state
         icon="person_off"
-        title="Candidate dossier unavailable"
-        message="The candidate was not found or your role cannot access this profile."
+        [title]="notFound() ? 'No dossier' : 'Could not load the dossier'"
+        [message]="
+          notFound()
+            ? 'This candidate has not created a dossier, or deleted their account.'
+            : 'The service is not available right now. Try again in a moment.'
+        "
       >
-        <button matButton="filled" (click)="load()">Try again</button>
+        @if (!notFound()) {
+          <button matButton="filled" (click)="load()">Try again</button>
+        }
       </app-empty-state>
     </mat-card-content>
   </mat-card>
@@ -57,6 +68,11 @@
                 <span class="hint">
                   (uploaded {{ profile()!.primaryCv!.uploadedAt | date: 'mediumDate' }})
                 </span>
+                <div class="cv-button">
+                  <button matButton="tonal" [disabled]="downloading()" (click)="downloadCv()">
+                    <mat-icon>download</mat-icon> Download the CV
+                  </button>
+                </div>
               } @else {
                 No CV uploaded
               }
@@ -84,7 +100,7 @@
             </div>
             <div>
               <dt>Contract</dt>
-              <dd>{{ profile()!.preferences!.contractType }}</dd>
+              <dd>{{ contractLabel(profile()!.preferences!.contractType) }}</dd>
             </div>
             <div>
               <dt>Remote work</dt>
@@ -109,9 +125,9 @@
           <mat-chip-set>
             @for (cs of profile()!.skills; track cs.id) {
               <mat-chip>
-                {{ cs.skill.name }} · {{ cs.level }}
-                @if (cs.yearsExperience !== null) {
-                  ({{ cs.yearsExperience }}y)
+                {{ cs.skill.name }} · {{ levelLabel(cs.level) }}
+                @if (cs.yearsExperience) {
+                  · {{ cs.yearsExperience }} {{ cs.yearsExperience === 1 ? 'year' : 'years' }}
                 }
               </mat-chip>
             }
@@ -165,6 +181,57 @@
                   <span class="hint">{{ e.description }}</span>
                 }
               </div>
+            }
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="full-span">
+      <mat-card-header>
+        <mat-icon matCardAvatar>workspace_premium</mat-icon>
+        <mat-card-title
+          >Training certificates ({{ profile()!.certificates.length }})</mat-card-title
+        >
+      </mat-card-header>
+      <mat-card-content>
+        @if (profile()!.certificates.length === 0) {
+          <p class="hint">No certificate earned on this platform yet.</p>
+        } @else {
+          <div class="timeline-list">
+            @for (c of profile()!.certificates; track c.id) {
+              <div class="timeline-item">
+                <strong>{{ c.trainingTitle }}</strong>
+                <span>
+                  Issued on {{ c.issueDate | date: 'mediumDate' }} ·
+                  <a routerLink="/trainings/verify" [queryParams]="{ code: c.verificationCode }">
+                    Check this certificate
+                  </a>
+                </span>
+              </div>
+            }
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="full-span">
+      <mat-card-header>
+        <mat-icon matCardAvatar>recommend</mat-icon>
+        <mat-card-title>Recommendations ({{ recommendations.data().length }})</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <app-load-area [loader]="recommendations" (retry)="loadRecommendations()" />
+        @if (recommendations.ready()) {
+          <div class="recommendations">
+            @for (r of recommendations.data(); track r.id) {
+              <app-recommendation-card
+                [recommendation]="r"
+                [showCandidate]="false"
+                [showStatus]="false"
+              />
+            } @empty {
+              <p class="hint">No recommendation checked by our agents yet.</p>
             }
           </div>
         }

@@ -21,7 +21,7 @@ class FileStorageServiceTest {
     @Test
     void storeLoadAndDeleteValidPdf() throws IOException {
         FileStorageService storage = new FileStorageService(tempDir.toString());
-        MockMultipartFile file = new MockMultipartFile("file", "cv.pdf", "application/pdf", "pdf-bytes".getBytes());
+        MockMultipartFile file = new MockMultipartFile("file", "cv.pdf", "application/pdf", "%PDF-1.7 test".getBytes());
 
         String key = storage.store(file);
         assertTrue(key.endsWith(".pdf"));
@@ -32,6 +32,20 @@ class FileStorageServiceTest {
 
         storage.delete(key);
         assertFalse(Files.exists(tempDir.resolve(key)));
+    }
+
+    @Test
+    void acceptsRealWordFilesAndRejectsRenamedOnes() throws IOException {
+        FileStorageService storage = new FileStorageService(tempDir.toString());
+        byte[] docx = {'P', 'K', 3, 4, 0};
+        byte[] doc = {(byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0, 0};
+
+        assertTrue(storage.store(new MockMultipartFile("file", "cv.docx", null, docx)).endsWith(".docx"));
+        assertTrue(storage.store(new MockMultipartFile("file", "cv.DOC", null, doc)).endsWith(".doc"));
+        for (String name : new String[] {"cv.pdf", "cv.doc"}) {
+            MockMultipartFile renamed = new MockMultipartFile("file", name, "application/pdf", docx);
+            assertThrows(BadRequestException.class, () -> storage.store(renamed));
+        }
     }
 
     @Test

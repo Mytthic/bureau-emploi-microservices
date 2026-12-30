@@ -113,6 +113,15 @@ public class CvService {
         return new DownloadedCv(cv.getFileName(), storage.load(cv.getStorageKey()));
     }
 
+    /** Recruteur, médiation, admin : le CV principal du candidat. */
+    @Transactional(readOnly = true)
+    public DownloadedCv downloadPrimary(UUID candidateOrUserId) {
+        Candidate c = candidateService.requireByAnyId(candidateOrUserId);
+        Cv cv = cvs.findFirstByCandidateIdAndIsPrimaryTrue(c.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("This candidate has no CV."));
+        return new DownloadedCv(cv.getFileName(), storage.load(cv.getStorageKey()));
+    }
+
     /** MS3 : récupère le contenu du CV choisi pour figer la version soumise avec la candidature. */
     @Transactional(readOnly = true)
     public DownloadedCv contentForService(UUID candidateId, UUID cvId) {

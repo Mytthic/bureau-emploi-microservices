@@ -40,6 +40,12 @@ public class CandidateController {
         return service.update(currentUserId(jwt), body);
     }
 
+    /** Le dossier tel que les recruteurs le voient. */
+    @GetMapping("/profile")
+    public CandidateProfileSummary profile(@AuthenticationPrincipal Jwt jwt) {
+        return service.getMyProfileSummary(currentUserId(jwt));
+    }
+
     @GetMapping("/completion")
     public CompletionResponse completion(@AuthenticationPrincipal Jwt jwt) {
         return service.completion(currentUserId(jwt));
