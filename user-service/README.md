@@ -19,7 +19,7 @@ npm run setup-keycloak     # once per computer, if the Keycloak realm already ex
 npm start
 ```
 
-Before it: Docker (`docker compose up -d` in `docker/`, it now starts MongoDB too), then `discovery-server` and `config-server`.
+Before it: Docker (`docker compose up -d keycloak rabbitmq mongodb pgadmin` in `docker/`, it now starts MongoDB too), then `discovery-server` and `config-server`.
 Tests (nothing needs to run): `npm test`.
 
 ## Endpoints

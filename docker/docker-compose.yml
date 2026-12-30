@@ -1,16 +1,58 @@
 # ==================================================================
-#  Infrastructure for the bureau-emploi microservices project
+#  The whole project: infrastructure, microservices and website
+#  (run the commands inside docker/)
 #
-#  Start everything :  docker compose up -d      (run inside docker/)
-#  See status       :  docker compose ps
-#  Stop             :  docker compose down
-#  Stop + wipe data :  docker compose down -v
+#  Start everything  :  docker compose up -d --build     then open http://localhost:4200
+#  See the status    :  docker compose ps
+#  Read the logs     :  docker compose logs -f job-service
+#  Stop              :  docker compose down
+#  Stop + wipe data  :  docker compose down -v
+#
+#  To code: start only the infrastructure, and run the services in IntelliJ
+#                       docker compose up -d keycloak rabbitmq mongodb pgadmin
 #
 #  Passwords come from the .env file next to this one
 #  (copy .env.example to .env the first time).
 # ==================================================================
 
 name: bureau-emploi
+
+# ------------------------------------------------------------------
+# Settings shared by the microservices (used below with <<: *...).
+# In Docker, "localhost" is the container itself: a service calls
+# another one by its name in this file (postgres, keycloak...).
+# Without these variables (IntelliJ), config-repo uses localhost.
+# ------------------------------------------------------------------
+x-java-env: &java-env
+  CONFIG_SERVER_URL: http://config-server:8888
+  EUREKA_URL: http://discovery-server:8761/eureka/
+  POSTGRES_HOST: postgres
+  POSTGRES_USER: ${POSTGRES_USER}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USER: ${RABBITMQ_USER}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+  KEYCLOAK_URL: http://keycloak:8080
+  TZ: Africa/Tunis                    # otherwise the dates would be one hour late
+  JAVA_TOOL_OPTIONS: -Xmx384m         # memory limit of each Java service
+
+# "healthy" once the service answers on its port
+x-healthcheck: &healthcheck
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 60s
+
+# A microservice starts when these containers are ready
+x-needs: &needs
+  config-server:
+    condition: service_healthy
+  postgres:
+    condition: service_healthy
+  rabbitmq:
+    condition: service_healthy
+  keycloak:
+    condition: service_healthy
 
 services:
 
@@ -134,6 +176,192 @@ services:
       - pgadmin_data:/var/lib/pgadmin
     depends_on:
       postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------
+  # Eureka: the list of the running services (http://localhost:8761).
+  # ----------------------------------------------------------------
+  discovery-server:
+    build: ../discovery-server
+    container_name: discovery-server
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx256m
+    ports:
+      - "8761:8761"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fs", "http://localhost:8761/actuator/health"]
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------
+  # Config Server: gives each service its file of config-repo/.
+  # ----------------------------------------------------------------
+  config-server:
+    build: ../config-server
+    container_name: config-server
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      JAVA_TOOL_OPTIONS: -Xmx256m
+    ports:
+      - "8888:8888"
+    volumes:
+      - ../config-repo:/app/config-repo:ro
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fs", "http://localhost:8888/actuator/health"]
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------
+  # API Gateway: the only entry point of the website (http://localhost:8080).
+  # ----------------------------------------------------------------
+  api-gateway:
+    build: ../api-gateway
+    container_name: api-gateway
+    environment: *java-env
+    ports:
+      - "8080:8080"
+    depends_on:
+      config-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health"]
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------
+  # MS0 user-service (Node.js + MongoDB): the accounts.
+  # ----------------------------------------------------------------
+  user-service:
+    build: ../user-service
+    container_name: user-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      EUREKA_INSTANCE_IP: user-service        # the address given to the gateway
+      MONGO_URL: mongodb://mongodb:27017/user_db
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      KEYCLOAK_URL: http://keycloak:8080
+      TZ: Africa/Tunis
+    ports:
+      - "8089:8089"
+    depends_on:
+      config-server:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8089/actuator/health"]
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------
+  # MS1 candidate-service: the dossiers, skills and CVs of the candidates.
+  # ----------------------------------------------------------------
+  candidate-service:
+    build: ../candidate-service
+    container_name: candidate-service
+    environment: *java-env
+    ports:
+      - "8081:8081"
+    volumes:
+      - ../uploads:/app/uploads              # the CV files, the same folder as with IntelliJ
+    depends_on:
+      <<: *needs
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fs", "http://localhost:8081/actuator/health"]
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------
+  # MS2 job-service: the companies and the job offers.
+  # ----------------------------------------------------------------
+  job-service:
+    build: ../job-service
+    container_name: job-service
+    environment: *java-env
+    ports:
+      - "8082:8082"
+    depends_on:
+      <<: *needs
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fs", "http://localhost:8082/actuator/health"]
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------
+  # MS3 application-service: the applications and the interviews.
+  # ----------------------------------------------------------------
+  application-service:
+    build: ../application-service
+    container_name: application-service
+    environment:
+      <<: *java-env
+      EUREKA_INSTANCE_IP: application-service        # the address given to the other services
+    ports:
+      - "8083:8083"
+    depends_on:
+      <<: *needs
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fs", "http://localhost:8083/actuator/health"]
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------
+  # MS4 training-service: the trainings and the certificates.
+  # ----------------------------------------------------------------
+  training-service:
+    build: ../training-service
+    container_name: training-service
+    environment:
+      <<: *java-env
+      EUREKA_INSTANCE_IP: training-service        # the address given to the other services
+    ports:
+      - "8084:8084"
+    depends_on:
+      <<: *needs
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fs", "http://localhost:8084/actuator/health"]
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------
+  # MS5 reputation-service: the reviews, follow-ups and mediation.
+  # ----------------------------------------------------------------
+  reputation-service:
+    build: ../reputation-service
+    container_name: reputation-service
+    environment: *java-env
+    ports:
+      - "8085:8085"
+    depends_on:
+      <<: *needs
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "curl", "-fs", "http://localhost:8085/actuator/health"]
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------
+  # The Angular website, given by nginx (http://localhost:4200).
+  # ----------------------------------------------------------------
+  frontend:
+    build: ../frontend
+    container_name: frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      api-gateway:
         condition: service_healthy
     restart: unless-stopped
 

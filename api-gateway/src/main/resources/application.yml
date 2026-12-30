@@ -9,4 +9,4 @@ spring:
   config:
     # Ask the Config Server for the configuration.
     # The Config Server must be running BEFORE you start the gateway.
-    import: configserver:http://localhost:8888
+    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}

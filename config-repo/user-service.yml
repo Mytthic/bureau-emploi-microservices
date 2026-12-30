@@ -13,5 +13,6 @@ mongodb:
 
 # The client used to create and change the accounts in Keycloak
 keycloak:
+  realm-url: ${KEYCLOAK_URL:http://localhost:8180}/realms/bureau-emploi
   client-id: user-service
   client-secret: ${USER_SERVICE_SECRET:user-service-dev-secret}

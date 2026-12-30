@@ -22,8 +22,9 @@ export async function loadConfig() {
     mongoUrl: get('mongodb.url'),
     eurekaUrl: get('eureka.client.service-url.defaultZone'),
     issuer,
+    keysUrl: get('spring.security.oauth2.resourceserver.jwt.jwk-set-uri'),
     keycloak: {
-      issuer,
+      realmUrl: get('keycloak.realm-url'),
       clientId: get('keycloak.client-id'),
       clientSecret: get('keycloak.client-secret'),
     },

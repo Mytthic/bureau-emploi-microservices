@@ -10,9 +10,9 @@ const TECHNICAL_ROLES = ['offline_access', 'uma_authorization'];
  * It logs in with its own client (user-service), created by scripts/setup-keycloak.js.
  */
 export class KeycloakAdmin {
-  constructor({ issuer, clientId, clientSecret }) {
-    this.tokenUrl = `${issuer}/protocol/openid-connect/token`;
-    this.adminUrl = issuer.replace('/realms/', '/admin/realms/');
+  constructor({ realmUrl, clientId, clientSecret }) {
+    this.tokenUrl = `${realmUrl}/protocol/openid-connect/token`;
+    this.adminUrl = realmUrl.replace('/realms/', '/admin/realms/');
     this.clientId = clientId;
     this.clientSecret = clientSecret;
   }

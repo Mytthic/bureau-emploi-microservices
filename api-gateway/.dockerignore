@@ -1,0 +1,5 @@
+# Not sent to Docker when the image is built
+target
+uploads
+.idea
+*.md

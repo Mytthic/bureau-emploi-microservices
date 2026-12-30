@@ -23,13 +23,16 @@ spring:
     password: ${RABBITMQ_PASSWORD:rabbit_dev}
 
   # ---- Security: services check the JWT tokens issued by Keycloak ----
-  # issuer-uri = the realm that signs the tokens. Spring downloads the public
-  # keys from it and rejects any token not signed by this realm.
+  # issuer-uri  = the realm that signs the tokens: a token of another realm is rejected.
+  # jwk-set-uri = where the public keys of the realm are downloaded, to check the signature.
+  # Two settings, because in Docker the browser and the services do not use the same address:
+  # the browser logs in on http://localhost:8180, a container calls http://keycloak:8080.
   security:
     oauth2:
       resourceserver:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/bureau-emploi}
+          jwk-set-uri: ${KEYCLOAK_URL:http://localhost:8180}/realms/bureau-emploi/protocol/openid-connect/certs
 
   # ---- Database connection: common part (each service sets its own DB name) ----
   datasource:

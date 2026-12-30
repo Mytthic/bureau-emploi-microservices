@@ -65,7 +65,7 @@ copy .env.example .env
 Start the infrastructure (Postgres, RabbitMQ, Keycloak, pgAdmin):
 
 ```powershell
-docker compose up -d
+docker compose up -d keycloak rabbitmq mongodb pgadmin
 docker compose ps        # wait until everything is "healthy"
 ```
 
@@ -107,7 +107,7 @@ Clients: `frontend` (public, for Angular/React) and `api-gateway` (secret `api-g
 
 In IntelliJ, right-click each `pom.xml` → **Add as Maven Project** (first time only). Then start **in this order**, waiting for `Started ...` in the console each time:
 
-1. Docker containers (`docker compose up -d` in `docker/`)
+1. Docker containers (`docker compose up -d keycloak rabbitmq mongodb pgadmin` in `docker/`)
 2. `discovery-server` → `DiscoveryServerApplication` (8761)
 3. `config-server` → `ConfigServerApplication` (8888)
 4. `api-gateway` → `ApiGatewayApplication` (8080)

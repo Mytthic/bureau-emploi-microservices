@@ -8,7 +8,7 @@ spring:
     name: training-service
   config:
     # The Config Server must be running BEFORE this service starts.
-    import: configserver:http://localhost:8888
+    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
 
 # Address announced to Eureka. A PC's Wi-Fi address changes, so in dev we announce 127.0.0.1.
 eureka:

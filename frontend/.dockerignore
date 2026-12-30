@@ -1,0 +1,6 @@
+# Not sent to Docker when the image is built
+node_modules
+dist
+.angular
+.idea
+*.md

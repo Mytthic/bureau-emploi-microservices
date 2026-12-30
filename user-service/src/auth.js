@@ -2,8 +2,8 @@ import { createRemoteJWKSet, errors, jwtVerify } from 'jose';
 import { ApiError } from './errors.js';
 
 /** Returns a function that checks a Keycloak token (signature, issuer, date) and gives its content. */
-export function keycloakVerifier(issuer) {
-  const keys = createRemoteJWKSet(new URL(`${issuer}/protocol/openid-connect/certs`));
+export function keycloakVerifier(issuer, keysUrl) {
+  const keys = createRemoteJWKSet(new URL(keysUrl));
   return async (token) => (await jwtVerify(token, keys, { issuer })).payload;
 }
 

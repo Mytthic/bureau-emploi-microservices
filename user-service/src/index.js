@@ -14,7 +14,7 @@ try {
   const service = new UsersService(new KeycloakAdmin(config.keycloak), repository, events);
   const eureka = new EurekaClient(config.eurekaUrl, config.port);
 
-  const server = createApp(service, keycloakVerifier(config.issuer)).listen(config.port, async (error) => {
+  const server = createApp(service, keycloakVerifier(config.issuer, config.keysUrl)).listen(config.port, async (error) => {
     if (error) {
       console.error(`user-service cannot start: ${error.message}`);
       process.exit(1);
