@@ -13,11 +13,11 @@ app**, with the same layout, login and design, so the final integration is just 
 
 | Microservice | Your folder | URL in the app | Owner |
 |---|---|---|---|
-| MS1 candidate-service | [`features/candidates`](src/app/features/candidates/README.md) | `/candidates` | _TBD_ |
-| MS2 job-service | [`features/jobs`](src/app/features/jobs/README.md) | `/jobs` | _TBD_ |
-| MS3 application-service | [`features/applications`](src/app/features/applications/README.md) | `/applications` | _TBD_ |
-| MS4 training-service | [`features/trainings`](src/app/features/trainings/README.md) | `/trainings` | _TBD_ |
-| MS5 reputation-service | [`features/reputation`](src/app/features/reputation/README.md) | `/reputation` | ammouna |
+| MS1 candidate-service | [`features/candidates`](src/app/features/candidates/README.md) | `/candidates` | Eya Mallouli |
+| MS2 job-service | [`features/jobs`](src/app/features/jobs/README.md) | `/jobs` | Iyed Gharssalli |
+| MS3 application-service | [`features/applications`](src/app/features/applications/README.md) | `/applications` | Emna Zaidi |
+| MS4 training-service | [`features/trainings`](src/app/features/trainings/README.md) | `/trainings` | Mohamed Amine Mkaouem |
+| MS5 reputation-service | [`features/reputation`](src/app/features/reputation/README.md) | `/reputation` | Mohamed Aziz Abidi |
 
 **Golden rule: you only change files inside your own feature folder.** Everything else is shared.
 

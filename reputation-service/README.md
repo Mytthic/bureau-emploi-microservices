@@ -2,7 +2,7 @@
 
 Manages **reviews**, **recommendations**, **follow-ups**, **complaint requests**, **complaints**, **mediation** and mediation **agents**.
 
-**Owner:** _TBD_ (write your name here and in the main README)
+**Owner:** Mohamed Aziz Abidi
 
 ## What MS5 does (implemented)
 
@@ -57,7 +57,7 @@ Public only when you call the service directly on 8085 (not through the gateway)
 
 Every other path needs a valid token. `/api/admin/**` is reserved for `ADMIN`.
 
-Suggested roles for your endpoints: CANDIDAT / RECRUTEUR (write reviews, file complaints), AGENT_MEDIATION (handle complaints and mediation), ADMIN.
+Roles: CANDIDAT / RECRUTEUR (write reviews, file complaints), AGENT_MEDIATION (handle complaints and mediation), ADMIN.
 
 > Your controllers **must** use these path prefixes, otherwise the gateway won't route to you. Need a new prefix? Add it to your route in `config-repo/api-gateway.yml` and restart the gateway.
 
@@ -106,7 +106,7 @@ docker compose ps        # wait until everything is "healthy"
 | RabbitMQ UI | http://localhost:15672 | `admin` / `rabbit_dev` |
 | pgAdmin | http://localhost:5050 | `admin@example.com` / `pgadmin_dev` |
 | PostgreSQL | localhost:5432 (host `postgres` from pgAdmin) | `postgres` / `postgres_dev` |
-| MS0 test-service (template) | 8089 | |
+| MS0 user-service (Node.js) | 8089 | MongoDB, DB `user_db` |
 | MS1 candidate-service | 8081 | DB `candidate_db` |
 | MS2 job-service | 8082 | DB `job_db` |
 | MS3 application-service | 8083 | DB `application_db` |
@@ -123,7 +123,7 @@ docker compose ps        # wait until everything is "healthy"
 | nadia | nadia123 | AGENT_MEDIATION |
 | admin | admin123 | ADMIN |
 
-Clients: `frontend` (public, for Angular/React) and `api-gateway` (secret `api-gateway-dev-secret`, used by Postman to get tokens). New users who register get `CANDIDAT` automatically.
+Clients: `frontend` (public, for the website) and `api-gateway` (secret `api-gateway-dev-secret`, used by Postman to get tokens). New users who register get `CANDIDAT` automatically.
 
 **Shared versions** (use exactly these in your `pom.xml`): Spring Boot **3.5.16**, Spring Cloud **2025.0.3**, Java **17**, groupId `tn.bureauemploi`.
 
@@ -139,119 +139,9 @@ In IntelliJ, right-click each `pom.xml` → **Add as Maven Project** (first time
 
 > IntelliJ error *"release version 17 not supported"* / language level: **File → Project Structure → Project**: SDK = 17, Language level = 17. Then **Settings → Build → Compiler → Java Compiler**: target bytecode 17.
 
-## 4. How MS0 (test-service) works, and why you copy it
-
-`test-service` is a tiny working service that proves the chain **Keycloak → Gateway → Eureka → service**. Run it and call it once to see that your setup works:
-
-1. Postman → **Import** → `docs/postman/bureau-emploi.postman_collection.json`
-2. Send **1. Keycloak tokens → Token ahmed** (the token is saved automatically)
-3. Send **Whole chain test → GET /api/test/hello** → `"Hello ahmed, the whole chain works!"`
-
-It already contains everything a service needs: Eureka registration, config from the Config Server, JWT validation and Keycloak roles. **You start your service by copying it.**
-
-## 5. Create reputation-service from the template
-
-1. **Copy** the content of `test-service/` into `reputation-service/`, **except** `target/` and `README.md` (keep this guide!).
-2. **`pom.xml`**: change
-   - `<artifactId>test-service</artifactId>` → `<artifactId>reputation-service</artifactId>`
-   - `<name>` and `<description>`
-   - add the database dependencies:
-
-   ```xml
-   <!-- JPA / Hibernate: map Java classes (@Entity) to tables -->
-   <dependency>
-       <groupId>org.springframework.boot</groupId>
-       <artifactId>spring-boot-starter-data-jpa</artifactId>
-   </dependency>
-   <!-- PostgreSQL driver -->
-   <dependency>
-       <groupId>org.postgresql</groupId>
-       <artifactId>postgresql</artifactId>
-       <scope>runtime</scope>
-   </dependency>
-   <!-- Validation: @NotBlank, @Email... on your DTOs -->
-   <dependency>
-       <groupId>org.springframework.boot</groupId>
-       <artifactId>spring-boot-starter-validation</artifactId>
-   </dependency>
-   <!-- H2: small in-memory database, used ONLY by the tests (so `mvnw package` works without Postgres) -->
-   <dependency>
-       <groupId>com.h2database</groupId>
-       <artifactId>h2</artifactId>
-       <scope>test</scope>
-   </dependency>
-   <!-- Optional: Lombok (@Getter, @Setter...) -->
-   <dependency>
-       <groupId>org.projectlombok</groupId>
-       <artifactId>lombok</artifactId>
-       <optional>true</optional>
-   </dependency>
-   ```
-
-3. **Package**: in IntelliJ, right-click `tn.bureauemploi.testservice` → **Refactor → Rename** → `reputationservice` (same in `src/test`). Rename `TestServiceApplication` → `ReputationServiceApplication`.
-4. **Delete** `web/HelloController.java` (or keep it a moment to test).
-5. **`src/main/resources/application.yml`**: change only the name:
-
-   ```yaml
-   spring:
-     application:
-       name: reputation-service
-     config:
-       import: configserver:http://localhost:8888
-   ```
-
-6. **`src/test/resources/application.yml`**: change the name too (`name: reputation-service`). Nothing else: thanks to the H2 test dependency, tests use an in-memory database instead of Postgres.
-
-7. **Nothing to do in `config-repo`**: `config-repo/reputation-service.yml` already sets port 8085 and `reputation_db`. Shared settings (Eureka, RabbitMQ, Keycloak, JPA `ddl-auto: update`, `show-sql: true`) come from `config-repo/application.yml`.
-8. In IntelliJ: right-click `reputation-service/pom.xml` → **Add as Maven Project**, then run `ReputationServiceApplication`.
-
-**Check it works:**
-- http://localhost:8761 shows `REPUTATION-SERVICE` as UP (wait ~30 s)
-- http://localhost:8085/actuator/health → `{"status":"UP"}`
-- After you add an `@Entity`, its table appears in `reputation_db` (pgAdmin)
-
-## 6. Suggested code structure
-
-```
-src/main/java/tn/bureauemploi/reputationservice/
-├── ReputationServiceApplication.java
-├── entity/        @Entity classes (tables)               e.g. Review.java
-├── repository/    interfaces extends JpaRepository       e.g. ReviewRepository.java
-├── dto/           what the API receives / returns        e.g. ReviewRequest.java, ReviewResponse.java
-├── service/       business logic (@Service)              e.g. ReviewService.java
-├── web/           REST controllers (@RestController)     e.g. ReviewController.java
-├── client/        OpenFeign clients to other services
-├── messaging/     RabbitMQ publishers / listeners
-└── security/      SecurityConfig + KeycloakRoleConverter (copied, don't change)
-```
-
-Minimal example:
-
-```java
-@Entity
-public class Review {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-    private String ownerId;   // Keycloak user id (jwt.getSubject())
-    // ... your fields, getters/setters
-}
-
-public interface ReviewRepository extends JpaRepository<Review, Long> {}
-
-@RestController
-@RequestMapping("/api/reviews")
-public class ReviewController {
-    private final ReviewRepository repo;
-    public ReviewController(ReviewRepository repo) { this.repo = repo; }
-
-    @GetMapping
-    public List<Review> all() { return repo.findAll(); }
-}
-```
-
 ## Security: who is the user, which role?
 
-The gateway checks the token first, then forwards the header `Authorization: Bearer <token>` to your service, and your service checks it again (`SecurityConfig`, copied from test-service). Keycloak roles become Spring roles: `CANDIDAT` → `ROLE_CANDIDAT`.
+The gateway checks the token first, then forwards the header `Authorization: Bearer <token>` to your service, and your service checks it again (`SecurityConfig`). Keycloak roles become Spring roles: `CANDIDAT` → `ROLE_CANDIDAT`.
 
 ```java
 // Only some roles can call a method (works thanks to @EnableMethodSecurity)
@@ -275,75 +165,20 @@ public Map<String, Object> me(@AuthenticationPrincipal Jwt jwt) {
 
 > Store `jwt.getSubject()` (the Keycloak user id) in your tables to link data to a user, e.g. `ownerId`.
 
-## Who you talk to
+## How it works with the other services
 
-You may call **candidate-service** / **job-service** with OpenFeign to check who is reviewed, and listen to RabbitMQ events (e.g. "application accepted") to create follow-ups.
+**OpenFeign:** it calls job-service (`CompanyDirectory`: does the company exist?) and candidate-service (`CandidateDirectory`: does the
+candidate exist?). If one of them is stopped: 503.
 
-## Talking to other services
+**RabbitMQ:** it receives `application.accepted` (opens a follow-up), `user.updated` and `user.deleted`, and publishes `complaint.opened`.
+See [EVENTS.md](EVENTS.md).
 
-**Synchronous (OpenFeign)**: you need an answer now (e.g. "does this job exist?").
-
-Add to `pom.xml`:
-
-```xml
-<dependency>
-    <groupId>org.springframework.cloud</groupId>
-    <artifactId>spring-cloud-starter-openfeign</artifactId>
-</dependency>
-```
-
-Add `@EnableFeignClients` on your `...Application` class, then:
-
-```java
-// "job-service" = the name in Eureka. No URL, no port: Eureka finds it.
-@FeignClient(name = "job-service")
-public interface JobClient {
-    @GetMapping("/api/jobs/{id}")
-    JobDto getJob(@PathVariable Long id);
-}
-```
-
-Pass the user's token along, otherwise the other service answers 401:
-
-```java
-@Configuration
-public class FeignTokenRelayConfig {
-    @Bean
-    public RequestInterceptor bearerTokenRelay() {
-        return template -> {
-            var attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-            if (attrs != null) {
-                String auth = attrs.getRequest().getHeader("Authorization");
-                if (auth != null) template.header("Authorization", auth);
-            }
-        };
-    }
-}
-```
-
-**Asynchronous (RabbitMQ)**: you announce something happened and don't wait (e.g. "application created"). Connection settings are already in `config-repo/application.yml`.
-
-```xml
-<dependency>
-    <groupId>org.springframework.boot</groupId>
-    <artifactId>spring-boot-starter-amqp</artifactId>
-</dependency>
-```
-
-```java
-// Publish
-rabbitTemplate.convertAndSend("bureau.exchange", "application.created", event);
-
-// Listen (in another service)
-@RabbitListener(queues = "application.created.queue")
-public void onApplicationCreated(ApplicationCreatedEvent event) { ... }
-```
-
-Agree with the team on exchange, routing-key and event names, and write them in `docs/`. Add a `Jackson2JsonMessageConverter` bean so events are sent as JSON.
+The whole picture, with scenarios to try: [docs/architecture.md](../docs/architecture.md).
 
 ## Testing your endpoints
 
-- **Postman**: get a token (folder *1. Keycloak tokens*), then call `http://localhost:8080/api/reviews` with *Bearer Token* = `{{token}}`. The collection already has a request for each of your paths (folder *3. Gateway - routes*).
+- **Swagger**: http://localhost:8080/swagger-ui.html (all the services) or http://localhost:8085/swagger-ui.html. Click **Authorize** and paste a token.
+- **Postman**: import `docs/postman/bureau-emploi.postman_collection.json`, then right-click it → **Run**. To send one request alone, first log in with the folder *1. Log in*.
 - **Debug directly** on `http://localhost:8085`: still needs the token.
 - **pgAdmin**: check rows in `reputation_db`.
 - Add your own requests to the Postman collection and commit it, so the team can test your service.

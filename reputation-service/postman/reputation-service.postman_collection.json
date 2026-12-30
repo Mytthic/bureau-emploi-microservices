@@ -2,7 +2,7 @@
   "info": {
     "name": "MS5 - Reputation Service",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Tests for reputation-service, one folder per build step.\n\nHow to use:\n1) Start Docker, discovery-server, config-server, api-gateway and reputation-service.\n2) Right-click the collection -> Run (Collection Runner): it runs '0. Keycloak tokens' first, then every step in order, and shows green/red tests.\nOr run requests one by one: always run folder 0 first."
+    "description": "Tests of reputation-service, one folder per feature.\n\nThe whole project must be running. Right-click the collection -> Run: it logs in, then plays every folder in order (about 20 seconds).\nTo send one request alone, first run the folder 0.\n\nThe last folder removes the test reviews and deletes the two test candidates. The closed cases and the follow-ups stay in the history of nadia."
   },
   "variable": [
     {
@@ -34,7 +34,7 @@
       "value": "http://localhost:8761"
     },
     {
-      "key": "token_ahmed",
+      "key": "token_lina",
       "value": ""
     },
     {
@@ -62,10 +62,6 @@
       "value": ""
     },
     {
-      "key": "company2_id",
-      "value": ""
-    },
-    {
       "key": "review_id",
       "value": ""
     },
@@ -74,7 +70,7 @@
       "value": ""
     },
     {
-      "key": "sub_ahmed",
+      "key": "sub_lina",
       "value": ""
     },
     {
@@ -174,74 +170,14 @@
       "value": ""
     },
     {
-      "key": "dash_company_id",
-      "value": ""
-    },
-    {
       "key": "wait_tries",
       "value": "0"
     }
   ],
   "item": [
     {
-      "name": "0. Keycloak tokens (run first)",
+      "name": "0. Log in and new candidates (run first)",
       "item": [
-        {
-          "name": "Token ahmed (CANDIDAT)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// Saves the token in 'token_ahmed' and the Keycloak id (sub) in 'sub_ahmed'",
-                  "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token_ahmed', body.access_token);",
-                  "// the middle part of a JWT is the payload, base64url-encoded",
-                  "let part = body.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
-                  "part += '='.repeat((4 - part.length % 4) % 4);",
-                  "pm.collectionVariables.set('sub_ahmed', JSON.parse(atob(part)).sub);",
-                  "pm.test('token received for ahmed', () => pm.expect(body.access_token).to.be.a('string'));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
-                {
-                  "key": "client_id",
-                  "value": "{{client_id}}"
-                },
-                {
-                  "key": "client_secret",
-                  "value": "{{client_secret}}"
-                },
-                {
-                  "key": "grant_type",
-                  "value": "password"
-                },
-                {
-                  "key": "username",
-                  "value": "ahmed"
-                },
-                {
-                  "key": "password",
-                  "value": "ahmed123"
-                },
-                {
-                  "key": "scope",
-                  "value": "openid"
-                }
-              ]
-            },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as ahmed (role CANDIDAT) and stores the token for the gateway requests."
-          }
-        },
         {
           "name": "Token sarah (RECRUTEUR)",
           "event": [
@@ -465,9 +401,299 @@
             "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
             "description": "Logs in as admin (role ADMIN) and stores the token for the gateway requests."
           }
+        },
+        {
+          "name": "Lina signs up as a candidate",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// two new candidates at each run, so the collection can be run many times",
+                  "pm.collectionVariables.set('run', String(Date.now()).slice(-7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('user_lina', b.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{gateway_url}}/api/users/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"lina{{run}}\",\n  \"firstName\": \"Lina\",\n  \"lastName\": \"Gharbi\",\n  \"email\": \"lina{{run}}@example.com\",\n  \"password\": \"secret123\",\n  \"role\": \"CANDIDAT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Lina logs in",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Saves the token in 'token_lina' and the Keycloak id (sub) in 'sub_lina'",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('token_lina', body.access_token);",
+                  "// the middle part of a JWT is the payload, base64url-encoded",
+                  "let part = body.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "part += '='.repeat((4 - part.length % 4) % 4);",
+                  "pm.collectionVariables.set('sub_lina', JSON.parse(atob(part)).sub);",
+                  "pm.test('lina is logged in', () => pm.expect(body.access_token).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
+            "description": "",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "{{client_id}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "username",
+                  "value": "lina{{run}}"
+                },
+                {
+                  "key": "password",
+                  "value": "secret123"
+                },
+                {
+                  "key": "scope",
+                  "value": "openid"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lina creates a dossier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_lina}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/candidates/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Lina\",\n  \"lastName\": \"Gharbi\",\n  \"city\": \"Tunis\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Karim signs up as a candidate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('user_karim', b.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{gateway_url}}/api/users/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"karim{{run}}\",\n  \"firstName\": \"Karim\",\n  \"lastName\": \"Jaziri\",\n  \"email\": \"karim{{run}}@example.com\",\n  \"password\": \"secret123\",\n  \"role\": \"CANDIDAT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Karim logs in",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Saves the token in 'token_karim' and the Keycloak id (sub) in 'sub_karim'",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('token_karim', body.access_token);",
+                  "// the middle part of a JWT is the payload, base64url-encoded",
+                  "let part = body.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "part += '='.repeat((4 - part.length % 4) % 4);",
+                  "pm.collectionVariables.set('sub_karim', JSON.parse(atob(part)).sub);",
+                  "pm.test('karim is logged in', () => pm.expect(body.access_token).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
+            "description": "",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "{{client_id}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "username",
+                  "value": "karim{{run}}"
+                },
+                {
+                  "key": "password",
+                  "value": "secret123"
+                },
+                {
+                  "key": "scope",
+                  "value": "openid"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Karim creates a dossier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_karim}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/candidates/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Karim\",\n  \"lastName\": \"Jaziri\",\n  \"city\": \"Tunis\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ],
-      "description": "Logs in the 5 test users. Each token is stored in its own variable (token_ahmed, token_sarah, token_nadia...). Tokens expire after 30 min: run this folder again if you get 401."
+      "description": "Logs in the test users and creates two new candidates with a dossier, Lina and Karim. Each token is stored in its own variable (token_lina, token_sarah...). A token is valid for 30 minutes. The last folder deletes the two candidates. sarah needs a verified company."
     },
     {
       "name": "Step 1 - Setup (service is up)",
@@ -557,7 +783,7 @@
           }
         },
         {
-          "name": "Gateway as ahmed -> 200 (whole chain works)",
+          "name": "Gateway as lina -> 200 (whole chain works)",
           "event": [
             {
               "listen": "test",
@@ -591,7 +817,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -628,7 +854,7 @@
     },
     {
       "name": "Step 3 - Agents",
-      "description": "Agent profiles (/api/agents). Runs as nadia (AGENT_MEDIATION), ahmed (CANDIDAT) and admin (ADMIN). Saves nadia's agent id in {{agent_id}}. Can be run many times: the first request accepts 201 or 409.",
+      "description": "Agent profiles (/api/agents). Runs as nadia (AGENT_MEDIATION), lina (CANDIDAT) and admin (ADMIN). Saves nadia's agent id in {{agent_id}}. Can be run many times: the first request accepts 201 or 409.",
       "item": [
         {
           "name": "nadia creates her agent profile -> 201 (409 if already done)",
@@ -800,7 +1026,7 @@
           }
         },
         {
-          "name": "ahmed (CANDIDAT) creates an agent profile -> 403",
+          "name": "lina (CANDIDAT) creates an agent profile -> 403",
           "event": [
             {
               "listen": "test",
@@ -825,7 +1051,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -875,7 +1101,7 @@
           }
         },
         {
-          "name": "ahmed lists agents -> 403",
+          "name": "lina lists agents -> 403",
           "event": [
             {
               "listen": "test",
@@ -895,7 +1121,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -1134,18 +1360,18 @@
     },
     {
       "name": "Step 4 - Company reviews",
-      "description": "Whole life cycle of a review: ahmed posts, nadia moderates, sarah replies and disputes, nadia decides. Needs Step 3 (nadia's agent profile). Re-runnable: a new fake company id is generated each run.",
+      "description": "Whole life cycle of a review: lina posts, nadia moderates, sarah replies and disputes, nadia decides. Needs Step 3 (the agent profile of nadia).",
       "item": [
         {
-          "name": "ahmed reviews a company -> 201 PENDING",
+          "name": "lina reviews a company -> 201 PENDING",
           "event": [
             {
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// fake company id (MS2 not ready yet): a new one each run",
-                  "pm.collectionVariables.set('company_id', pm.variables.replaceIn('{{$guid}}'));"
+                  "// the company of sarah: reputation-service checks with OpenFeign that it exists",
+                  "pm.collectionVariables.set('company_id', pm.collectionVariables.get('sub_sarah'));"
                 ]
               }
             },
@@ -1176,13 +1402,13 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
             },
             "url": "{{gateway_url}}/api/reviews",
-            "description": "A new random company id is generated each run (pre-request script), so the collection can be run many times.",
+            "description": "reputation-service asks job-service if the company exists (OpenFeign).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"recruiterId\": \"{{company_id}}\",\n  \"rating\": 2,\n  \"comment\": \"Good team, but we work 12 hours a day.\"\n}",
@@ -1195,7 +1421,50 @@
           }
         },
         {
-          "name": "ahmed reviews the same company again -> 409",
+          "name": "A company that does not exist -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_karim}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/reviews",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recruiterId\": \"{{$guid}}\",\n  \"rating\": 3,\n  \"comment\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "lina reviews the same company again -> 409",
           "event": [
             {
               "listen": "test",
@@ -1220,7 +1489,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -1265,7 +1534,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -1336,7 +1605,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('empty list', () => pm.expect(pm.response.json()).to.have.length(0));"
+                  "const r = pm.response.json().find(x => x.id === pm.collectionVariables.get('review_id'));",
+                  "pm.test('not in the public list', () => pm.expect(r).to.eql(undefined));"
                 ]
               }
             }
@@ -1359,7 +1629,7 @@
           }
         },
         {
-          "name": "ahmed sees his own reviews (PENDING)",
+          "name": "lina sees the review (PENDING)",
           "event": [
             {
               "listen": "test",
@@ -1381,7 +1651,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -1422,7 +1692,7 @@
           }
         },
         {
-          "name": "ahmed reads the moderation queue -> 403",
+          "name": "lina reads the moderation queue -> 403",
           "event": [
             {
               "listen": "test",
@@ -1442,7 +1712,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -1496,7 +1766,7 @@
           }
         },
         {
-          "name": "ahmed moderates -> 403",
+          "name": "lina moderates -> 403",
           "event": [
             {
               "listen": "test",
@@ -1521,7 +1791,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -1683,10 +1953,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "const list = pm.response.json();",
-                  "pm.test('one review', () => pm.expect(list).to.have.length(1));",
-                  "pm.test('author id is hidden', () => pm.expect(list[0]).to.not.have.property('authorKeycloakId'));",
-                  "pm.test('moderation note is hidden', () => pm.expect(list[0]).to.not.have.property('moderationNote'));"
+                  "const r = pm.response.json().find(x => x.id === pm.collectionVariables.get('review_id'));",
+                  "pm.test('author id is hidden', () => pm.expect(r).to.not.have.property('authorKeycloakId'));",
+                  "pm.test('moderation note is hidden', () => pm.expect(r).to.not.have.property('moderationNote'));"
                 ]
               }
             }
@@ -1699,7 +1968,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -1754,7 +2023,7 @@
           }
         },
         {
-          "name": "ahmed disputes -> 403",
+          "name": "lina disputes -> 403",
           "event": [
             {
               "listen": "test",
@@ -1779,7 +2048,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -1852,7 +2121,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('status DISPUTED, not hidden', () => pm.expect(pm.response.json()[0].status).to.eql('DISPUTED'));"
+                  "const r = pm.response.json().find(x => x.id === pm.collectionVariables.get('review_id'));",
+                  "pm.test('status DISPUTED, not hidden', () => pm.expect(r.status).to.eql('DISPUTED'));"
                 ]
               }
             }
@@ -1865,7 +2135,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -1875,7 +2145,7 @@
           }
         },
         {
-          "name": "nadia keeps the review -> 200 PUBLISHED",
+          "name": "nadia removes the review -> 200 REJECTED",
           "event": [
             {
               "listen": "test",
@@ -1883,7 +2153,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('status is PUBLISHED', () => pm.expect(pm.response.json().status).to.eql(\"PUBLISHED\"));"
+                  "pm.test('status is REJECTED', () => pm.expect(pm.response.json().status).to.eql('REJECTED'));"
                 ]
               }
             }
@@ -1907,10 +2177,10 @@
               ]
             },
             "url": "{{gateway_url}}/api/reviews/{{review_id}}/moderate",
-            "description": "",
+            "description": "nadia can also keep it (decision APPROVE).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": \"APPROVE\",\n  \"authorVerified\": true,\n  \"note\": \"Dispute examined: timesheets confirm the review\"\n}",
+              "raw": "{\n  \"decision\": \"REJECT\",\n  \"authorVerified\": true,\n  \"note\": \"Dispute examined: the timesheets show 8 hours a day\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1920,17 +2190,8 @@
           }
         },
         {
-          "name": "ahmed reviews a 2nd company -> 201",
+          "name": "karim reviews the same company -> 201",
           "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.collectionVariables.set('company2_id', pm.variables.replaceIn('{{$guid}}'));"
-                ]
-              }
-            },
             {
               "listen": "test",
               "script": {
@@ -1955,7 +2216,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_karim}}",
                   "type": "string"
                 }
               ]
@@ -1964,7 +2225,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"recruiterId\": \"{{company2_id}}\",\n  \"rating\": 1,\n  \"comment\": \"Terrible place!!!\"\n}",
+              "raw": "{\n  \"recruiterId\": \"{{company_id}}\",\n  \"rating\": 1,\n  \"comment\": \"Terrible place!!!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2019,7 +2280,7 @@
           }
         },
         {
-          "name": "ahmed sees why it was rejected",
+          "name": "karim sees why it was rejected",
           "event": [
             {
               "listen": "test",
@@ -2041,7 +2302,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_karim}}",
                   "type": "string"
                 }
               ]
@@ -2051,7 +2312,7 @@
           }
         },
         {
-          "name": "Rejected is final: publish -> 409",
+          "name": "nadia cannot publish a rejected review -> 409",
           "event": [
             {
               "listen": "test",
@@ -2082,7 +2343,7 @@
               ]
             },
             "url": "{{gateway_url}}/api/reviews/{{review2_id}}/moderate",
-            "description": "",
+            "description": "The author corrects it first (Step 9).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"decision\": \"APPROVE\",\n  \"authorVerified\": true\n}",
@@ -2095,7 +2356,7 @@
           }
         },
         {
-          "name": "Public list of 2nd company is empty",
+          "name": "Public list: the rejected review is not there",
           "event": [
             {
               "listen": "test",
@@ -2103,7 +2364,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('rejected review not shown', () => pm.expect(pm.response.json()).to.have.length(0));"
+                  "pm.test('rejected review not shown', () => pm.expect(pm.response.json().map(r => r.id)).to.not.include(pm.collectionVariables.get('review2_id')));"
                 ]
               }
             }
@@ -2121,7 +2382,7 @@
                 }
               ]
             },
-            "url": "{{gateway_url}}/api/reviews/company/{{company2_id}}",
+            "url": "{{gateway_url}}/api/reviews/company/{{company_id}}",
             "description": ""
           }
         }
@@ -2129,10 +2390,10 @@
     },
     {
       "name": "Step 5 - Recommendations",
-      "description": "Professional references about ahmed: sarah writes, nadia moderates, recruiters read the approved ones, ahmed disputes. Needs folder 0 (saves {{sub_ahmed}}) and Step 3 (nadia's agent profile).",
+      "description": "Professional references about lina: sarah writes, nadia moderates, recruiters read the approved ones, lina disputes. Needs folder 0 (saves {{sub_lina}}) and Step 3 (nadia's agent profile).",
       "item": [
         {
-          "name": "sarah recommends ahmed -> 201 PENDING",
+          "name": "sarah recommends lina -> 201 PENDING",
           "event": [
             {
               "listen": "test",
@@ -2165,10 +2426,10 @@
               ]
             },
             "url": "{{gateway_url}}/api/recommendations",
-            "description": "Standalone mode: ahmed's candidateId = his Keycloak id ({{sub_ahmed}}, saved by folder 0).",
+            "description": "Standalone mode: the candidateId = his Keycloak id ({{sub_lina}}, saved by folder 0).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"candidateId\": \"{{sub_ahmed}}\",\n  \"professionalRelationship\": \"His manager at TechSolutions (2023-2025)\",\n  \"content\": \"Ahmed is reliable, learns fast and works well in a team.\"\n}",
+              "raw": "{\n  \"candidateId\": \"{{sub_lina}}\",\n  \"professionalRelationship\": \"Former manager (2023-2025)\",\n  \"content\": \"Lina is reliable, learns fast and works well in a team.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2178,7 +2439,7 @@
           }
         },
         {
-          "name": "ahmed recommends himself -> 409",
+          "name": "lina writes a recommendation about the same person -> 409",
           "event": [
             {
               "listen": "test",
@@ -2203,7 +2464,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -2212,7 +2473,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"candidateId\": \"{{sub_ahmed}}\",\n  \"professionalRelationship\": \"His manager at TechSolutions (2023-2025)\",\n  \"content\": \"Ahmed is reliable, learns fast and works well in a team.\"\n}",
+              "raw": "{\n  \"candidateId\": \"{{sub_lina}}\",\n  \"professionalRelationship\": \"Former manager (2023-2025)\",\n  \"content\": \"Lina is reliable, learns fast and works well in a team.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2257,7 +2518,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"candidateId\": \"{{sub_ahmed}}\",\n  \"professionalRelationship\": \"Manager\"\n}",
+              "raw": "{\n  \"candidateId\": \"{{sub_lina}}\",\n  \"professionalRelationship\": \"Manager\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2301,7 +2562,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"candidateId\": \"{{sub_ahmed}}\",\n  \"professionalRelationship\": \"His manager at TechSolutions (2023-2025)\",\n  \"content\": \"Ahmed is reliable, learns fast and works well in a team.\"\n}",
+              "raw": "{\n  \"candidateId\": \"{{sub_lina}}\",\n  \"professionalRelationship\": \"Former manager (2023-2025)\",\n  \"content\": \"Lina is reliable, learns fast and works well in a team.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2311,7 +2572,7 @@
           }
         },
         {
-          "name": "sarah reads ahmed's references: PENDING not shown",
+          "name": "sarah reads the references: PENDING not shown",
           "event": [
             {
               "listen": "test",
@@ -2337,12 +2598,12 @@
                 }
               ]
             },
-            "url": "{{gateway_url}}/api/recommendations/candidate/{{sub_ahmed}}",
+            "url": "{{gateway_url}}/api/recommendations/candidate/{{sub_lina}}",
             "description": ""
           }
         },
         {
-          "name": "ahmed sees what is written about him",
+          "name": "lina sees the recommendations",
           "event": [
             {
               "listen": "test",
@@ -2364,7 +2625,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -2437,7 +2698,7 @@
           }
         },
         {
-          "name": "ahmed disputes a PENDING one -> 409",
+          "name": "lina disputes a PENDING one -> 409",
           "event": [
             {
               "listen": "test",
@@ -2462,7 +2723,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -2571,7 +2832,7 @@
           }
         },
         {
-          "name": "sarah reads ahmed's references: visible, author hidden",
+          "name": "sarah reads the references: visible, author hidden",
           "event": [
             {
               "listen": "test",
@@ -2599,7 +2860,7 @@
                 }
               ]
             },
-            "url": "{{gateway_url}}/api/recommendations/candidate/{{sub_ahmed}}",
+            "url": "{{gateway_url}}/api/recommendations/candidate/{{sub_lina}}",
             "description": ""
           }
         },
@@ -2629,7 +2890,7 @@
                 }
               ]
             },
-            "url": "{{gateway_url}}/api/recommendations/candidate/{{sub_ahmed}}",
+            "url": "{{gateway_url}}/api/recommendations/candidate/{{sub_lina}}",
             "description": "Access limited to recruiters, agents and admin."
           }
         },
@@ -2713,7 +2974,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"candidateId\": \"{{$guid}}\",\n  \"professionalRelationship\": \"Former intern supervisor\",\n  \"content\": \"Very motivated.\"\n}",
+              "raw": "{\n  \"candidateId\": \"{{sub_karim}}\",\n  \"professionalRelationship\": \"Former intern supervisor\",\n  \"content\": \"Very motivated.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2767,7 +3028,7 @@
           }
         },
         {
-          "name": "ahmed disputes a recommendation about someone else -> 403",
+          "name": "lina disputes a recommendation about someone else -> 403",
           "event": [
             {
               "listen": "test",
@@ -2793,7 +3054,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -2812,7 +3073,7 @@
           }
         },
         {
-          "name": "ahmed disputes his recommendation -> 200 DISPUTED",
+          "name": "lina disputes the recommendation -> 200 DISPUTED",
           "event": [
             {
               "listen": "test",
@@ -2838,7 +3099,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -2883,7 +3144,7 @@
                 }
               ]
             },
-            "url": "{{gateway_url}}/api/recommendations/candidate/{{sub_ahmed}}",
+            "url": "{{gateway_url}}/api/recommendations/candidate/{{sub_lina}}",
             "description": ""
           }
         },
@@ -2933,7 +3194,7 @@
           }
         },
         {
-          "name": "ahmed sees it is REJECTED",
+          "name": "lina sees it is REJECTED",
           "event": [
             {
               "listen": "test",
@@ -2955,7 +3216,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -2971,7 +3232,7 @@
       "description": "A: request -> review -> official complaint -> mediation actions -> resolved.  B: motivated rejection.  C: escalation to an authority. Needs folder 0 and Step 3.",
       "item": [
         {
-          "name": "A1 ahmed sends a complaint request -> 201 SUBMITTED",
+          "name": "A1 lina sends a complaint request -> 201 SUBMITTED",
           "event": [
             {
               "listen": "test",
@@ -2998,7 +3259,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -3043,7 +3304,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -3106,7 +3367,7 @@
           }
         },
         {
-          "name": "A4 ahmed follows his requests",
+          "name": "A4 lina follows the requests",
           "event": [
             {
               "listen": "test",
@@ -3128,7 +3389,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -3169,7 +3430,7 @@
           }
         },
         {
-          "name": "A6 ahmed approves -> 403",
+          "name": "A6 lina approves -> 403",
           "event": [
             {
               "listen": "test",
@@ -3194,7 +3455,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -3427,7 +3688,7 @@
           }
         },
         {
-          "name": "A12 ahmed sees his complaint was opened",
+          "name": "A12 lina sees that the complaint was opened",
           "event": [
             {
               "listen": "test",
@@ -3449,7 +3710,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -3459,7 +3720,7 @@
           }
         },
         {
-          "name": "A13 ahmed reads the complaint -> 403 (confidential)",
+          "name": "A13 lina reads the complaint -> 403 (confidential)",
           "event": [
             {
               "listen": "test",
@@ -3479,7 +3740,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -3569,7 +3830,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"actionType\": \"CONTACT_CANDIDATE\",\n  \"description\": \"Phone call with Ahmed: he showed his timesheets for the last 4 weeks.\",\n  \"outcome\": \"Evidence received\"\n}",
+              "raw": "{\n  \"actionType\": \"CONTACT_CANDIDATE\",\n  \"description\": \"Phone call with Lina, with the timesheets for the last 4 weeks.\",\n  \"outcome\": \"Evidence received\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3865,7 +4126,7 @@
           }
         },
         {
-          "name": "A23 ahmed sees the complaint is RESOLVED",
+          "name": "A23 lina sees the complaint is RESOLVED",
           "event": [
             {
               "listen": "test",
@@ -3887,7 +4148,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -3959,7 +4220,7 @@
           }
         },
         {
-          "name": "B1 ahmed sends a 2nd request",
+          "name": "B1 lina sends a 2nd request",
           "event": [
             {
               "listen": "test",
@@ -3985,7 +4246,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -4123,7 +4384,7 @@
           }
         },
         {
-          "name": "B5 ahmed sees the reason and his options",
+          "name": "B5 lina sees the reason and the options",
           "event": [
             {
               "listen": "test",
@@ -4146,7 +4407,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -4156,7 +4417,7 @@
           }
         },
         {
-          "name": "C1 ahmed sends a 3rd request",
+          "name": "C1 lina sends a 3rd request",
           "event": [
             {
               "listen": "test",
@@ -4182,7 +4443,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -4310,7 +4571,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"actionType\": \"JOINT_MEETING\",\n  \"description\": \"Meeting with Ahmed and the company.\",\n  \"outcome\": \"The company refuses to pay\"\n}",
+              "raw": "{\n  \"actionType\": \"JOINT_MEETING\",\n  \"description\": \"Meeting with Lina and the company.\",\n  \"outcome\": \"The company refuses to pay\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4444,10 +4705,10 @@
     },
     {
       "name": "Step 7 - Follow-ups after hiring",
-      "description": "nadia opens a follow-up (PENDING_CONFIRMATION), confirms the real hire (ACTIVE), ahmed links a complaint to it, nadia closes it. Needs folder 0 and Step 3.",
+      "description": "nadia opens a follow-up (PENDING_CONFIRMATION), confirms the real hire (ACTIVE), lina links a complaint to it, nadia closes it. Needs folder 0 and Step 3.",
       "item": [
         {
-          "name": "nadia opens a follow-up for ahmed -> 201 PENDING_CONFIRMATION",
+          "name": "nadia opens a follow-up for lina -> 201 PENDING_CONFIRMATION",
           "event": [
             {
               "listen": "prerequest",
@@ -4491,10 +4752,10 @@
               ]
             },
             "url": "{{gateway_url}}/api/follow-ups",
-            "description": "A new fake applicationId each run (MS3 not ready). candidateId = ahmed's Keycloak id.",
+            "description": "A new fake applicationId each run (MS3 not ready). candidateId = the Keycloak id.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"applicationId\": \"{{application_id}}\",\n  \"candidateId\": \"{{sub_ahmed}}\",\n  \"recruiterId\": \"{{sub_sarah}}\",\n  \"notes\": \"Application accepted by TechSolutions\"\n}",
+              "raw": "{\n  \"applicationId\": \"{{application_id}}\",\n  \"candidateId\": \"{{sub_lina}}\",\n  \"recruiterId\": \"{{sub_sarah}}\",\n  \"notes\": \"Application accepted by TechSolutions\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4538,7 +4799,7 @@
             "description": "One follow-up per accepted application.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"applicationId\": \"{{application_id}}\",\n  \"candidateId\": \"{{sub_ahmed}}\",\n  \"recruiterId\": \"{{sub_sarah}}\",\n  \"notes\": \"Application accepted by TechSolutions\"\n}",
+              "raw": "{\n  \"applicationId\": \"{{application_id}}\",\n  \"candidateId\": \"{{sub_lina}}\",\n  \"recruiterId\": \"{{sub_sarah}}\",\n  \"notes\": \"Application accepted by TechSolutions\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4582,7 +4843,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"candidateId\": \"{{sub_ahmed}}\",\n  \"recruiterId\": \"{{sub_sarah}}\"\n}",
+              "raw": "{\n  \"candidateId\": \"{{sub_lina}}\",\n  \"recruiterId\": \"{{sub_sarah}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4592,7 +4853,7 @@
           }
         },
         {
-          "name": "ahmed opens a follow-up -> 403",
+          "name": "lina opens a follow-up -> 403",
           "event": [
             {
               "listen": "test",
@@ -4617,7 +4878,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -4626,7 +4887,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"applicationId\": \"{{application_id}}\",\n  \"candidateId\": \"{{sub_ahmed}}\",\n  \"recruiterId\": \"{{sub_sarah}}\",\n  \"notes\": \"Application accepted by TechSolutions\"\n}",
+              "raw": "{\n  \"applicationId\": \"{{application_id}}\",\n  \"candidateId\": \"{{sub_lina}}\",\n  \"recruiterId\": \"{{sub_sarah}}\",\n  \"notes\": \"Application accepted by TechSolutions\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4636,7 +4897,7 @@
           }
         },
         {
-          "name": "ahmed sees his follow-up",
+          "name": "lina sees the follow-up",
           "event": [
             {
               "listen": "test",
@@ -4658,7 +4919,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -4668,7 +4929,7 @@
           }
         },
         {
-          "name": "ahmed links a complaint to a NOT confirmed follow-up -> 409",
+          "name": "lina links a complaint to a NOT confirmed follow-up -> 409",
           "event": [
             {
               "listen": "test",
@@ -4693,7 +4954,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -4779,7 +5040,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"notes\": \"Called the company: Ahmed started on Monday, contract signed.\"\n}",
+              "raw": "{\n  \"notes\": \"Called the company: Lina started on Monday, contract signed.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4880,7 +5141,7 @@
           }
         },
         {
-          "name": "ahmed sends a complaint linked to his ACTIVE follow-up -> 201",
+          "name": "lina sends a complaint linked to an ACTIVE follow-up -> 201",
           "event": [
             {
               "listen": "test",
@@ -4907,7 +5168,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -5076,7 +5337,7 @@
           }
         },
         {
-          "name": "ahmed links someone else's follow-up -> 403",
+          "name": "lina links someone else's follow-up -> 403",
           "event": [
             {
               "listen": "test",
@@ -5101,7 +5362,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -5120,7 +5381,7 @@
           }
         },
         {
-          "name": "nadia closes ahmed's follow-up -> CLOSED",
+          "name": "nadia closes the follow-up -> CLOSED",
           "event": [
             {
               "listen": "test",
@@ -5166,7 +5427,7 @@
           }
         },
         {
-          "name": "ahmed links a CLOSED follow-up -> 409",
+          "name": "lina links a CLOSED follow-up -> 409",
           "event": [
             {
               "listen": "test",
@@ -5191,7 +5452,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -5265,7 +5526,7 @@
             "description": "Simulates MS3 with the RabbitMQ HTTP API (localhost:15672). A new applicationId each run.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"routing_key\": \"application.accepted\",\n  \"properties\": { \"content_type\": \"application/json\" },\n  \"payload_encoding\": \"string\",\n  \"payload\": \"{\\\"applicationId\\\":\\\"{{event_app_id}}\\\",\\\"candidateId\\\":\\\"{{sub_ahmed}}\\\",\\\"recruiterId\\\":\\\"{{sub_sarah}}\\\",\\\"jobOfferId\\\":\\\"{{$guid}}\\\",\\\"acceptedAt\\\":\\\"2026-12-07T18:00:00\\\"}\"\n}",
+              "raw": "{\n  \"routing_key\": \"application.accepted\",\n  \"properties\": { \"content_type\": \"application/json\" },\n  \"payload_encoding\": \"string\",\n  \"payload\": \"{\\\"applicationId\\\":\\\"{{event_app_id}}\\\",\\\"candidateId\\\":\\\"{{sub_lina}}\\\",\\\"recruiterId\\\":\\\"{{sub_sarah}}\\\",\\\"jobOfferId\\\":\\\"{{$guid}}\\\",\\\"acceptedAt\\\":\\\"2026-12-07T18:00:00\\\"}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5296,7 +5557,7 @@
                   "const f = pm.response.json().find(x => x.applicationId === pm.collectionVariables.get('event_app_id'));",
                   "pm.test('follow-up created automatically', () => pm.expect(f).to.not.be.undefined);",
                   "pm.collectionVariables.set('event_followup_id', f.id);",
-                  "pm.test('for ahmed', () => pm.expect(f.candidateId).to.eql(pm.collectionVariables.get('sub_ahmed')));",
+                  "pm.test('for lina', () => pm.expect(f.candidateId).to.eql(pm.collectionVariables.get('sub_lina')));",
                   "pm.test('no agent yet', () => pm.expect(f.agentId).to.eql(null));"
                 ]
               }
@@ -5360,7 +5621,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"routing_key\": \"application.accepted\",\n  \"properties\": { \"content_type\": \"application/json\" },\n  \"payload_encoding\": \"string\",\n  \"payload\": \"{\\\"applicationId\\\":\\\"{{event_app_id}}\\\",\\\"candidateId\\\":\\\"{{sub_ahmed}}\\\",\\\"recruiterId\\\":\\\"{{sub_sarah}}\\\",\\\"jobOfferId\\\":\\\"{{$guid}}\\\",\\\"acceptedAt\\\":\\\"2026-12-07T18:00:00\\\"}\"\n}",
+              "raw": "{\n  \"routing_key\": \"application.accepted\",\n  \"properties\": { \"content_type\": \"application/json\" },\n  \"payload_encoding\": \"string\",\n  \"payload\": \"{\\\"applicationId\\\":\\\"{{event_app_id}}\\\",\\\"candidateId\\\":\\\"{{sub_lina}}\\\",\\\"recruiterId\\\":\\\"{{sub_sarah}}\\\",\\\"jobOfferId\\\":\\\"{{$guid}}\\\",\\\"acceptedAt\\\":\\\"2026-12-07T18:00:00\\\"}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5716,7 +5977,7 @@
           }
         },
         {
-          "name": "C4 ahmed sends a complaint request",
+          "name": "C4 lina sends a complaint request",
           "event": [
             {
               "listen": "test",
@@ -5742,7 +6003,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -5980,52 +6241,42 @@
           }
         },
         {
-          "name": "ahmed writes a new review -> 201 PENDING",
+          "name": "karim corrects the rejected review -> 200 PENDING",
           "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// new random company each run, so ahmed can always write a review",
-                  "pm.collectionVariables.set('dash_company_id', pm.variables.replaceIn('{{$guid}}'));"
-                ]
-              }
-            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
                   "pm.test('status is PENDING', () => pm.expect(pm.response.json().status).to.eql('PENDING'));"
                 ]
               }
             }
           ],
           "request": {
-            "method": "POST",
+            "method": "PUT",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
             ],
-            "url": "{{gateway_url}}/api/reviews",
-            "description": "A new PENDING review = one more item for the agents to moderate.",
+            "url": "{{gateway_url}}/api/reviews/{{review2_id}}",
+            "description": "A corrected review waits for the agents again.",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_karim}}",
                   "type": "string"
                 }
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"recruiterId\": \"{{dash_company_id}}\",\n  \"rating\": 4,\n  \"comment\": \"Nice team, fair salary.\"\n}",
+              "raw": "{\n  \"recruiterId\": \"{{company_id}}\",\n  \"rating\": 4,\n  \"comment\": \"Nice team, fair salary.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6067,7 +6318,7 @@
           }
         },
         {
-          "name": "ahmed (CANDIDAT) opens the dashboard -> 403",
+          "name": "lina (CANDIDAT) opens the dashboard -> 403",
           "event": [
             {
               "listen": "test",
@@ -6089,7 +6340,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token_ahmed}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -6147,6 +6398,201 @@
             "auth": {
               "type": "noauth"
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Clean up",
+      "description": "Rejects the last test review and deletes the two candidates.",
+      "item": [
+        {
+          "name": "nadia rejects the review of karim",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_nadia}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/reviews/{{review2_id}}/moderate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"REJECT\",\n  \"authorVerified\": false,\n  \"note\": \"Test review\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The admin blocks Lina",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/admin/users/{{user_lina}}/enabled",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The admin deletes Lina",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/admin/users/{{user_lina}}",
+            "description": "Only an account that is already blocked can be deleted. The event user.deleted tells the other services."
+          }
+        },
+        {
+          "name": "The admin blocks Karim",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/admin/users/{{user_karim}}/enabled",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The admin deletes Karim",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/admin/users/{{user_karim}}",
+            "description": "Only an account that is already blocked can be deleted. The event user.deleted tells the other services."
           }
         }
       ]

@@ -5,23 +5,38 @@ Student team project (5 members): each member owns one business microservice.
 
 ## Architecture
 
-```
-                    ┌──────────────────────┐
-   Frontend  ─────► │  API Gateway (8080)  │ ◄──── Keycloak (8180)  (OAuth2 / JWT)
- (Angular/React)    └──────────┬───────────┘
-                               │ routes requests
-       ┌───────────┬───────────┼────────────┬──────────────┐
-       ▼           ▼           ▼            ▼              ▼
-  candidate     job        application   training      reputation
-  (MS1 8081)  (MS2 8082)   (MS3 8083)   (MS4 8084)    (MS5 8085)
-       │           │           │            │              │
-       └──── OpenFeign (sync) / RabbitMQ (async events) ───┘
-                               │
-                         PostgreSQL (one DB per service)
+```mermaid
+flowchart TB
+    web["Website<br/>Angular (4200)"]
+    kc["Keycloak (8180)<br/>login and roles"]
+    gw["API Gateway (8080)<br/>routes, checks the token, Swagger"]
+    subgraph services["Microservices"]
+        direction LR
+        ms0["MS0 user<br/>Node.js (8089)"]
+        ms1["MS1 candidate<br/>(8081)"]
+        ms2["MS2 job<br/>(8082)"]
+        ms3["MS3 application<br/>(8083)"]
+        ms4["MS4 training<br/>(8084)"]
+        ms5["MS5 reputation<br/>(8085)"]
+    end
+    mq["RabbitMQ<br/>events (asynchronous)"]
+    db[("PostgreSQL<br/>one database per Java service")]
+    mongo[("MongoDB<br/>MS0")]
+    eureka["Eureka (8761)<br/>finds the services"]
+    config["Config Server (8888)<br/>reads config-repo/"]
 
-  Discovery Server — Eureka (8761): every service registers here
-  Config Server (8888): serves configuration from config-repo/
+    web -->|login| kc
+    web -->|"REST + token"| gw
+    gw --> services
+    services <--> mq
+    services --> db
+    ms0 --> mongo
+    services -.->|register| eureka
+    services -.->|settings| config
 ```
+
+The microservices also call each other directly with **OpenFeign**. All the exchanges, OpenFeign and RabbitMQ,
+are listed with a scenario to try in **[docs/architecture.md](docs/architecture.md)**.
 
 ## Tech stack
 
@@ -35,28 +50,34 @@ Student team project (5 members): each member owns one business microservice.
 | Sync communication | OpenFeign |
 | Async communication | RabbitMQ |
 | Database | PostgreSQL (Java services), MongoDB (user-service) |
+| API documentation | OpenAPI / Swagger, one page in the gateway |
 | Containers | Docker, Docker Compose |
-| Frontend | Angular or React |
+| Frontend | Angular 22, Angular Material |
 
 ## Services and ports
 
 | Service | Folder | Port | Owner |
 |---|---|---|---|
-| API Gateway | `api-gateway/` | 8080 | _TBD_ |
-| Discovery Server (Eureka) | `discovery-server/` | 8761 | _TBD_ |
-| Config Server | `config-server/` | 8888 | _TBD_ |
-| MS0 – User Service (Node.js) | `user-service/` | 8089 | _TBD_ |
-| MS1 – Candidate Service | `candidate-service/` | 8081 | _TBD_ |
-| MS2 – Job Service | `job-service/` | 8082 | _TBD_ |
-| MS3 – Application Service | `application-service/` | 8083 | _TBD_ |
-| MS4 – Training Service | `training-service/` | 8084 | _TBD_ |
-| MS5 – Reputation Service | `reputation-service/` | 8085 | _TBD_ |
-| Keycloak | `docker/keycloak/` | 8180 | _TBD_ |
-| RabbitMQ | (docker) | 5672 / 15672 (UI) | _TBD_ |
-| PostgreSQL | (docker) | 5432 | _TBD_ |
-| MongoDB | (docker) | 27017 | _TBD_ |
-| pgAdmin | (docker) | 5050 | _TBD_ |
-| Frontend | `frontend/` | 4200 (Angular) / 5173 (React) | _TBD_ |
+| API Gateway | `api-gateway/` | 8080 | Mohamed Aziz Abidi |
+| Discovery Server (Eureka) | `discovery-server/` | 8761 | Mohamed Aziz Abidi |
+| Config Server | `config-server/` | 8888 | Mohamed Aziz Abidi |
+| MS0 – User Service (Node.js) | `user-service/` | 8089 | Mohamed Aziz Abidi |
+| MS1 – Candidate Service | `candidate-service/` | 8081 | Eya Mallouli |
+| MS2 – Job Service | `job-service/` | 8082 | Iyed Gharssalli |
+| MS3 – Application Service | `application-service/` | 8083 | Emna Zaidi |
+| MS4 – Training Service | `training-service/` | 8084 | Mohamed Amine Mkaouem |
+| MS5 – Reputation Service | `reputation-service/` | 8085 | Mohamed Aziz Abidi |
+| Website | `frontend/` | 4200 | the whole team: each member for the screens of their service |
+
+Started by Docker and shared by everyone:
+
+| Tool | Port |
+|---|---|
+| Keycloak (`docker/keycloak/`) | 8180 |
+| RabbitMQ | 5672, web page 15672 |
+| PostgreSQL | 5432 |
+| MongoDB | 27017 |
+| pgAdmin | 5050 |
 
 ## Repository layout
 
@@ -72,10 +93,10 @@ Student team project (5 members): each member owns one business microservice.
 ├── application-service/  MS3
 ├── training-service/     MS4
 ├── reputation-service/   MS5
-├── frontend/             Angular or React app
+├── frontend/             Angular website
 ├── docker/
 │   └── keycloak/realm/   Keycloak realm export (imported at startup)
-└── docs/                 Diagrams, reports, API docs
+└── docs/                 architecture.md, Postman collection
 ```
 
 ## Prerequisites
@@ -134,9 +155,15 @@ The realm is imported automatically at startup from `docker/keycloak/realm/burea
 - Dev test users (password = username + `123`): `ahmed` CANDIDAT, `sarah` RECRUTEUR, `mohamed` FORMATEUR, `nadia` AGENT_MEDIATION, `admin` ADMIN
 - Issuer URI: `http://localhost:8180/realms/bureau-emploi`
 
-## Guides for each service
+## API documentation
 
-Every service folder has its own `README.md` with everything needed to start: setup, ports, logins, how to create the service from the MS0 template, security, OpenFeign/RabbitMQ examples and troubleshooting.
+- **Swagger**: http://localhost:8080/swagger-ui.html shows the API of all the services in one page. Choose the service in the
+  list at the top right. To try an endpoint that needs a login: button **Authorize**, then paste a token
+  (in Postman, a request of the folder *1. Log in* shows it in `access_token`).
+- **Postman**: import [docs/postman/bureau-emploi.postman_collection.json](docs/postman/bureau-emploi.postman_collection.json),
+  then right-click the collection → **Run**. It plays a whole story through the gateway, from the sign up to the mediation, and checks each answer.
+
+## Guides for each service
 
 | Service | Guide |
 |---|---|

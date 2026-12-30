@@ -1,13 +1,13 @@
 # MS5 – Reputation & Mediation Service: design decisions
 
 Port 8085 · database `reputation_db` · package `tn.bureauemploi.reputationservice` · all ids are `UUID`.
-Owner: ammouna. Decisions taken together on 4 and 7 December 2026. Updated at the end of step 9 with what was really built.
+Owner: Mohamed Aziz Abidi. Decisions taken together on 4 and 7 December 2026. Updated at the end of step 9 with what was really built.
 
 ## 1. Decisions
 
 | # | Topic | Decision |
 |---|---|---|
-| 1 | Owner | ammouna builds and presents MS5: step by step, commented code, tested in IntelliJ + Postman. |
+| 1 | Owner | Mohamed Aziz Abidi builds and presents MS5: step by step, commented code, tested in IntelliJ + Postman. |
 | 2 | Other services (MS1, MS2, MS3) | MS5 works **alone** first. `recruiterId` is now checked: MS5 asks MS2 with OpenFeign (`client/CompanyDirectory`), 503 if MS2 is stopped. The `candidateId` of a recommendation is checked the same way with MS1 (`client/CandidateDirectory`). `applicationId` comes from the RabbitMQ event of MS3. All the services store the same id for a person, the Keycloak id, so candidateId = Keycloak id (`LocalIdentityLookup`). |
 | 3 | Who writes a review | Any **CANDIDAT** (the "employee"). Review starts `PENDING`. Nadia publishes it only if she has checked the author (`authorVerified = true`), otherwise 409. Rejecting needs a note. Only `PUBLISHED` and `DISPUTED` reviews are public, without the author's id. |
 | 4 | Statuses | See section 3. Every status class has a `canMoveTo(next)` method, so a forbidden move gives 409. |

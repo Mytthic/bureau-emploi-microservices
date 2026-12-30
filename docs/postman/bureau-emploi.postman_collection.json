@@ -1,72 +1,30 @@
 {
   "info": {
-    "name": "Bureau Emploi - Gateway & Keycloak",
+    "name": "Bureau Emploi",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "1) Run a request in '1. Keycloak tokens' to log in (the token is saved automatically).\n2) Run the requests in '2. Gateway'.\nUntil the microservices exist, a valid call through the gateway returns 503 (service not found in Eureka): that means security passed."
+    "description": "One story through the gateway: Lina signs up, applies for a job of sarah, is accepted, follows a training of mohamed, gets a certificate and writes a review that nadia checks.\n\nThe whole project must be running. Right-click the collection -> Run: every request checks its answer (about 40 seconds).\nTo send one request alone, first run the folder 1. Log in, and the folders before it.\n\nThe last folder closes the offer, archives the training, removes the review and deletes the account of Lina."
   },
-  "variable": [
-    {
-      "key": "keycloak_url",
-      "value": "http://localhost:8180"
-    },
-    {
-      "key": "realm",
-      "value": "bureau-emploi"
-    },
-    {
-      "key": "client_id",
-      "value": "api-gateway"
-    },
-    {
-      "key": "client_secret",
-      "value": "api-gateway-dev-secret"
-    },
-    {
-      "key": "gateway_url",
-      "value": "http://localhost:8080"
-    },
-    {
-      "key": "token",
-      "value": ""
-    },
-    {
-      "key": "current_user",
-      "value": ""
-    },
-    {
-      "key": "job_offer_id",
-      "value": ""
-    },
-    {
-      "key": "application_id",
-      "value": ""
-    },
-    {
-      "key": "interview_id",
-      "value": ""
-    },
-    {
-      "key": "interview_date",
-      "value": ""
-    }
-  ],
   "item": [
     {
-      "name": "1. Keycloak tokens",
+      "name": "1. Log in",
+      "description": "A token is valid for 30 minutes: run this folder again if you get 401.",
       "item": [
         {
-          "name": "Token ahmed (CANDIDAT)",
+          "name": "sarah (recruiter)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Saves the access token in the collection variable 'token'",
+                  "// Saves the token in 'token_sarah' and the Keycloak id (sub) in 'sub_sarah'",
                   "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'ahmed');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                  "pm.collectionVariables.set('token_sarah', body.access_token);",
+                  "// the middle part of a JWT is the payload, base64url-encoded",
+                  "let part = body.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "part += '='.repeat((4 - part.length % 4) % 4);",
+                  "pm.collectionVariables.set('sub_sarah', JSON.parse(atob(part)).sub);",
+                  "pm.test('sarah is logged in', () => pm.expect(body.access_token).to.be.a('string'));"
                 ]
               }
             }
@@ -74,59 +32,11 @@
           "request": {
             "method": "POST",
             "header": [],
-            "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
-                {
-                  "key": "client_id",
-                  "value": "{{client_id}}"
-                },
-                {
-                  "key": "client_secret",
-                  "value": "{{client_secret}}"
-                },
-                {
-                  "key": "grant_type",
-                  "value": "password"
-                },
-                {
-                  "key": "username",
-                  "value": "ahmed"
-                },
-                {
-                  "key": "password",
-                  "value": "ahmed123"
-                },
-                {
-                  "key": "scope",
-                  "value": "openid"
-                }
-              ]
+            "auth": {
+              "type": "noauth"
             },
             "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as ahmed (role CANDIDAT) and stores the token for the gateway requests."
-          }
-        },
-        {
-          "name": "Token sarah (RECRUTEUR)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// Saves the access token in the collection variable 'token'",
-                  "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'sarah');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
+            "description": "",
             "body": {
               "mode": "urlencoded",
               "urlencoded": [
@@ -155,24 +65,25 @@
                   "value": "openid"
                 }
               ]
-            },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as sarah (role RECRUTEUR) and stores the token for the gateway requests."
+            }
           }
         },
         {
-          "name": "Token mohamed (FORMATEUR)",
+          "name": "mohamed (trainer)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Saves the access token in the collection variable 'token'",
+                  "// Saves the token in 'token_mohamed' and the Keycloak id (sub) in 'sub_mohamed'",
                   "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'mohamed');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                  "pm.collectionVariables.set('token_mohamed', body.access_token);",
+                  "// the middle part of a JWT is the payload, base64url-encoded",
+                  "let part = body.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "part += '='.repeat((4 - part.length % 4) % 4);",
+                  "pm.collectionVariables.set('sub_mohamed', JSON.parse(atob(part)).sub);",
+                  "pm.test('mohamed is logged in', () => pm.expect(body.access_token).to.be.a('string'));"
                 ]
               }
             }
@@ -180,6 +91,11 @@
           "request": {
             "method": "POST",
             "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
+            "description": "",
             "body": {
               "mode": "urlencoded",
               "urlencoded": [
@@ -208,24 +124,25 @@
                   "value": "openid"
                 }
               ]
-            },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as mohamed (role FORMATEUR) and stores the token for the gateway requests."
+            }
           }
         },
         {
-          "name": "Token nadia (AGENT_MEDIATION)",
+          "name": "nadia (mediation agent)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Saves the access token in the collection variable 'token'",
+                  "// Saves the token in 'token_nadia' and the Keycloak id (sub) in 'sub_nadia'",
                   "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'nadia');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                  "pm.collectionVariables.set('token_nadia', body.access_token);",
+                  "// the middle part of a JWT is the payload, base64url-encoded",
+                  "let part = body.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "part += '='.repeat((4 - part.length % 4) % 4);",
+                  "pm.collectionVariables.set('sub_nadia', JSON.parse(atob(part)).sub);",
+                  "pm.test('nadia is logged in', () => pm.expect(body.access_token).to.be.a('string'));"
                 ]
               }
             }
@@ -233,6 +150,11 @@
           "request": {
             "method": "POST",
             "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
+            "description": "",
             "body": {
               "mode": "urlencoded",
               "urlencoded": [
@@ -261,24 +183,25 @@
                   "value": "openid"
                 }
               ]
-            },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as nadia (role AGENT_MEDIATION) and stores the token for the gateway requests."
+            }
           }
         },
         {
-          "name": "Token admin (ADMIN)",
+          "name": "admin (administrator)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Saves the access token in the collection variable 'token'",
+                  "// Saves the token in 'token_admin' and the Keycloak id (sub) in 'sub_admin'",
                   "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'admin');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                  "pm.collectionVariables.set('token_admin', body.access_token);",
+                  "// the middle part of a JWT is the payload, base64url-encoded",
+                  "let part = body.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "part += '='.repeat((4 - part.length % 4) % 4);",
+                  "pm.collectionVariables.set('sub_admin', JSON.parse(atob(part)).sub);",
+                  "pm.test('admin is logged in', () => pm.expect(body.access_token).to.be.a('string'));"
                 ]
               }
             }
@@ -286,6 +209,11 @@
           "request": {
             "method": "POST",
             "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
+            "description": "",
             "body": {
               "mode": "urlencoded",
               "urlencoded": [
@@ -314,216 +242,353 @@
                   "value": "openid"
                 }
               ]
-            },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as admin (role ADMIN) and stores the token for the gateway requests."
+            }
           }
         }
       ]
     },
     {
-      "name": "2. Gateway - security checks",
+      "name": "2. Gateway: security and documentation",
+      "description": "What the gateway accepts and refuses.",
       "item": [
         {
-          "name": "Gateway health (public)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/actuator/health",
-            "description": "",
-            "auth": {
-              "type": "noauth"
-            }
-          },
+          "name": "Health of the gateway",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Candidates WITHOUT token -> 401",
+          ],
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gateway_url}}/api/candidates",
-            "description": "No token: the gateway refuses (401 Unauthorized).",
             "auth": {
               "type": "noauth"
-            }
-          },
+            },
+            "url": "{{gateway_url}}/actuator/health"
+          }
+        },
+        {
+          "name": "Applications without a token are refused",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                  "pm.test('status is 401', () => pm.expect(pm.response.code).to.be.oneOf([401]));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Jobs WITHOUT token (public GET)",
+          ],
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gateway_url}}/api/jobs",
-            "description": "Public: passes security. 503 until job-service runs.",
             "auth": {
               "type": "noauth"
-            }
+            },
+            "url": "{{gateway_url}}/api/applications/me"
           }
         },
         {
-          "name": "Trainings catalogue WITHOUT token (public GET)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/trainings",
-            "description": "Public: 503 until training-service runs.",
-            "auth": {
-              "type": "noauth"
-            }
-          }
-        },
-        {
-          "name": "Skills WITHOUT token (public GET)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/skills",
-            "description": "Public: 503 until candidate-service runs.",
-            "auth": {
-              "type": "noauth"
-            }
-          }
-        },
-        {
-          "name": "Create job WITHOUT token -> 401",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": "{{gateway_url}}/api/jobs",
-            "description": "Only GET is public on /api/jobs.",
-            "auth": {
-              "type": "noauth"
-            }
-          },
+          "name": "Job offers are public",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Admin area with current token",
+          ],
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gateway_url}}/api/admin/users",
-            "description": "403 for non-admin users, passes (404, no route yet) for admin.",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{gateway_url}}/api/jobs"
+          }
+        },
+        {
+          "name": "Trainings are public",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{gateway_url}}/api/trainings"
+          }
+        },
+        {
+          "name": "A recruiter cannot open the administration",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_sarah}}",
                   "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/admin/users"
+          }
+        },
+        {
+          "name": "Swagger: the documentation of job-service",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('title', () => pm.expect(pm.response.json().info.title).to.eql('MS2 - Job Service'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{gateway_url}}/docs/job-service",
+            "description": "The page with all the services: http://localhost:8080/swagger-ui.html"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. MS0 user-service: Lina creates an account",
+      "description": "Lina is a new candidate at each run. The last folder deletes the account.",
+      "item": [
+        {
+          "name": "Lina signs up as a candidate",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// a new name at each run, so the collection can be run many times",
+                  "const run = String(Date.now()).slice(-7);",
+                  "pm.collectionVariables.set('run', run);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('user_lina', b.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{gateway_url}}/api/users/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"lina{{run}}\",\n  \"firstName\": \"Lina\",\n  \"lastName\": \"Gharbi\",\n  \"email\": \"lina{{run}}@example.com\",\n  \"password\": \"secret123\",\n  \"role\": \"CANDIDAT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The same username is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{gateway_url}}/api/users/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"lina{{run}}\",\n  \"firstName\": \"Lina\",\n  \"lastName\": \"Gharbi\",\n  \"email\": \"other{{run}}@example.com\",\n  \"password\": \"secret123\",\n  \"role\": \"CANDIDAT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Nobody can sign up as an administrator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{gateway_url}}/api/users/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"boss{{run}}\",\n  \"firstName\": \"Big\",\n  \"lastName\": \"Boss\",\n  \"email\": \"boss{{run}}@example.com\",\n  \"password\": \"secret123\",\n  \"role\": \"ADMIN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Lina logs in",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Saves the token in 'token_lina' and the Keycloak id (sub) in 'sub_lina'",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('token_lina', body.access_token);",
+                  "// the middle part of a JWT is the payload, base64url-encoded",
+                  "let part = body.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "part += '='.repeat((4 - part.length % 4) % 4);",
+                  "pm.collectionVariables.set('sub_lina', JSON.parse(atob(part)).sub);",
+                  "pm.test('lina is logged in', () => pm.expect(body.access_token).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
+            "description": "",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "{{client_id}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}"
+                },
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "username",
+                  "value": "lina{{run}}"
+                },
+                {
+                  "key": "password",
+                  "value": "secret123"
+                },
+                {
+                  "key": "scope",
+                  "value": "openid"
                 }
               ]
             }
           }
-        }
-      ]
-    },
-    {
-      "name": "MS0 user-service (accounts)",
-      "item": [
-        {
-          "name": "Sign up as a recruiter (public) -> 201",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 201', () => pm.response.to.have.status(201));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "auth": {
-              "type": "noauth"
-            },
-            "url": "{{gateway_url}}/api/users/register",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"username\": \"amal\",\n  \"firstName\": \"Amal\",\n  \"lastName\": \"Ben Ali\",\n  \"email\": \"amal@example.com\",\n  \"password\": \"secret123\",\n  \"role\": \"RECRUTEUR\"\n}"
-            }
-          }
         },
         {
-          "name": "Sign up as ADMIN is refused -> 400",
+          "name": "Lina reads the account",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 400', () => pm.response.to.have.status(400));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "auth": {
-              "type": "noauth"
-            },
-            "url": "{{gateway_url}}/api/users/register",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"username\": \"amal\",\n  \"firstName\": \"Amal\",\n  \"lastName\": \"Ben Ali\",\n  \"email\": \"amal@example.com\",\n  \"password\": \"secret123\",\n  \"role\": \"ADMIN\"\n}"
-            }
-          }
-        },
-        {
-          "name": "My account (any token) -> 200",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const b = pm.response.json();",
+                  "pm.test('role', () => pm.expect(b.role).to.eql('CANDIDAT'));"
                 ]
               }
             }
@@ -536,7 +601,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
@@ -545,14 +610,15 @@
           }
         },
         {
-          "name": "All the users (admin token) -> 200",
+          "name": "The admin finds the account",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('one account', () => pm.expect(pm.response.json().length).to.eql(1));"
                 ]
               }
             }
@@ -565,1357 +631,657 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_admin}}",
                   "type": "string"
                 }
               ]
             },
-            "url": "{{gateway_url}}/api/admin/users"
+            "url": "{{gateway_url}}/api/admin/users?role=CANDIDAT&search=lina{{run}}"
           }
         }
       ]
     },
     {
-      "name": "3. Gateway - routes (with token)",
+      "name": "4. MS1 candidate-service: the dossier",
+      "description": "",
       "item": [
         {
-          "name": "MS1 GET /api/candidates",
+          "name": "Lina creates a dossier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ]
+              }
+            }
+          ],
           "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/candidates",
-            "description": "Routed to MS1. 503 until that service is running.",
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
+            },
+            "url": "{{gateway_url}}/api/candidates/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Lina\",\n  \"lastName\": \"Gharbi\",\n  \"city\": \"Tunis\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "MS1 GET /api/skills",
+          "name": "Lina adds a skill",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ]
+              }
+            }
+          ],
           "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/skills",
-            "description": "Routed to MS1. 503 until that service is running.",
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
+            },
+            "url": "{{gateway_url}}/api/candidates/me/skills",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Java\",\n  \"level\": \"ADVANCED\",\n  \"yearsExperience\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "MS2 GET /api/recruiters",
+          "name": "Lina adds a diploma",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ]
+              }
+            }
+          ],
           "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/recruiters",
-            "description": "Routed to MS2. 503 until that service is running.",
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
+            },
+            "url": "{{gateway_url}}/api/candidates/me/diplomas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Engineering degree\",\n  \"institution\": \"ENIT\",\n  \"specialty\": \"Computer science\",\n  \"graduationYear\": 2024\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
         {
-          "name": "MS2 GET /api/jobs",
+          "name": "Is the dossier complete?",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_lina}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/candidates/me/completion"
+          }
+        },
+        {
+          "name": "Skills suggested while typing (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{gateway_url}}/api/skills?q=ja"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. MS2 job-service: sarah publishes an offer",
+      "description": "sarah needs a verified company.",
+      "item": [
+        {
+          "name": "The company of sarah",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('verified', () => pm.expect(pm.response.json().verificationStatus).to.eql('VERIFIED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_sarah}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/recruiters/me"
+          }
+        },
+        {
+          "name": "Categories (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('category_id', pm.response.json()[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{gateway_url}}/api/categories"
+          }
+        },
+        {
+          "name": "sarah writes an offer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('job_id', b.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_sarah}}",
+                  "type": "string"
+                }
+              ]
+            },
             "url": "{{gateway_url}}/api/jobs",
-            "description": "Routed to MS2. 503 until that service is running.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Java developer {{run}}\",\n  \"description\": \"Offer created by the Postman collection.\",\n  \"location\": \"Tunis\",\n  \"contractType\": \"CDI\",\n  \"categoryId\": \"{{category_id}}\",\n  \"requiredSkills\": [\n    {\n      \"skillCode\": \"JAVA\",\n      \"skillName\": \"Java\",\n      \"requiredLevel\": 3,\n      \"mandatory\": true\n    },\n    {\n      \"skillCode\": \"KOTLIN{{run}}\",\n      \"skillName\": \"Kotlin{{run}}\",\n      \"requiredLevel\": 2,\n      \"mandatory\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
                 }
-              ]
+              }
             }
           }
         },
         {
-          "name": "MS3 GET /api/applications",
+          "name": "sarah submits it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [],
-            "url": "{{gateway_url}}/api/applications",
-            "description": "Routed to MS3. 503 until that service is running.",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_sarah}}",
                   "type": "string"
                 }
               ]
-            }
+            },
+            "url": "{{gateway_url}}/api/jobs/{{job_id}}/submit"
           }
         },
         {
-          "name": "MS3 GET /api/interviews",
+          "name": "sarah cannot approve it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [],
-            "url": "{{gateway_url}}/api/interviews",
-            "description": "Routed to MS3. 503 until that service is running.",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_sarah}}",
                   "type": "string"
                 }
               ]
-            }
+            },
+            "url": "{{gateway_url}}/api/jobs/{{job_id}}/approve"
           }
         },
         {
-          "name": "MS4 GET /api/trainers",
+          "name": "The admin approves it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [],
-            "url": "{{gateway_url}}/api/trainers",
-            "description": "Routed to MS4. 503 until that service is running.",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_admin}}",
                   "type": "string"
                 }
               ]
-            }
+            },
+            "url": "{{gateway_url}}/api/jobs/{{job_id}}/approve"
           }
         },
         {
-          "name": "MS4 GET /api/trainings",
+          "name": "sarah publishes it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [],
-            "url": "{{gateway_url}}/api/trainings",
-            "description": "Routed to MS4. 503 until that service is running.",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_sarah}}",
                   "type": "string"
                 }
               ]
-            }
+            },
+            "url": "{{gateway_url}}/api/jobs/{{job_id}}/publish"
           }
         },
         {
-          "name": "MS4 GET /api/sessions",
+          "name": "A visitor reads the offer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gateway_url}}/api/sessions",
-            "description": "Routed to MS4. 503 until that service is running.",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
+              "type": "noauth"
+            },
+            "url": "{{gateway_url}}/api/jobs/{{job_id}}"
           }
         },
         {
-          "name": "MS4 GET /api/enrollments",
+          "name": "OpenFeign: the skills of Lina and the offer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const m = pm.response.json().find(x => x.jobId === pm.collectionVariables.get('job_id'));",
+                  "pm.test('Lina has Java', () => pm.expect(m.matched).to.eql(['Java']));",
+                  "pm.test('Kotlin is missing', () => pm.expect(m.missing.length).to.eql(1));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gateway_url}}/api/enrollments",
-            "description": "Routed to MS4. 503 until that service is running.",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
-            }
-          }
-        },
-        {
-          "name": "MS4 GET /api/certificates",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/certificates",
-            "description": "Routed to MS4. 503 until that service is running.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "MS5 GET /api/reviews",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/reviews",
-            "description": "Routed to MS5. 503 until that service is running.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "MS5 GET /api/recommendations",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/recommendations",
-            "description": "Routed to MS5. 503 until that service is running.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "MS5 GET /api/follow-ups",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/follow-ups",
-            "description": "Routed to MS5. 503 until that service is running.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "MS5 GET /api/complaint-requests",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/complaint-requests",
-            "description": "Routed to MS5. 503 until that service is running.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "MS5 GET /api/complaints",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/complaints",
-            "description": "Routed to MS5. 503 until that service is running.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "MS5 GET /api/mediation",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/mediation",
-            "description": "Routed to MS5. 503 until that service is running.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "MS5 GET /api/agents",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/agents",
-            "description": "Routed to MS5. 503 until that service is running.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
+            },
+            "url": "{{gateway_url}}/api/jobs/matches",
+            "description": "job-service asks candidate-service for the skills of the user of the token."
           }
         }
       ]
     },
     {
-      "name": "4. MS3 - Applications (log in as ahmed first)",
-      "description": "MS3 application-service, candidate side. Run '1. Keycloak tokens > Token ahmed' first, then run these requests IN ORDER (or run the whole folder).",
+      "name": "6. MS3 application-service: Lina applies",
+      "description": "",
       "item": [
         {
-          "name": "1. Postuler -> 201",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway_url}}/api/applications",
-            "description": "Submit an application. A new random jobOfferId is generated each time, so you can run it again.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"jobOfferId\": \"{{job_offer_id}}\",\n  \"cvId\": \"22222222-2222-2222-2222-222222222222\",\n  \"coverLetter\": \"Je suis tres motive par ce poste.\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// new job offer id each run (MS2 is not connected yet, any UUID is accepted)",
-                  "pm.collectionVariables.set('job_offer_id', pm.variables.replaceIn('{{$guid}}'));"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
-                  "const body = pm.response.json();",
-                  "pm.test('status SUBMITTED', () => pm.expect(body.status).to.eql('SUBMITTED'));",
-                  "// remember the id for the next requests",
-                  "pm.collectionVariables.set('application_id', body.id);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "2. Postuler encore (doublon) -> 409",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway_url}}/api/applications",
-            "description": "Same job offer again: one application per candidate and per offer.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"jobOfferId\": \"{{job_offer_id}}\",\n  \"cvId\": \"22222222-2222-2222-2222-222222222222\",\n  \"coverLetter\": \"Je suis tres motive par ce poste.\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
+          "name": "OpenFeign: Lina applies with a CV",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 409', () => pm.response.to.have.status(409));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "3. Postuler sans jobOfferId -> 400",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway_url}}/api/applications",
-            "description": "Validation error: jobOfferId is required.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"cvId\": \"22222222-2222-2222-2222-222222222222\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
-                  "pm.test('field error on jobOfferId', () => pm.expect(pm.response.json().fieldErrors.jobOfferId).to.be.a('string'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "4. Mes candidatures -> 200",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/applications/me",
-            "description": "Applications of the logged-in candidate.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('is a list', () => pm.expect(pm.response.json()).to.be.an('array'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "5. Historique -> 200",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/history",
-            "description": "Status history of the application created by request 1.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "6. Retirer -> 200 WITHDRAWN",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/withdraw",
-            "description": "Withdraw the application created by request 1 (allowed before a final decision).",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"reason\": \"J'ai trouve un autre poste\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('status WITHDRAWN', () => pm.expect(pm.response.json().status).to.eql('WITHDRAWN'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "7. Retirer encore -> 409",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/withdraw",
-            "description": "WITHDRAWN is final: cannot withdraw twice.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 409', () => pm.response.to.have.status(409));"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "5. MS3 - Recruteur (run the whole folder)",
-      "description": "MS3 recruiter side. Self-contained: logs in as ahmed, applies, logs in as sarah, then moves the application through every status. MS2 is simulated (static): any recruiter is accepted for an offer without a static owner.",
-      "item": [
-        {
-          "name": "a. Token ahmed",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// Saves the access token in the collection variable 'token'",
-                  "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'ahmed');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('application_id', b.id);",
+                  "pm.test('SUBMITTED', () => pm.expect(b.status).to.eql('SUBMITTED'));"
                 ]
               }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
-                {
-                  "key": "client_id",
-                  "value": "{{client_id}}"
-                },
-                {
-                  "key": "client_secret",
-                  "value": "{{client_secret}}"
-                },
-                {
-                  "key": "grant_type",
-                  "value": "password"
-                },
-                {
-                  "key": "username",
-                  "value": "ahmed"
-                },
-                {
-                  "key": "password",
-                  "value": "ahmed123"
-                },
-                {
-                  "key": "scope",
-                  "value": "openid"
-                }
-              ]
-            },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as ahmed (role CANDIDAT) and stores the token for the gateway requests."
-          }
-        },
-        {
-          "name": "b. Ahmed postule -> 201",
-          "request": {
-            "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json"
+                "value": "multipart/form-data; boundary=----bureauemploi"
               }
             ],
-            "url": "{{gateway_url}}/api/applications",
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
             },
+            "url": "{{gateway_url}}/api/applications",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"jobOfferId\": \"{{job_offer_id}}\",\n  \"cvId\": \"22222222-2222-2222-2222-222222222222\"\n}",
+              "raw": "------bureauemploi\r\nContent-Disposition: form-data; name=\"jobOfferId\"\r\n\r\n{{job_id}}\r\n------bureauemploi\r\nContent-Disposition: form-data; name=\"coverLetter\"\r\n\r\nI would like to join your team.\r\n------bureauemploi\r\nContent-Disposition: form-data; name=\"cv\"; filename=\"cv.pdf\"\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.4\r\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\r\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\r\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\r\ntrailer<</Root 1 0 R>>\r\n%%EOF\r\n------bureauemploi--\r\n",
               "options": {
                 "raw": {
-                  "language": "json"
+                  "language": "text"
                 }
               }
-            }
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.collectionVariables.set('job_offer_id', pm.variables.replaceIn('{{$guid}}'));"
-                ]
-              }
             },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('application_id', pm.response.json().id);"
-                ]
-              }
-            }
-          ]
+            "description": "application-service asks job-service if the offer is still open. The body is a form with a very small PDF, written by hand so that no file has to be chosen."
+          }
         },
         {
-          "name": "c. Token sarah",
+          "name": "Applying twice is refused",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Saves the access token in the collection variable 'token'",
-                  "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'sarah');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                  "pm.test('status is 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
                 ]
               }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=----bureauemploi"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
                 {
-                  "key": "client_id",
-                  "value": "{{client_id}}"
-                },
-                {
-                  "key": "client_secret",
-                  "value": "{{client_secret}}"
-                },
-                {
-                  "key": "grant_type",
-                  "value": "password"
-                },
-                {
-                  "key": "username",
-                  "value": "sarah"
-                },
-                {
-                  "key": "password",
-                  "value": "sarah123"
-                },
-                {
-                  "key": "scope",
-                  "value": "openid"
+                  "key": "token",
+                  "value": "{{token_lina}}",
+                  "type": "string"
                 }
               ]
             },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as sarah (role RECRUTEUR) and stores the token for the gateway requests."
+            "url": "{{gateway_url}}/api/applications",
+            "body": {
+              "mode": "raw",
+              "raw": "------bureauemploi\r\nContent-Disposition: form-data; name=\"jobOfferId\"\r\n\r\n{{job_id}}\r\n------bureauemploi\r\nContent-Disposition: form-data; name=\"coverLetter\"\r\n\r\nI would like to join your team.\r\n------bureauemploi\r\nContent-Disposition: form-data; name=\"cv\"; filename=\"cv.pdf\"\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.4\r\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\r\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\r\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\r\ntrailer<</Root 1 0 R>>\r\n%%EOF\r\n------bureauemploi--\r\n",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
           }
         },
         {
-          "name": "d. Candidatures de l'offre -> 200",
+          "name": "sarah sees the application",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Lina is in the list', () => pm.expect(pm.response.json().map(a => a.id)).to.include(pm.collectionVariables.get('application_id')));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gateway_url}}/api/applications/job/{{job_offer_id}}",
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('one application', () => pm.expect(pm.response.json().length).to.eql(1));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "e. Sauter une etape (SHORTLISTED) -> 409",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/status",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_sarah}}",
                   "type": "string"
                 }
               ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"SHORTLISTED\",\n  \"comment\": \"Etape SHORTLISTED\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 409', () => pm.response.to.have.status(409));"
-                ]
-              }
-            }
-          ]
+            "url": "{{gateway_url}}/api/applications/received"
+          }
         },
         {
-          "name": "f. UNDER_REVIEW -> 200",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/status",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"UNDER_REVIEW\",\n  \"comment\": \"Etape UNDER_REVIEW\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
+          "name": "A step cannot be skipped",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('status UNDER_REVIEW', () => pm.expect(pm.response.json().status).to.eql('UNDER_REVIEW'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "g. SHORTLISTED -> 200",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/status",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"SHORTLISTED\",\n  \"comment\": \"Etape SHORTLISTED\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('status SHORTLISTED', () => pm.expect(pm.response.json().status).to.eql('SHORTLISTED'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "h. INTERVIEWING -> 200",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/status",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"INTERVIEWING\",\n  \"comment\": \"Etape INTERVIEWING\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('status INTERVIEWING', () => pm.expect(pm.response.json().status).to.eql('INTERVIEWING'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "i. ACCEPTED -> 200",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/status",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"ACCEPTED\",\n  \"comment\": \"Etape ACCEPTED\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('status ACCEPTED', () => pm.expect(pm.response.json().status).to.eql('ACCEPTED'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "j. Changer apres ACCEPTED -> 409",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/status",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"REJECTED\",\n  \"comment\": \"Etape REJECTED\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 409', () => pm.response.to.have.status(409));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "k. Historique (recruteur) -> 200",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/history",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('5 lines', () => pm.expect(pm.response.json().length).to.eql(5));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "l. Recruteur met WITHDRAWN -> 400",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/status",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"WITHDRAWN\",\n  \"comment\": \"Etape WITHDRAWN\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 400', () => pm.response.to.have.status(400));"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "6. MS3 - Entretiens et evaluations (run the whole folder)",
-      "description": "End-to-end scenario of the MS3 document (steps 1-7): Ahmed applies, Sarah shortlists, plans an interview, Ahmed confirms, Sarah reschedules, Ahmed confirms again, Sarah completes, evaluates and accepts.",
-      "item": [
-        {
-          "name": "01. Token ahmed",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// Saves the access token in the collection variable 'token'",
-                  "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'ahmed');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                  "pm.test('status is 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
                 ]
               }
             }
           ],
           "request": {
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
-                {
-                  "key": "client_id",
-                  "value": "{{client_id}}"
-                },
-                {
-                  "key": "client_secret",
-                  "value": "{{client_secret}}"
-                },
-                {
-                  "key": "grant_type",
-                  "value": "password"
-                },
-                {
-                  "key": "username",
-                  "value": "ahmed"
-                },
-                {
-                  "key": "password",
-                  "value": "ahmed123"
-                },
-                {
-                  "key": "scope",
-                  "value": "openid"
-                }
-              ]
-            },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as ahmed (role CANDIDAT) and stores the token for the gateway requests."
-          }
-        },
-        {
-          "name": "02. Ahmed postule -> 201",
-          "request": {
-            "method": "POST",
+            "method": "PATCH",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
             ],
-            "url": "{{gateway_url}}/api/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_sarah}}",
                   "type": "string"
                 }
               ]
             },
+            "url": "{{gateway_url}}/api/applications/{{application_id}}/status",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"jobOfferId\": \"{{job_offer_id}}\",\n  \"cvId\": \"22222222-2222-2222-2222-222222222222\"\n}",
+              "raw": "{\n  \"status\": \"ACCEPTED\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.collectionVariables.set('job_offer_id', pm.variables.replaceIn('{{$guid}}'));"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('application_id', pm.response.json().id);"
-                ]
-              }
-            }
-          ]
+          }
         },
         {
-          "name": "03. Token sarah",
+          "name": "sarah opens it",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Saves the access token in the collection variable 'token'",
-                  "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'sarah');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
                 ]
               }
             }
           ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
-                {
-                  "key": "client_id",
-                  "value": "{{client_id}}"
-                },
-                {
-                  "key": "client_secret",
-                  "value": "{{client_secret}}"
-                },
-                {
-                  "key": "grant_type",
-                  "value": "password"
-                },
-                {
-                  "key": "username",
-                  "value": "sarah"
-                },
-                {
-                  "key": "password",
-                  "value": "sarah123"
-                },
-                {
-                  "key": "scope",
-                  "value": "openid"
-                }
-              ]
-            },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as sarah (role RECRUTEUR) and stores the token for the gateway requests."
-          }
-        },
-        {
-          "name": "04. UNDER_REVIEW",
           "request": {
             "method": "PATCH",
             "header": [
@@ -1924,17 +1290,17 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/status",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_sarah}}",
                   "type": "string"
                 }
               ]
             },
+            "url": "{{gateway_url}}/api/applications/{{application_id}}/status",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"status\": \"UNDER_REVIEW\"\n}",
@@ -1944,21 +1310,21 @@
                 }
               }
             }
-          },
+          }
+        },
+        {
+          "name": "sarah shortlists Lina",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "05. SHORTLISTED",
+          ],
           "request": {
             "method": "PATCH",
             "header": [
@@ -1967,17 +1333,17 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/status",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_sarah}}",
                   "type": "string"
                 }
               ]
             },
+            "url": "{{gateway_url}}/api/applications/{{application_id}}/status",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"status\": \"SHORTLISTED\"\n}",
@@ -1987,21 +1353,37 @@
                 }
               }
             }
-          },
+          }
+        },
+        {
+          "name": "sarah plans an interview",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// in 20 to 80 days, between 8:00 and 16:59, not a Saturday or a Sunday",
+                  "const d = new Date(Date.now() + (20 + Math.floor(Math.random() * 60)) * 86400000);",
+                  "while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1);",
+                  "const two = n => String(n).padStart(2, '0');",
+                  "pm.collectionVariables.set('interview_date', d.toISOString().slice(0, 11) + two(8 + Math.floor(Math.random() * 9)) + ':' + two(Math.floor(Math.random() * 60)) + ':00');"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('interview_id', b.id);",
+                  "pm.test('a video link is created', () => pm.expect(b.meetingLink).to.include('https://'));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "06. Planifier entretien -> 201",
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -2010,94 +1392,38 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/interviews",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_sarah}}",
                   "type": "string"
                 }
               ]
             },
+            "url": "{{gateway_url}}/api/applications/{{application_id}}/interviews",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"scheduledAt\": \"{{interview_date}}\",\n  \"durationMinutes\": 45,\n  \"mode\": \"VIDEO\"\n}",
+              "raw": "{\n  \"scheduledAt\": \"{{interview_date}}\",\n  \"durationMinutes\": 30,\n  \"mode\": \"VIDEO\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// a date in the future (local time, without seconds fraction)",
-                  "const d = new Date(Date.now() + 3*24*3600*1000 - new Date().getTimezoneOffset()*60000);",
-                  "pm.collectionVariables.set('interview_date', d.toISOString().slice(0,19));"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
-                  "pm.test('status SCHEDULED', () => pm.expect(pm.response.json().status).to.eql('SCHEDULED'));",
-                  "pm.collectionVariables.set('interview_id', pm.response.json().id);"
-                ]
-              }
-            }
-          ]
+          }
         },
         {
-          "name": "07. Terminer avant confirmation -> 409",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": "{{gateway_url}}/api/interviews/{{interview_id}}/complete",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
+          "name": "Lina confirms",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 409', () => pm.response.to.have.status(409));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "08. Token ahmed",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// Saves the access token in the collection variable 'token'",
-                  "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'ahmed');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('CONFIRMED', () => pm.expect(pm.response.json().status).to.eql('CONFIRMED'));"
                 ]
               }
             }
@@ -2105,154 +1431,32 @@
           "request": {
             "method": "POST",
             "header": [],
-            "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
+            "auth": {
+              "type": "bearer",
+              "bearer": [
                 {
-                  "key": "client_id",
-                  "value": "{{client_id}}"
-                },
-                {
-                  "key": "client_secret",
-                  "value": "{{client_secret}}"
-                },
-                {
-                  "key": "grant_type",
-                  "value": "password"
-                },
-                {
-                  "key": "username",
-                  "value": "ahmed"
-                },
-                {
-                  "key": "password",
-                  "value": "ahmed123"
-                },
-                {
-                  "key": "scope",
-                  "value": "openid"
+                  "key": "token",
+                  "value": "{{token_lina}}",
+                  "type": "string"
                 }
               ]
             },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as ahmed (role CANDIDAT) and stores the token for the gateway requests."
+            "url": "{{gateway_url}}/api/interviews/{{interview_id}}/confirm"
           }
         },
         {
-          "name": "09. Ahmed voit ses entretiens -> 200",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/interviews",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
+          "name": "sarah accepts Lina",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('1 interview', () => pm.expect(pm.response.json().length).to.eql(1));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "10. Ahmed confirme -> CONFIRMED",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": "{{gateway_url}}/api/interviews/{{interview_id}}/confirm",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('status CONFIRMED', () => pm.expect(pm.response.json().status).to.eql('CONFIRMED'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "11. Token sarah",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// Saves the access token in the collection variable 'token'",
-                  "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'sarah');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
                 ]
               }
             }
           ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
-                {
-                  "key": "client_id",
-                  "value": "{{client_id}}"
-                },
-                {
-                  "key": "client_secret",
-                  "value": "{{client_secret}}"
-                },
-                {
-                  "key": "grant_type",
-                  "value": "password"
-                },
-                {
-                  "key": "username",
-                  "value": "sarah"
-                },
-                {
-                  "key": "password",
-                  "value": "sarah123"
-                },
-                {
-                  "key": "scope",
-                  "value": "openid"
-                }
-              ]
-            },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as sarah (role RECRUTEUR) and stores the token for the gateway requests."
-          }
-        },
-        {
-          "name": "12. Reporter -> SCHEDULED",
           "request": {
             "method": "PATCH",
             "header": [
@@ -2261,511 +1465,77 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{gateway_url}}/api/interviews/{{interview_id}}/reschedule",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_sarah}}",
                   "type": "string"
                 }
               ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"scheduledAt\": \"{{interview_date}}\",\n  \"mode\": \"ON_SITE\",\n  \"location\": \"Les Berges du Lac, Tunis\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// a date in the future (local time, without seconds fraction)",
-                  "const d = new Date(Date.now() + 7*24*3600*1000 - new Date().getTimezoneOffset()*60000);",
-                  "pm.collectionVariables.set('interview_date', d.toISOString().slice(0,19));"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('status SCHEDULED', () => pm.expect(pm.response.json().status).to.eql('SCHEDULED'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "13. Token ahmed",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// Saves the access token in the collection variable 'token'",
-                  "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'ahmed');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
-                {
-                  "key": "client_id",
-                  "value": "{{client_id}}"
-                },
-                {
-                  "key": "client_secret",
-                  "value": "{{client_secret}}"
-                },
-                {
-                  "key": "grant_type",
-                  "value": "password"
-                },
-                {
-                  "key": "username",
-                  "value": "ahmed"
-                },
-                {
-                  "key": "password",
-                  "value": "ahmed123"
-                },
-                {
-                  "key": "scope",
-                  "value": "openid"
-                }
-              ]
-            },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as ahmed (role CANDIDAT) and stores the token for the gateway requests."
-          }
-        },
-        {
-          "name": "14. Ahmed reconfirme -> CONFIRMED",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": "{{gateway_url}}/api/interviews/{{interview_id}}/confirm",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('status CONFIRMED', () => pm.expect(pm.response.json().status).to.eql('CONFIRMED'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "15. Token sarah",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// Saves the access token in the collection variable 'token'",
-                  "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'sarah');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
-                {
-                  "key": "client_id",
-                  "value": "{{client_id}}"
-                },
-                {
-                  "key": "client_secret",
-                  "value": "{{client_secret}}"
-                },
-                {
-                  "key": "grant_type",
-                  "value": "password"
-                },
-                {
-                  "key": "username",
-                  "value": "sarah"
-                },
-                {
-                  "key": "password",
-                  "value": "sarah123"
-                },
-                {
-                  "key": "scope",
-                  "value": "openid"
-                }
-              ]
-            },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as sarah (role RECRUTEUR) and stores the token for the gateway requests."
-          }
-        },
-        {
-          "name": "16. Terminer -> COMPLETED",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": "{{gateway_url}}/api/interviews/{{interview_id}}/complete",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('status COMPLETED', () => pm.expect(pm.response.json().status).to.eql('COMPLETED'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "17. Note 150 -> 400",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway_url}}/api/interviews/{{interview_id}}/evaluation",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"score\": 150,\n  \"recommendation\": \"RECOMMENDED\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 400', () => pm.response.to.have.status(400));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "18. Evaluer -> 201",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway_url}}/api/interviews/{{interview_id}}/evaluation",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"score\": 85,\n  \"feedback\": \"Tres bon niveau technique, bonne communication.\",\n  \"recommendation\": \"RECOMMENDED\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
-                  "pm.test('score 85', () => pm.expect(pm.response.json().score).to.eql(85));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "19. Evaluer encore -> 409",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway_url}}/api/interviews/{{interview_id}}/evaluation",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"score\": 90,\n  \"recommendation\": \"RECOMMENDED\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 409', () => pm.response.to.have.status(409));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "20. Lire l'evaluation -> 200",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/interviews/{{interview_id}}/evaluation",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "21. Decision ACCEPTED -> 200",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
             "url": "{{gateway_url}}/api/applications/{{application_id}}/status",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"ACCEPTED\",\n  \"comment\": \"Evaluation positive\"\n}",
+              "raw": "{\n  \"status\": \"ACCEPTED\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
-          },
+            },
+            "description": "The event application.accepted is sent to RabbitMQ (see folder 8)."
+          }
+        },
+        {
+          "name": "The history of the application",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('status ACCEPTED', () => pm.expect(pm.response.json().status).to.eql('ACCEPTED'));"
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "22. Historique complet -> 200",
+          ],
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/history",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('5 lines', () => pm.expect(pm.response.json().length).to.eql(5));"
-                ]
-              }
-            }
-          ]
+            },
+            "url": "{{gateway_url}}/api/applications/{{application_id}}/history"
+          }
         }
       ]
     },
     {
-      "name": "7. MS3 - CRUD, avertissements, suppression (run the whole folder)",
-      "description": "Create, read, update, recruiter's received list, ADMIN warning (hidden from the recruiter, lifted when the candidate corrects it), delete by the candidate.",
+      "name": "7. MS4 training-service: a training and its certificate",
+      "description": "",
       "item": [
         {
-          "name": "01. Token ahmed",
+          "name": "The trainer profile of mohamed (409 = already done)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Saves the access token in the collection variable 'token'",
-                  "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'ahmed');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                  "pm.test('status is 201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
                 ]
               }
             }
           ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
-                {
-                  "key": "client_id",
-                  "value": "{{client_id}}"
-                },
-                {
-                  "key": "client_secret",
-                  "value": "{{client_secret}}"
-                },
-                {
-                  "key": "grant_type",
-                  "value": "password"
-                },
-                {
-                  "key": "username",
-                  "value": "ahmed"
-                },
-                {
-                  "key": "password",
-                  "value": "ahmed123"
-                },
-                {
-                  "key": "scope",
-                  "value": "openid"
-                }
-              ]
-            },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as ahmed (role CANDIDAT) and stores the token for the gateway requests."
-          }
-        },
-        {
-          "name": "02. CREATE - Postuler -> 201",
           "request": {
             "method": "POST",
             "header": [
@@ -2774,34 +1544,170 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{gateway_url}}/api/applications",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_mohamed}}",
                   "type": "string"
                 }
               ]
             },
+            "url": "{{gateway_url}}/api/trainers/me",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"jobOfferId\": \"{{job_offer_id}}\",\n  \"cvId\": \"22222222-2222-2222-2222-222222222222\",\n  \"coverLetter\": \"Premiere version\"\n}",
+              "raw": "{\n  \"firstName\": \"Mohamed\",\n  \"lastName\": \"Formateur\",\n  \"specialty\": \"Software development\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          },
+          }
+        },
+        {
+          "name": "mohamed writes a training",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('training_id', b.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_mohamed}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/trainings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Kotlin for beginners {{run}}\",\n  \"description\": \"Training created by the Postman collection.\",\n  \"category\": \"Information technology\",\n  \"durationHours\": 20,\n  \"skills\": [\n    \"Kotlin{{run}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "mohamed submits it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_mohamed}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/trainings/{{training_id}}/submit"
+          }
+        },
+        {
+          "name": "The admin approves it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/trainings/{{training_id}}/approve"
+          }
+        },
+        {
+          "name": "mohamed publishes it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_mohamed}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/trainings/{{training_id}}/publish"
+          }
+        },
+        {
+          "name": "mohamed plans a session",
           "event": [
             {
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.set('job_offer_id', pm.variables.replaceIn('{{$guid}}'));"
+                  "const day = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);",
+                  "pm.collectionVariables.set('today', day);"
                 ]
               }
             },
@@ -2810,98 +1716,85 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('application_id', pm.response.json().id);"
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('session_id', b.id);"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "03. READ - Detail -> 200",
+          ],
           "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "04. UPDATE - Modifier CV et lettre -> 200",
-          "request": {
-            "method": "PUT",
+            "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
             ],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_mohamed}}",
                   "type": "string"
                 }
               ]
             },
+            "url": "{{gateway_url}}/api/trainings/{{training_id}}/sessions",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"cvId\": \"33333333-3333-3333-3333-333333333333\",\n  \"coverLetter\": \"Version corrigee\"\n}",
+              "raw": "{\n  \"startDate\": \"{{today}}\",\n  \"endDate\": \"{{today}}\",\n  \"capacity\": 5,\n  \"mode\": \"ONLINE\",\n  \"meetingLink\": \"https://meet.example.com/kotlin\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          },
+          }
+        },
+        {
+          "name": "OpenFeign x2: the training is recommended to Lina",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('the training teaches the missing skill', () => pm.expect(pm.response.json().map(r => r.training.id)).to.include(pm.collectionVariables.get('training_id')));"
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_lina}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/trainings/recommended",
+            "description": "training-service asks job-service for the missing skills, and job-service asks candidate-service for the skills of Lina."
+          }
         },
         {
-          "name": "05. Token sarah",
+          "name": "OpenFeign: Lina enrolls",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Saves the access token in the collection variable 'token'",
-                  "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'sarah');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('enrollment_id', b.id);"
                 ]
               }
             }
@@ -2909,71 +1802,62 @@
           "request": {
             "method": "POST",
             "header": [],
-            "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
-                {
-                  "key": "client_id",
-                  "value": "{{client_id}}"
-                },
-                {
-                  "key": "client_secret",
-                  "value": "{{client_secret}}"
-                },
-                {
-                  "key": "grant_type",
-                  "value": "password"
-                },
-                {
-                  "key": "username",
-                  "value": "sarah"
-                },
-                {
-                  "key": "password",
-                  "value": "sarah123"
-                },
-                {
-                  "key": "scope",
-                  "value": "openid"
-                }
-              ]
-            },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as sarah (role RECRUTEUR) and stores the token for the gateway requests."
-          }
-        },
-        {
-          "name": "06. Candidatures recues (recruteur) -> 200",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/applications/received",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
-            }
-          },
+            },
+            "url": "{{gateway_url}}/api/sessions/{{session_id}}/enrollments",
+            "description": "training-service asks candidate-service if Lina has a dossier."
+          }
+        },
+        {
+          "name": "mohamed starts the session",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('contains it', () => pm.expect(pm.response.json().map(a => a.id)).to.include(pm.collectionVariables.get('application_id')));"
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_mohamed}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/sessions/{{session_id}}/start"
+          }
         },
         {
-          "name": "07. UNDER_REVIEW -> 200",
+          "name": "Lina finished the training",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PATCH",
             "header": [
@@ -2982,148 +1866,82 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/status",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_mohamed}}",
                   "type": "string"
                 }
               ]
             },
+            "url": "{{gateway_url}}/api/enrollments/{{enrollment_id}}/progress",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"UNDER_REVIEW\"\n}",
+              "raw": "{\n  \"progressPercentage\": 100\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
+          }
         },
         {
-          "name": "08. Token ahmed",
+          "name": "Lina passed",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Saves the access token in the collection variable 'token'",
-                  "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'ahmed');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
                 ]
               }
             }
           ],
           "request": {
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
-                {
-                  "key": "client_id",
-                  "value": "{{client_id}}"
-                },
-                {
-                  "key": "client_secret",
-                  "value": "{{client_secret}}"
-                },
-                {
-                  "key": "grant_type",
-                  "value": "password"
-                },
-                {
-                  "key": "username",
-                  "value": "ahmed"
-                },
-                {
-                  "key": "password",
-                  "value": "ahmed123"
-                },
-                {
-                  "key": "scope",
-                  "value": "openid"
-                }
-              ]
-            },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as ahmed (role CANDIDAT) and stores the token for the gateway requests."
-          }
-        },
-        {
-          "name": "09. UPDATE apres examen -> 409",
-          "request": {
-            "method": "PUT",
+            "method": "PATCH",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
             ],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_mohamed}}",
                   "type": "string"
                 }
               ]
             },
+            "url": "{{gateway_url}}/api/enrollments/{{enrollment_id}}/result",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"cvId\": \"33333333-3333-3333-3333-333333333333\",\n  \"coverLetter\": \"Trop tard\"\n}",
+              "raw": "{\n  \"finalResult\": \"PASSED\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 409', () => pm.response.to.have.status(409));"
-                ]
-              }
-            }
-          ]
+          }
         },
         {
-          "name": "10. Token admin",
+          "name": "mohamed gives the certificate",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Saves the access token in the collection variable 'token'",
-                  "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'admin');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('certificate_code', b.verificationCode);"
                 ]
               }
             }
@@ -3131,379 +1949,689 @@
           "request": {
             "method": "POST",
             "header": [],
-            "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
+            "auth": {
+              "type": "bearer",
+              "bearer": [
                 {
-                  "key": "client_id",
-                  "value": "{{client_id}}"
-                },
-                {
-                  "key": "client_secret",
-                  "value": "{{client_secret}}"
-                },
-                {
-                  "key": "grant_type",
-                  "value": "password"
-                },
-                {
-                  "key": "username",
-                  "value": "admin"
-                },
-                {
-                  "key": "password",
-                  "value": "admin123"
-                },
-                {
-                  "key": "scope",
-                  "value": "openid"
+                  "key": "token",
+                  "value": "{{token_mohamed}}",
+                  "type": "string"
                 }
               ]
             },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as admin (role ADMIN) and stores the token for the gateway requests."
+            "url": "{{gateway_url}}/api/enrollments/{{enrollment_id}}/certificate",
+            "description": "The event certificate.issued is sent to RabbitMQ."
           }
         },
         {
-          "name": "11. READ ALL (admin) -> 200",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/applications",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
+          "name": "A visitor checks the code of the certificate",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "12. DELETE par l'admin -> 403",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "13. Avertissement (admin) -> 200",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}/warning",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"reason\": \"Lettre de motivation inappropriee\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('warned', () => pm.expect(pm.response.json().warned).to.eql(true));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "14. Token sarah",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// Saves the access token in the collection variable 'token'",
-                  "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'sarah');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
                 ]
               }
             }
           ],
           "request": {
-            "method": "POST",
+            "method": "GET",
             "header": [],
-            "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
-                {
-                  "key": "client_id",
-                  "value": "{{client_id}}"
-                },
-                {
-                  "key": "client_secret",
-                  "value": "{{client_secret}}"
-                },
-                {
-                  "key": "grant_type",
-                  "value": "password"
-                },
-                {
-                  "key": "username",
-                  "value": "sarah"
-                },
-                {
-                  "key": "password",
-                  "value": "sarah123"
-                },
-                {
-                  "key": "scope",
-                  "value": "openid"
-                }
-              ]
+            "auth": {
+              "type": "noauth"
             },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as sarah (role RECRUTEUR) and stores the token for the gateway requests."
+            "url": "{{gateway_url}}/api/certificates/verify/{{certificate_code}}"
           }
         },
         {
-          "name": "15. Recruteur ne la voit plus -> 404",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
+          "name": "RabbitMQ: the certificate is in the dossier",
           "event": [
             {
-              "listen": "test",
+              "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 404', () => pm.response.to.have.status(404));"
+                  "// the event travels through RabbitMQ: give it a few seconds",
+                  "setTimeout(() => {}, 7000);"
                 ]
               }
-            }
-          ]
-        },
-        {
-          "name": "16. Token ahmed",
-          "event": [
+            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Saves the access token in the collection variable 'token'",
-                  "const body = pm.response.json();",
-                  "pm.collectionVariables.set('token', body.access_token);",
-                  "pm.collectionVariables.set('current_user', 'ahmed');",
-                  "pm.test('token received', () => pm.expect(body.access_token).to.be.a('string'));"
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('one certificate', () => pm.expect(pm.response.json().certificates.length).to.eql(1));"
                 ]
               }
             }
           ],
           "request": {
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
-                {
-                  "key": "client_id",
-                  "value": "{{client_id}}"
-                },
-                {
-                  "key": "client_secret",
-                  "value": "{{client_secret}}"
-                },
-                {
-                  "key": "grant_type",
-                  "value": "password"
-                },
-                {
-                  "key": "username",
-                  "value": "ahmed"
-                },
-                {
-                  "key": "password",
-                  "value": "ahmed123"
-                },
-                {
-                  "key": "scope",
-                  "value": "openid"
-                }
-              ]
-            },
-            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
-            "description": "Logs in as ahmed (role CANDIDAT) and stores the token for the gateway requests."
-          }
-        },
-        {
-          "name": "17. Candidat corrige -> 200, avertissement leve",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"cvId\": \"33333333-3333-3333-3333-333333333333\",\n  \"coverLetter\": \"Lettre corrigee\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('warning lifted', () => pm.expect(pm.response.json().warned).to.eql(false));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "18. DELETE par le candidat -> 204",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 204', () => pm.response.to.have.status(204));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "19. READ apres suppression -> 404",
-          "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gateway_url}}/api/applications/{{application_id}}",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{token_lina}}",
                   "type": "string"
                 }
               ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status is 404', () => pm.response.to.have.status(404));"
-                ]
-              }
-            }
-          ]
+            },
+            "url": "{{gateway_url}}/api/candidates/me/profile"
+          }
         }
       ]
+    },
+    {
+      "name": "8. MS5 reputation-service: the follow-up and a review",
+      "description": "All the cases of this service are in reputation-service/postman.",
+      "item": [
+        {
+          "name": "The agent profile of nadia (409 = already done)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_nadia}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/agents/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Nadia\",\n  \"lastName\": \"Mediation\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "RabbitMQ: a follow-up was opened for Lina",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// the event travels through RabbitMQ: give it a few seconds",
+                  "setTimeout(() => {}, 7000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const b = pm.response.json();",
+                  "pm.test('one follow-up', () => pm.expect(b.length).to.eql(1));",
+                  "pm.collectionVariables.set('follow_up_id', b[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_lina}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/follow-ups/me",
+            "description": "Created by the event application.accepted."
+          }
+        },
+        {
+          "name": "nadia confirms that Lina started the job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_nadia}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/follow-ups/{{follow_up_id}}/confirm-hire",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Contract checked\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "OpenFeign: Lina reviews the company",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('review_id', b.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_lina}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/reviews",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recruiterId\": \"{{sub_sarah}}\",\n  \"rating\": 4,\n  \"comment\": \"Good team.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "reputation-service asks job-service if the company exists."
+          }
+        },
+        {
+          "name": "nadia publishes the review",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_nadia}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/reviews/{{review_id}}/moderate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"APPROVE\",\n  \"authorVerified\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "A visitor reads it, without the author",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const r = pm.response.json().find(x => x.id === pm.collectionVariables.get('review_id'));",
+                  "pm.test('the author is hidden', () => pm.expect(r).to.not.have.any.keys('authorKeycloakId', 'authorName'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{gateway_url}}/api/reviews/company/{{sub_sarah}}"
+          }
+        },
+        {
+          "name": "OpenFeign: sarah recommends Lina",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_sarah}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/recommendations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"candidateId\": \"{{sub_lina}}\",\n  \"professionalRelationship\": \"Manager\",\n  \"content\": \"Reliable and fast.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "reputation-service asks candidate-service if the candidate exists."
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Clean up",
+      "description": "Removes what a visitor could see. The history of the services keeps the rest.",
+      "item": [
+        {
+          "name": "sarah disputes the review",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_sarah}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/reviews/{{review_id}}/dispute",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Test review\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "nadia removes it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_nadia}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/reviews/{{review_id}}/moderate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"REJECT\",\n  \"authorVerified\": true,\n  \"note\": \"Test review\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "mohamed ends the session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_mohamed}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/sessions/{{session_id}}/complete"
+          }
+        },
+        {
+          "name": "mohamed archives the training",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_mohamed}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/trainings/{{training_id}}/archive"
+          }
+        },
+        {
+          "name": "sarah closes the offer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_sarah}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/jobs/{{job_id}}/close"
+          }
+        },
+        {
+          "name": "The admin blocks Lina",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/admin/users/{{user_lina}}/enabled",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The admin deletes Lina",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/admin/users/{{user_lina}}",
+            "description": "Only an account that is already blocked can be deleted. The event user.deleted tells the other services."
+          }
+        },
+        {
+          "name": "RabbitMQ: the application of Lina was erased",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// the event travels through RabbitMQ: give it a few seconds",
+                  "setTimeout(() => {}, 7000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_sarah}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/applications/{{application_id}}",
+            "description": "application-service received the event user.deleted."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "keycloak_url",
+      "value": "http://localhost:8180"
+    },
+    {
+      "key": "realm",
+      "value": "bureau-emploi"
+    },
+    {
+      "key": "client_id",
+      "value": "api-gateway"
+    },
+    {
+      "key": "client_secret",
+      "value": "api-gateway-dev-secret"
+    },
+    {
+      "key": "gateway_url",
+      "value": "http://localhost:8080"
     }
   ]
 }
