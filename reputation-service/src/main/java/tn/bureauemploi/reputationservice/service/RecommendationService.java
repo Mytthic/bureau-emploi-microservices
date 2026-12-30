@@ -3,6 +3,7 @@ package tn.bureauemploi.reputationservice.service;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +24,7 @@ import tn.bureauemploi.reputationservice.exception.ConflictException;
 import tn.bureauemploi.reputationservice.exception.ForbiddenException;
 import tn.bureauemploi.reputationservice.exception.NotFoundException;
 import tn.bureauemploi.reputationservice.mapper.RecommendationMapper;
+import tn.bureauemploi.reputationservice.messaging.event.ReputationEvent;
 import tn.bureauemploi.reputationservice.repository.CandidateRecommendationRepository;
 
 /**
@@ -42,15 +44,17 @@ public class RecommendationService {
 	private final IdentityLookup identity;
 	private final CandidateDirectory candidates;
 	private final CompanyDirectory companies;
+	private final ApplicationEventPublisher events;
 
 	public RecommendationService(CandidateRecommendationRepository recommendations,
 			AgentService agentService, IdentityLookup identity, CandidateDirectory candidates,
-			CompanyDirectory companies) {
+			CompanyDirectory companies, ApplicationEventPublisher events) {
 		this.recommendations = recommendations;
 		this.agentService = agentService;
 		this.identity = identity;
 		this.candidates = candidates;
 		this.companies = companies;
+		this.events = events;
 	}
 
 	/**
@@ -74,7 +78,9 @@ public class RecommendationService {
 		r.setAuthorCompany(recruiter ? companies.nameOf(authorKeycloakId).orElse(null) : null);
 		r.setProfessionalRelationship(request.professionalRelationship());
 		r.setContent(request.content());
-		return RecommendationMapper.toFull(recommendations.save(r));
+		r = recommendations.save(r);
+		events.publishEvent(ReputationEvent.waiting("recommendation.submitted", r.getId()));
+		return RecommendationMapper.toFull(r);
 	}
 
 	/** The recommendations I wrote (to follow their status). */
@@ -113,6 +119,7 @@ public class RecommendationService {
 	public RecommendationResponse moderate(UUID agentKeycloakId, UUID id, ModerationRequest request) {
 		MediationAgent agent = agentService.requireActiveAgent(agentKeycloakId);
 		CandidateRecommendation r = get(id);
+		boolean contested = r.getStatus() == RecommendationStatus.DISPUTED;
 		if (request.decision() == ModerationDecision.APPROVE) {
 			moveTo(r, RecommendationStatus.APPROVED);
 		} else {
@@ -123,6 +130,10 @@ public class RecommendationService {
 		}
 		r.setModerationNote(request.note());
 		r.setAgent(agent);
+		boolean approved = r.getStatus() == RecommendationStatus.APPROVED;
+		String routingKey = contested ? (approved ? "recommendation.kept" : "recommendation.removed")
+				: (approved ? "recommendation.approved" : "recommendation.rejected");
+		events.publishEvent(ReputationEvent.recommendation(routingKey, id, r.getCandidateId(), r.getAuthorKeycloakId()));
 		return RecommendationMapper.toFull(r);
 	}
 
@@ -137,6 +148,7 @@ public class RecommendationService {
 		}
 		moveTo(r, RecommendationStatus.DISPUTED);
 		r.setDisputeReason(request.reason());
+		events.publishEvent(ReputationEvent.waiting("recommendation.disputed", id));
 		return RecommendationMapper.toView(r);
 	}
 

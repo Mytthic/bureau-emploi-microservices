@@ -3,6 +3,7 @@ package tn.bureauemploi.reputationservice.service;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,6 +13,7 @@ import tn.bureauemploi.reputationservice.entity.MediationAgent;
 import tn.bureauemploi.reputationservice.exception.ConflictException;
 import tn.bureauemploi.reputationservice.exception.NotFoundException;
 import tn.bureauemploi.reputationservice.mapper.AgentMapper;
+import tn.bureauemploi.reputationservice.messaging.event.ReputationEvent;
 import tn.bureauemploi.reputationservice.repository.MediationAgentRepository;
 
 /**
@@ -24,10 +26,13 @@ public class AgentService {
 
 	private final MediationAgentRepository agents;
 	private final OpenCases openCases;
+	private final ApplicationEventPublisher events;
 
-	public AgentService(MediationAgentRepository agents, OpenCases openCases) {   // dependency injection by constructor
+	/** Dependency injection by constructor. */
+	public AgentService(MediationAgentRepository agents, OpenCases openCases, ApplicationEventPublisher events) {
 		this.agents = agents;
 		this.openCases = openCases;
+		this.events = events;
 	}
 
 	/** The logged-in agent creates her own profile. Only one profile per Keycloak account. */
@@ -86,7 +91,10 @@ public class AgentService {
 		if (!to.isActive() || !to.isAccountActive()) {
 			throw new ConflictException("This agent is not active");
 		}
-		openCases.move(from, to, adminKeycloakId);
+		if (openCases.count(fromId) > 0) {
+			openCases.move(from, to, adminKeycloakId);
+			events.publishEvent(ReputationEvent.forAgent("agent.cases-received", to.getKeycloakUserId()));
+		}
 		return response(from);
 	}
 

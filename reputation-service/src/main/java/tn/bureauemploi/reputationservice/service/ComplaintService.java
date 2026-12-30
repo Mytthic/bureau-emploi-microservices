@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +24,7 @@ import tn.bureauemploi.reputationservice.exception.ForbiddenException;
 import tn.bureauemploi.reputationservice.exception.NotFoundException;
 import tn.bureauemploi.reputationservice.mapper.AgentMapper;
 import tn.bureauemploi.reputationservice.mapper.ComplaintMapper;
+import tn.bureauemploi.reputationservice.messaging.event.ReputationEvent;
 import tn.bureauemploi.reputationservice.repository.ComplaintRepository;
 import tn.bureauemploi.reputationservice.repository.MediationActionRepository;
 import tn.bureauemploi.reputationservice.repository.MediationAgentRepository;
@@ -43,13 +45,15 @@ public class ComplaintService {
 	private final MediationActionRepository actions;
 	private final AgentService agentService;
 	private final MediationAgentRepository agents;
+	private final ApplicationEventPublisher events;
 
 	public ComplaintService(ComplaintRepository complaints, MediationActionRepository actions,
-			AgentService agentService, MediationAgentRepository agents) {
+			AgentService agentService, MediationAgentRepository agents, ApplicationEventPublisher events) {
 		this.complaints = complaints;
 		this.actions = actions;
 		this.agentService = agentService;
 		this.agents = agents;
+		this.events = events;
 	}
 
 	// ---------------------------------------------------------------- read
@@ -118,6 +122,7 @@ public class ComplaintService {
 		moveTo(c, ComplaintStatus.RESOLVED);
 		c.setResolution(body.resolution());
 		c.setClosedAt(LocalDateTime.now());
+		tellCandidate("complaint.resolved", c);
 		return ComplaintMapper.toResponse(c);
 	}
 
@@ -128,10 +133,16 @@ public class ComplaintService {
 		c.setEscalatedTo(body.escalatedTo());
 		c.setResolution(body.reason());   // why it was escalated
 		c.setClosedAt(LocalDateTime.now());
+		tellCandidate("complaint.escalated", c);
 		return ComplaintMapper.toResponse(c);
 	}
 
 	// ---------------------------------------------------------------- helpers
+
+	private void tellCandidate(String routingKey, Complaint c) {
+		events.publishEvent(ReputationEvent.forCandidate(routingKey, c.getId(),
+				c.getComplaintRequest().getRequesterKeycloakId()));
+	}
 
 	private Complaint get(UUID id) {
 		return complaints.findById(id).orElseThrow(() -> new NotFoundException("Complaint " + id + " not found"));

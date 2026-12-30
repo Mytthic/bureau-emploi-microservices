@@ -22,6 +22,7 @@ MS5 (reputation-service) can listen to `application.accepted` to start a follow-
 | ACCEPTED | `ApplicationAccepted` | `application.accepted` |
 | REJECTED | `ApplicationRejected` | `application.rejected` |
 | WITHDRAWN | `ApplicationWithdrawn` | `application.withdrawn` |
+| (warning of the admin) | `ApplicationWarned` | `application.warned` (the status does not change) |
 | (deleted by the candidate) | `ApplicationDeleted` | `application.deleted` (`oldStatus` = last status, `newStatus` = null) |
 
 ## JSON
@@ -48,6 +49,24 @@ MS5 (reputation-service) can listen to `application.accepted` to start a follow-
 `candidateId` = Keycloak user id (`sub`) of the candidate. `oldStatus` is `null` for `ApplicationSubmitted`.
 `jobTitle`, `companyName` and `recruiterId` are `null` if job-service did not answer. user-service (MS0) uses them to
 write the notifications (queue `user.notifications.queue`).
+
+## Interviews
+
+| Event type | Routing key | When |
+|---|---|---|
+| `InterviewScheduled` | `interview.scheduled` | the recruiter plans an interview |
+| `InterviewConfirmed` | `interview.confirmed` | the candidate accepts the date |
+| `InterviewRescheduleRequested` | `interview.reschedule-requested` | the candidate asks for another date |
+| `InterviewRescheduled` | `interview.rescheduled` | the recruiter chooses another date |
+| `InterviewCancelled` | `interview.cancelled` | one of them cancels (`cancelledBy` = `CANDIDATE` or `RECRUITER`) |
+
+```json
+{ "eventId": "uuid", "eventType": "InterviewScheduled", "occurredAt": "2026-12-30T10:00:00", "interviewId": "uuid",
+  "applicationId": "uuid", "candidateId": "uuid", "recruiterId": "uuid", "candidateName": "Ahmed Candidat",
+  "jobTitle": "Java Developer", "companyName": "TechCorp", "scheduledAt": "2027-01-05T10:00:00", "cancelledBy": null }
+```
+
+user-service (MS0) uses them for the notifications.
 
 ## Events we receive (from MS0 user-service)
 

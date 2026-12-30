@@ -1,5 +1,6 @@
 import express from 'express';
 import { authenticated, hasRole } from './auth.js';
+import { ApiError } from './errors.js';
 import { measure, showMetrics } from './metrics.js';
 import { openApi } from './openapi.js';
 import { ROLES } from './roles.js';
@@ -13,6 +14,7 @@ import { readEnabled, readNewAccount, readProfile, readRole } from './validation
  *   POST  /api/users/me/deactivate        logged in  close my account
  *   GET   /api/notifications              logged in  my notifications, and how many are new
  *   POST  /api/notifications/read         logged in  I have read them all
+ *   DELETE /api/notifications?until=     logged in  clear my list, up to this date
  *   GET   /api/admin/users?role=&search=  ADMIN    all the accounts
  *   POST  /api/admin/users                ADMIN    create an account with any role
  *   PATCH /api/admin/users/:id/enabled    ADMIN    block or unblock
@@ -52,6 +54,12 @@ export function createApp(service, notifications, verifyToken) {
   bell.get('/', async (req, res) => res.json(await notifications.mine(req.user)));
   bell.post('/read', async (req, res) => {
     await notifications.markAllRead(req.user);
+    res.status(204).end();
+  });
+  bell.delete('/', async (req, res) => {
+    const until = new Date(req.query.until ?? Date.now());
+    if (Number.isNaN(until.getTime())) throw new ApiError(400, 'until must be a date');
+    await notifications.clear(req.user, until);
     res.status(204).end();
   });
   app.use('/api/notifications', bell);

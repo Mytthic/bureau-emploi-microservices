@@ -1,5 +1,6 @@
 package tn.bureauemploi.applicationservice.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -33,6 +34,7 @@ import tn.bureauemploi.applicationservice.repository.ApplicationHistoryRepositor
 import tn.bureauemploi.applicationservice.repository.ApplicationRepository;
 import tn.bureauemploi.applicationservice.repository.InterviewEvaluationRepository;
 import tn.bureauemploi.applicationservice.repository.InterviewRepository;
+import tn.bureauemploi.applicationservice.repository.OutboxEventRepository;
 
 /**
  * Admin warnings (the recruiter no longer sees the application, the candidate corrects or deletes it),
@@ -60,6 +62,9 @@ class WarningAndReceivedTest {
 	@Autowired private ApplicationHistoryRepository historyRepository;
 	@Autowired private InterviewRepository interviewRepository;
 	@Autowired private InterviewEvaluationRepository evaluationRepository;
+
+	@Autowired
+	private OutboxEventRepository outbox;
 
 	@BeforeEach
 	void cleanDatabase() {
@@ -115,6 +120,8 @@ class WarningAndReceivedTest {
 		warn(id, ADMIN, "ADMIN", "Offensive cover letter").andExpect(status().isOk())
 				.andExpect(jsonPath("$.warned").value(true))
 				.andExpect(jsonPath("$.warningReason").value("Offensive cover letter"));
+		assertThat(outbox.findByAggregateIdOrderByCreatedAtAsc(UUID.fromString(id))).extracting("routingKey")
+				.containsExactly("application.submitted", "application.warned");   // the candidate gets a notification
 
 		// recruiter: not in the lists, and 404 on the application itself
 		mvc.perform(get("/api/applications/received").with(user(SARAH, "RECRUTEUR"))).andExpect(jsonPath("$", hasSize(0)));

@@ -88,10 +88,11 @@ class FullScenarioTest extends ApiTest {
 		get("/api/certificates/verify/" + code, null).andExpect(jsonPath("$.valid").value(true));
 		expect(get("/api/certificates/verify/AAAA-AAAA-AAAA-AAAA", null), 404);
 
-		// The 3 events of the document are waiting in the outbox
+		// The 3 events of the document, and the start of the session, are waiting in the outbox
 		assertThat(outbox.findAll()).filteredOn(e -> e.getPayload().contains(enrollment))
 				.extracting("eventType")
-				.containsExactlyInAnyOrder("TrainingEnrollmentCreated", "TrainingCompleted", "CertificateIssued");
+				.containsExactlyInAnyOrder("TrainingEnrollmentCreated", "TrainingSessionStarted", "TrainingCompleted",
+						"CertificateIssued");
 	}
 
 	/** Reads the page like the camera of a phone. */

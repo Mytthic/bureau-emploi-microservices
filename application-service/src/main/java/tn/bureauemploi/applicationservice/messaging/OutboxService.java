@@ -14,6 +14,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import tn.bureauemploi.applicationservice.client.JobOfferClient;
 import tn.bureauemploi.applicationservice.client.JobServiceApi.JobOfferSummary;
 import tn.bureauemploi.applicationservice.entity.Application;
+import tn.bureauemploi.applicationservice.entity.Interview;
 import tn.bureauemploi.applicationservice.entity.ApplicationStatus;
 import tn.bureauemploi.applicationservice.entity.OutboxEvent;
 import tn.bureauemploi.applicationservice.repository.OutboxEventRepository;
@@ -61,6 +62,34 @@ public class OutboxService {
 				toJson(event), now));
 	}
 
+	/** The admin put a warning: event ApplicationWarned, routing key application.warned. The candidate reads the reason. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void recordWarning(Application application, String adminId) {
+		UUID eventId = UUID.randomUUID();
+		LocalDateTime now = LocalDateTime.now();
+		ApplicationEvent event = event(eventId, "ApplicationWarned", now, application, application.getStatus(),
+				application.getStatus(), adminId, null);
+		outboxRepository.save(new OutboxEvent(eventId, application.getId(), "ApplicationWarned", "application.warned",
+				toJson(event), now));
+	}
+
+	/** what = "scheduled", "confirmed"... -> eventType "InterviewScheduled", routing key "interview.scheduled". */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void recordInterview(Interview interview, String what) {
+		UUID eventId = UUID.randomUUID();
+		LocalDateTime now = LocalDateTime.now();
+		String eventType = pascalCase("Interview", what.split("-"));
+		Application application = interview.getApplication();
+		JobOfferSummary offer = jobOffers.describe(application.getJobOfferId()).orElse(null);
+		InterviewEvent event = new InterviewEvent(eventId, eventType, now, interview.getId(), application.getId(),
+				application.getCandidateId(), interview.getRecruiterKeycloakId(), application.getCandidateName(),
+				offer == null ? null : offer.title(),
+				offer == null ? null : offer.companyName(),
+				interview.getScheduledAt(), interview.getCancelledBy());
+		outboxRepository.save(new OutboxEvent(eventId, interview.getId(), eventType, "interview." + what,
+				toJson(event), now));
+	}
+
 	private ApplicationEvent event(UUID eventId, String eventType, LocalDateTime now, Application application,
 			ApplicationStatus oldStatus, ApplicationStatus newStatus, String changedBy, String comment) {
 		JobOfferSummary offer = jobOffers.describe(application.getJobOfferId()).orElse(null);
@@ -73,9 +102,13 @@ public class OutboxService {
 
 	/** ACCEPTED -> "ApplicationAccepted", UNDER_REVIEW -> "ApplicationUnderReview" */
 	static String eventType(ApplicationStatus status) {
-		StringBuilder sb = new StringBuilder("Application");
-		for (String word : status.name().split("_")) {
-			sb.append(word.charAt(0)).append(word.substring(1).toLowerCase(Locale.ROOT));
+		return pascalCase("Application", status.name().split("_"));
+	}
+
+	private static String pascalCase(String start, String... words) {
+		StringBuilder sb = new StringBuilder(start);
+		for (String word : words) {
+			sb.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1).toLowerCase(Locale.ROOT));
 		}
 		return sb.toString();
 	}
@@ -85,11 +118,11 @@ public class OutboxService {
 		return "application." + status.name().toLowerCase(Locale.ROOT).replace('_', '-');
 	}
 
-	private String toJson(ApplicationEvent event) {
+	private String toJson(Object event) {
 		try {
 			return objectMapper.writeValueAsString(event);
 		} catch (JsonProcessingException e) {
-			throw new IllegalStateException("Cannot serialize event " + event.eventType(), e);
+			throw new IllegalStateException("Cannot serialize " + event, e);
 		}
 	}
 }

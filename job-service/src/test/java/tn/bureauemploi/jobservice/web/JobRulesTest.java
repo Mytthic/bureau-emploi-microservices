@@ -40,6 +40,7 @@ import tn.bureauemploi.jobservice.client.CandidateClient.CandidateSkill;
 import tn.bureauemploi.jobservice.client.CandidateClient.Skill;
 import tn.bureauemploi.jobservice.entity.JobOfferStatus;
 import tn.bureauemploi.jobservice.messaging.JobOfferSubmittedEvent;
+import tn.bureauemploi.jobservice.messaging.RecruiterEvent;
 import tn.bureauemploi.jobservice.repository.JobCategoryRepository;
 import tn.bureauemploi.jobservice.repository.JobOfferRepository;
 import tn.bureauemploi.jobservice.repository.RecruiterRepository;
@@ -121,6 +122,28 @@ class JobRulesTest {
 		doThrow(new AmqpException("stopped")).when(rabbitTemplate)
 				.convertAndSend(any(String.class), any(String.class), any(Object.class));
 		pendingOffer();
+	}
+
+	private void announced(String routingKey, String jobTitle) {
+		verify(rabbitTemplate).convertAndSend(eq("bureau.exchange"), eq(routingKey),
+				argThat((Object o) -> o instanceof RecruiterEvent e && e.recruiterId().equals(sarah)
+						&& e.companyName().equals("TechCorp") && java.util.Objects.equals(e.jobTitle(), jobTitle)));
+	}
+
+	/** user-service (MS0) turns these events into notifications. */
+	@Test
+	void theRecruiterKnowsTheDecisionsOfTheAdmin() throws Exception {
+		announced("recruiter.submitted", null);   // for the admin, see verifiedCompany()
+		announced("recruiter.verified", null);
+		String offerId = publishedOffer();
+		announced("job.offer.approved", "Java developer");
+		call("ADMIN", "POST", "/api/jobs/" + pendingOffer() + "/reject", "{\"reason\":\"No salary\"}");
+		announced("job.offer.rejected", "Java developer");
+		offers.findById(UUID.fromString(offerId)).orElseThrow().setDeadline(LocalDate.now().minusDays(1));
+		service.expireOffers();
+		announced("job.offer.expired", "Java developer");
+		call("ADMIN", "POST", "/api/recruiters/" + companyId + "/reject", "{\"reason\":\"Unknown number\"}");
+		announced("recruiter.rejected", null);
 	}
 
 	private void seen(String offerId, boolean visible) throws Exception {

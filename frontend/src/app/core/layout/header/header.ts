@@ -8,7 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDividerModule } from '@angular/material/divider';
 import { AuthService } from '@core/auth/auth.service';
-import { ROLE_LABELS, Role } from '@core/auth/roles';
+import { ROLE_LABELS } from '@core/auth/roles';
 import { NAVIGATION } from '../navigation';
 import { filterNavigation } from '../nav-filter';
 import { NavSection } from '../nav.model';
@@ -43,11 +43,6 @@ export class Header {
   /** The sections of the menu the user may see. */
   protected readonly sections = computed(() =>
     filterNavigation(NAVIGATION, this.auth.isLoggedIn(), this.auth.roles()),
-  );
-
-  /** Only these roles receive notifications (see user-service/src/notifications.js). */
-  protected readonly hasBell = computed(() =>
-    this.auth.hasAnyRole([Role.CANDIDAT, Role.RECRUTEUR, Role.AGENT_MEDIATION, Role.ADMIN]),
   );
 
   private readonly router = inject(Router);

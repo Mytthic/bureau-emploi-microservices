@@ -36,7 +36,8 @@ export class NotificationsRepository {
     await this.notifications.updateMany({ userId, read: false }, { $set: { read: true } });
   }
 
-  async deleteOf(userId) {
-    await this.notifications.deleteMany({ userId });
+  /** All of them, or only the ones created up to a date. */
+  async deleteOf(userId, until) {
+    await this.notifications.deleteMany(until ? { userId, createdAt: { $lte: until } } : { userId });
   }
 }

@@ -63,6 +63,8 @@ public class JobService {
 		// The administrator verified this name and this number, not the new ones
 		boolean identityChanged = !request.companyName().equals(recruiter.getCompanyName())
 				|| !request.registrationNumber().equals(recruiter.getRegistrationNumber());
+		boolean alreadyWaiting = recruiter.getId() != null
+				&& recruiter.getVerificationStatus() == VerificationStatus.PENDING;
 		recruiter.setKeycloakUserId(userId);
 		recruiter.setFirstName(request.firstName());
 		recruiter.setLastName(request.lastName());
@@ -74,7 +76,11 @@ public class JobService {
 			recruiter.setVerificationStatus(VerificationStatus.PENDING);
 			recruiter.setRejectionReason(null);
 		}
-		return recruiterRepository.save(recruiter);
+		recruiter = recruiterRepository.save(recruiter);
+		if (recruiter.getVerificationStatus() == VerificationStatus.PENDING && !alreadyWaiting) {
+			eventPublisher.publishCompanySubmitted(recruiter);
+		}
+		return recruiter;
 	}
 
 	@Transactional(readOnly = true)
@@ -88,6 +94,7 @@ public class JobService {
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Recruiter not found"));
 		recruiter.setVerificationStatus(VerificationStatus.VERIFIED);
 		recruiter.setRejectionReason(null);
+		eventPublisher.publishCompanyVerified(recruiter);
 		return recruiterRepository.save(recruiter);
 	}
 
@@ -96,6 +103,7 @@ public class JobService {
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Recruiter not found"));
 		recruiter.setVerificationStatus(VerificationStatus.REJECTED);
 		recruiter.setRejectionReason(reason.trim());
+		eventPublisher.publishCompanyRejected(recruiter);
 		return recruiterRepository.save(recruiter);
 	}
 
@@ -158,6 +166,7 @@ public class JobService {
 		JobOffer offer = jobOfferRepository.findById(jobId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job offer not found"));
 		requireStatus(offer, JobOfferStatus.PENDING);
+		eventPublisher.publishOfferApproved(offer);
 		return transition(offer, JobOfferStatus.APPROVED, userId, null);
 	}
 
@@ -165,6 +174,7 @@ public class JobService {
 		JobOffer offer = jobOfferRepository.findById(jobId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job offer not found"));
 		requireStatus(offer, JobOfferStatus.PENDING);
+		eventPublisher.publishOfferRejected(offer);
 		return transition(offer, JobOfferStatus.REJECTED, userId, reason.trim());
 	}
 
@@ -192,8 +202,11 @@ public class JobService {
 	public int expireOffers() {
 		List<JobOffer> passed = jobOfferRepository.findByStatus(JobOfferStatus.PUBLISHED).stream()
 				.filter(JobOffer::deadlinePassed).toList();
-		passed.forEach(offer -> transition(offer, JobOfferStatus.EXPIRED,
-				offer.getRecruiter().getKeycloakUserId(), "The deadline has passed"));
+		passed.forEach(offer -> {
+			transition(offer, JobOfferStatus.EXPIRED, offer.getRecruiter().getKeycloakUserId(),
+					"The deadline has passed");
+			eventPublisher.publishOfferExpired(offer);
+		});
 		return passed.size();
 	}
 

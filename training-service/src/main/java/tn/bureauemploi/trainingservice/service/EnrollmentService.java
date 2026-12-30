@@ -108,6 +108,7 @@ public class EnrollmentService {
 			throw new ConflictException("You can only cancel before the session starts");
 		}
 		enrollment.setStatus(EnrollmentStatus.CANCELLED);
+		outbox.enrollmentCancelled(enrollment);
 		return TrainingMapper.toResponse(enrollment, null);
 	}
 

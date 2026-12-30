@@ -10,9 +10,10 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import tn.bureauemploi.reputationservice.messaging.event.ComplaintOpenedEvent;
 import tn.bureauemploi.reputationservice.messaging.event.ComplaintRequestSubmittedEvent;
+import tn.bureauemploi.reputationservice.messaging.event.ReputationEvent;
 
 /**
- * Sends "complaint.opened" and "complaint-request.submitted" to RabbitMQ.
+ * Sends the events of this service to RabbitMQ: "complaint.opened", "review.published"... (list in EVENTS.md).
  *
  * AFTER_COMMIT: the message is sent only once the complaint (or the request) is really saved in the database.
  * (If the transaction fails, no "ghost" event is sent.)
@@ -40,6 +41,17 @@ public class ComplaintEventPublisher {
 		} catch (AmqpException e) {
 			log.error("Could not send ComplaintOpened for complaint {} (an outbox would retry it)",
 					event.complaintId(), e);
+		}
+	}
+
+	/** A decision on a request, a review, a recommendation... */
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void onReputationEvent(ReputationEvent event) {
+		try {
+			rabbitTemplate.convertAndSend(RabbitConfig.EXCHANGE, event.routingKey(), event);
+			log.info("{} sent", event.eventType());
+		} catch (AmqpException e) {
+			log.error("Could not send {} for {}", event.eventType(), event.subjectId(), e);
 		}
 	}
 

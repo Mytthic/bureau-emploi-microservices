@@ -33,6 +33,7 @@ To try them: http://localhost:8080/swagger-ui.html, *MS0 - Accounts* (described 
 | POST | `/api/users/me/deactivate` | logged in, not ADMIN | close my account (the admin can activate it again) |
 | GET | `/api/notifications` | logged in | my 20 latest notifications, and how many are new |
 | POST | `/api/notifications/read` | logged in | I have read them all |
+| DELETE | `/api/notifications?until=` | logged in | clear my notifications (the button *Clear all*), up to this date |
 | GET | `/api/admin/users?role=&search=` | ADMIN | all the accounts |
 | POST | `/api/admin/users` | ADMIN | create an account with any role, and a first password to change |
 | PATCH | `/api/admin/users/{id}/enabled` | ADMIN | block or unblock |
@@ -44,15 +45,27 @@ To try them: http://localhost:8080/swagger-ui.html, *MS0 - Accounts* (described 
 The other services do not call user-service: it listens to their events (queue `user.notifications.queue`), and saves
 one notification for each user in MongoDB. The rules are in `src/notifications.js`. The website asks for them every 15 seconds.
 
-| Event | Who gets a notification |
-|---|---|
-| `application.submitted`, `application.withdrawn` | the recruiter of the offer |
-| `application.under-review`, `.shortlisted`, `.interviewing`, `.accepted`, `.rejected` | the candidate |
-| `application.accepted` | also the mediation agents: a hire to confirm |
-| `certificate.issued`, `complaint.opened` | the candidate |
-| `complaint-request.submitted` | the mediation agents |
-| `job.offer.submitted`, `training.submitted` | the admin |
-| `user.deleted` | nobody: the notifications of this user are erased |
+| Who | What they are told | Events |
+|---|---|---|
+| **Candidate** | each step of an application, a warning of the admin | `application.under-review`, `.shortlisted`, `.interviewing`, `.accepted`, `.rejected`, `.warned` |
+| | an interview: planned, moved, cancelled by the recruiter | `interview.scheduled`, `.rescheduled`, `.cancelled` |
+| | a training: session changed, started or cancelled, result, certificate | `training.session-changed`, `.session-started`, `.session-cancelled`, `.completed`, `certificate.issued` |
+| | a request for help: read, refused, accepted, result | `complaint-request.taken`, `.rejected`, `complaint.opened`, `.resolved`, `.escalated` |
+| | the hire is confirmed; the decision about a review or a recommendation | `follow-up.confirmed`, `review.*`, `recommendation.*` |
+| **Recruiter** | a new or withdrawn application | `application.submitted`, `.withdrawn` |
+| | the answer of the candidate about an interview | `interview.confirmed`, `.reschedule-requested`, `.cancelled` |
+| | the decision of the admin, an expired offer | `recruiter.verified`, `.rejected`, `job.offer.approved`, `.rejected`, `.expired` |
+| | a review about the company, the decision about a contested one, a recommendation they wrote | `review.published`, `.kept`, `.removed`, `recommendation.*` |
+| **Trainer** | the decision of the admin | `training.approved`, `.rejected`, `.archived` |
+| | a candidate enrolls or cancels, a session given by another trainer | `training.enrollment-created`, `.enrollment-cancelled`, `.session-assigned` |
+| **Mediation agent** | a hire to confirm, a request for help | `application.accepted`, `complaint-request.submitted` |
+| | a review or a recommendation to check, or contested | `review.submitted`, `.disputed`, `recommendation.submitted`, `.disputed` |
+| | the cases of another agent | `agent.cases-received` |
+| **Admin** | a company to verify, an offer or a training to approve | `recruiter.submitted`, `job.offer.submitted`, `training.submitted` |
+
+Three rules: nobody is told what they have just done themselves; each notification opens the page where the person can act;
+a confidential event has no detail (a company never learns who wrote a review, and is not told that a complaint was opened).
+With `user.deleted`, the notifications of the account are erased.
 
 If user-service is stopped, the messages wait in the queue. If an event arrives twice, it is saved only once.
 

@@ -1,5 +1,6 @@
 package tn.bureauemploi.applicationservice.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -32,6 +33,7 @@ import tn.bureauemploi.applicationservice.repository.ApplicationHistoryRepositor
 import tn.bureauemploi.applicationservice.repository.ApplicationRepository;
 import tn.bureauemploi.applicationservice.repository.InterviewEvaluationRepository;
 import tn.bureauemploi.applicationservice.repository.InterviewRepository;
+import tn.bureauemploi.applicationservice.repository.OutboxEventRepository;
 
 /**
  * Step 4 tests: interviews (schedule, confirm, reschedule, cancel, complete) and evaluations.
@@ -62,6 +64,9 @@ class InterviewControllerTest {
 	private InterviewRepository interviewRepository;
 	@Autowired
 	private InterviewEvaluationRepository evaluationRepository;
+
+	@Autowired
+	private OutboxEventRepository outbox;
 
 	@BeforeEach
 	void cleanDatabase() {
@@ -191,6 +196,27 @@ class InterviewControllerTest {
 				.andExpect(jsonPath("$.durationMinutes").value(45));
 
 		action(id, "confirm", AHMED, "CANDIDAT").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CONFIRMED"));
+	}
+
+	/** user-service turns each event into a notification for the other person. */
+	@Test
+	void eachStepOfAnInterviewIsAnnounced() throws Exception {
+		String id = scheduledInterview();
+		action(id, "confirm", AHMED, "CANDIDAT").andExpect(status().isOk());
+		action(id, "reschedule-request", AHMED, "CANDIDAT").andExpect(status().isOk());
+		mvc.perform(patch("/api/interviews/" + id + "/reschedule").with(user(SARAH, "RECRUTEUR"))
+				.contentType(MediaType.APPLICATION_JSON).content("{\"scheduledAt\":\"" + inDays(9) + "\"}"))
+				.andExpect(status().isOk());
+		action(id, "cancel", AHMED, "CANDIDAT").andExpect(status().isOk());
+
+		var events = outbox.findByAggregateIdOrderByCreatedAtAsc(UUID.fromString(id));
+		assertThat(events).extracting("routingKey").containsExactly("interview.scheduled", "interview.confirmed",
+				"interview.reschedule-requested", "interview.rescheduled", "interview.cancelled");
+		assertThat(events.get(2).getEventType()).isEqualTo("InterviewRescheduleRequested");
+		String last = events.get(4).getPayload();
+		assertThat((String) JsonPath.read(last, "$.cancelledBy")).isEqualTo("CANDIDATE");
+		assertThat((String) JsonPath.read(last, "$.recruiterId")).isEqualTo(SARAH.toString());
+		assertThat((String) JsonPath.read(last, "$.candidateId")).isEqualTo(AHMED.toString());
 	}
 
 	@Test

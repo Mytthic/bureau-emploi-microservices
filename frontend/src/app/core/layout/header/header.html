@@ -38,10 +38,8 @@
 
     <span class="spacer"></span>
 
-    @if (hasBell()) {
-      <app-notification-bell />
-    }
     @if (auth.isLoggedIn()) {
+      <app-notification-bell />
       <button matButton [matMenuTriggerFor]="userMenu" class="user-button">
         <span class="avatar">{{ initials() }}</span>
         <span class="user-button__name">{{ auth.fullName() }}</span>

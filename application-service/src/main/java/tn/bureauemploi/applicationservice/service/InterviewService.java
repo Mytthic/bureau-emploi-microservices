@@ -26,6 +26,7 @@ import tn.bureauemploi.applicationservice.exception.ForbiddenOperationException;
 import tn.bureauemploi.applicationservice.exception.InvalidRequestException;
 import tn.bureauemploi.applicationservice.exception.ResourceNotFoundException;
 import tn.bureauemploi.applicationservice.mapper.InterviewMapper;
+import tn.bureauemploi.applicationservice.messaging.OutboxService;
 import tn.bureauemploi.applicationservice.repository.InterviewEvaluationRepository;
 import tn.bureauemploi.applicationservice.repository.InterviewRepository;
 
@@ -45,16 +46,19 @@ public class InterviewService {
 	private final InterviewRepository interviewRepository;
 	private final InterviewEvaluationRepository evaluationRepository;
 	private final ApplicationService applicationService;
+	/** Tells the other person (notification of user-service). */
+	private final OutboxService outbox;
 	/** Where automatic meeting rooms are created (Jitsi Meet: free, real, no account needed). */
 	private final String meetingBaseUrl;
 
 	public InterviewService(InterviewRepository interviewRepository,
-			InterviewEvaluationRepository evaluationRepository, ApplicationService applicationService,
+			InterviewEvaluationRepository evaluationRepository, ApplicationService applicationService, OutboxService outbox,
 			@Value("${ms3.meeting.base-url:https://meet.jit.si}") String meetingBaseUrl) {
 		this.meetingBaseUrl = meetingBaseUrl.endsWith("/") ? meetingBaseUrl : meetingBaseUrl + "/";
 		this.interviewRepository = interviewRepository;
 		this.evaluationRepository = evaluationRepository;
 		this.applicationService = applicationService;
+		this.outbox = outbox;
 	}
 
 	/**
@@ -86,7 +90,9 @@ public class InterviewService {
 		interview.setLocation(location);
 		interview.setStatus(InterviewStatus.SCHEDULED);
 		interview.setRecruiterKeycloakId(recruiterId);
-		return toResponse(interviewRepository.save(interview));
+		interview = interviewRepository.save(interview);
+		outbox.recordInterview(interview, "scheduled");
+		return toResponse(interview);
 	}
 
 	/** Interviews of an application: for its candidate, the recruiter of the offer, or ADMIN. */
@@ -131,6 +137,7 @@ public class InterviewService {
 		}
 		requireStatus(interview, InterviewStatus.SCHEDULED);
 		interview.setStatus(InterviewStatus.CONFIRMED);
+		outbox.recordInterview(interview, "confirmed");
 		return toResponse(interview);
 	}
 
@@ -158,6 +165,7 @@ public class InterviewService {
 		interview.setLocation(location);
 		interview.clearRescheduleRequest();
 		interview.setStatus(InterviewStatus.SCHEDULED);
+		outbox.recordInterview(interview, "rescheduled");
 		return toResponse(interview);
 	}
 
@@ -177,6 +185,7 @@ public class InterviewService {
 		LocalDateTime proposedAt = request == null ? null : request.proposedAt();
 		requireNear(proposedAt);
 		interview.requestReschedule(reason, proposedAt);
+		outbox.recordInterview(interview, "reschedule-requested");
 		return toResponse(interview);
 	}
 
@@ -196,6 +205,7 @@ public class InterviewService {
 		requireStatus(interview, InterviewStatus.SCHEDULED, InterviewStatus.CONFIRMED,
 				InterviewStatus.RESCHEDULE_REQUESTED);
 		interview.cancel(by);
+		outbox.recordInterview(interview, "cancelled");
 		return toResponse(interview);
 	}
 

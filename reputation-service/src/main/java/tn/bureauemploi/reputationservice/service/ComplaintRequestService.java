@@ -26,6 +26,7 @@ import tn.bureauemploi.reputationservice.exception.NotFoundException;
 import tn.bureauemploi.reputationservice.mapper.ComplaintMapper;
 import tn.bureauemploi.reputationservice.messaging.event.ComplaintOpenedEvent;
 import tn.bureauemploi.reputationservice.messaging.event.ComplaintRequestSubmittedEvent;
+import tn.bureauemploi.reputationservice.messaging.event.ReputationEvent;
 import tn.bureauemploi.reputationservice.repository.ComplaintRepository;
 import tn.bureauemploi.reputationservice.repository.ComplaintRequestRepository;
 import tn.bureauemploi.reputationservice.repository.EmploymentFollowUpRepository;
@@ -122,6 +123,7 @@ public class ComplaintRequestService {
 		checkMove(r, ComplaintRequestStatus.UNDER_REVIEW);
 		r.setStatus(ComplaintRequestStatus.UNDER_REVIEW);
 		r.setAgent(agent);
+		events.publishEvent(ReputationEvent.forCandidate("complaint-request.taken", id, r.getRequesterKeycloakId()));
 		return toResponse(r);
 	}
 
@@ -155,6 +157,7 @@ public class ComplaintRequestService {
 		requireInCharge(r, agent);
 		r.setStatus(ComplaintRequestStatus.REJECTED);
 		r.setRejectionReason(body.reason());
+		events.publishEvent(ReputationEvent.forCandidate("complaint-request.rejected", id, r.getRequesterKeycloakId()));
 		return toResponse(r);
 	}
 

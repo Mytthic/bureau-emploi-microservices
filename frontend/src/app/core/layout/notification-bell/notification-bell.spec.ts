@@ -39,6 +39,14 @@ describe('NotificationBell', () => {
     http.expectOne(`${URL}/read`).flush(null);
     fixture.detectChanges();
     expect(button.getAttribute('aria-label')).toBe('Notifications');
+
+    const clear = [...document.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Clear all',
+    );
+    clear!.click();
+    http.expectOne(`${URL}?until=2026-12-30T10:00:00Z`).flush(null);
+    fixture.detectChanges();
+    expect(document.body.textContent).toContain('Nothing new for you.');
     fixture.destroy();
   });
 });

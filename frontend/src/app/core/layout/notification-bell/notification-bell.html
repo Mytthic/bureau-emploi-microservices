@@ -16,7 +16,12 @@
 </button>
 
 <mat-menu #list="matMenu" xPosition="before" class="notification-menu">
-  <div class="head" (click)="$event.stopPropagation()">Notifications</div>
+  <div class="head" (click)="$event.stopPropagation()">
+    <span>Notifications</span>
+    @if (items().length > 0) {
+      <button matButton (click)="clear()">Clear all</button>
+    }
+  </div>
   @for (item of items(); track item.id) {
     <a mat-menu-item class="item" [class.is-new]="!item.read" [routerLink]="item.link">
       <mat-icon>{{ item.icon }}</mat-icon>

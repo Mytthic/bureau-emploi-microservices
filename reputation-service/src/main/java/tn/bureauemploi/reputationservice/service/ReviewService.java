@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +34,7 @@ import tn.bureauemploi.reputationservice.exception.ConflictException;
 import tn.bureauemploi.reputationservice.exception.ForbiddenException;
 import tn.bureauemploi.reputationservice.exception.NotFoundException;
 import tn.bureauemploi.reputationservice.mapper.ReviewMapper;
+import tn.bureauemploi.reputationservice.messaging.event.ReputationEvent;
 import tn.bureauemploi.reputationservice.repository.CompanyReviewRepository;
 import tn.bureauemploi.reputationservice.repository.EmploymentFollowUpRepository;
 
@@ -59,14 +61,16 @@ public class ReviewService {
 	private final CompanyDirectory companies;
 	private final EmploymentFollowUpRepository followUps;
 	private final IdentityLookup identity;
+	private final ApplicationEventPublisher events;
 
 	public ReviewService(CompanyReviewRepository reviews, AgentService agentService, CompanyDirectory companies,
-			EmploymentFollowUpRepository followUps, IdentityLookup identity) {
+			EmploymentFollowUpRepository followUps, IdentityLookup identity, ApplicationEventPublisher events) {
 		this.reviews = reviews;
 		this.agentService = agentService;
 		this.companies = companies;
 		this.followUps = followUps;
 		this.identity = identity;
+		this.events = events;
 	}
 
 	// ---------------------------------------------------------------- candidate
@@ -84,7 +88,9 @@ public class ReviewService {
 		review.setRating(request.rating());
 		review.setComment(request.comment());
 		// status = PENDING and authorVerified = false by default (see the entity)
-		return ReviewMapper.toFull(reviews.save(review));
+		review = reviews.save(review);
+		events.publishEvent(ReputationEvent.waiting("review.submitted", review.getId()));
+		return ReviewMapper.toFull(review);
 	}
 
 	/** The author corrects a review that is not public (waiting or rejected). Nadia checks the new text. */
@@ -102,6 +108,7 @@ public class ReviewService {
 			review.setRecruiterResponse(null);
 			review.setRespondedAt(null);
 			review.setAgent(null);
+			events.publishEvent(ReputationEvent.waiting("review.submitted", reviewId));
 		}
 		review.setRating(request.rating());
 		review.setComment(request.comment());
@@ -159,6 +166,7 @@ public class ReviewService {
 	public ReviewResponse moderate(UUID agentKeycloakId, UUID reviewId, ReviewModerationRequest request) {
 		MediationAgent agent = agentService.requireActiveAgent(agentKeycloakId);
 		CompanyReview review = get(reviewId);
+		boolean contested = review.getStatus() == ReviewStatus.DISPUTED;
 
 		if (request.decision() == ModerationDecision.APPROVE) {
 			if (!request.authorVerified()) {
@@ -179,6 +187,9 @@ public class ReviewService {
 		review.setAuthorVerified(request.authorVerified());
 		review.setModerationNote(request.note());
 		review.setAgent(agent);   // who moderated it (agent 0..1 <-> reviews 0..*)
+		boolean visible = review.getStatus() == ReviewStatus.PUBLISHED;
+		tell(contested ? (visible ? "review.kept" : "review.removed") : (visible ? "review.published" : "review.rejected"),
+				review);
 		return ReviewMapper.toFull(review, workLink(review));
 	}
 
@@ -194,6 +205,7 @@ public class ReviewService {
 		}
 		moveTo(review, ReviewStatus.DISPUTED);
 		review.setDisputeReason(request.reason());
+		events.publishEvent(ReputationEvent.waiting("review.disputed", reviewId));
 		return ReviewMapper.toPublic(review);
 	}
 
@@ -205,11 +217,18 @@ public class ReviewService {
 			throw new ConflictException("You can only reply to a published review");
 		}
 		review.setRecruiterResponse(request.response());
+		tell("review.replied", review);
 		review.setRespondedAt(LocalDateTime.now());
 		return ReviewMapper.toPublic(review);
 	}
 
 	// ---------------------------------------------------------------- helpers
+
+	/** The author and the company get a notification (the company does not learn who the author is). */
+	private void tell(String routingKey, CompanyReview review) {
+		events.publishEvent(ReputationEvent.review(routingKey, review.getId(), review.getAuthorKeycloakId(),
+				review.getRecruiterId()));
+	}
 
 	private CompanyReview get(UUID id) {
 		return reviews.findById(id).orElseThrow(() -> new NotFoundException("Review " + id + " not found"));

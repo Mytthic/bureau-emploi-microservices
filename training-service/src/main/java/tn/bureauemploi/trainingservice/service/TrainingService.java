@@ -147,6 +147,9 @@ public class TrainingService {
 			throw new ConflictException("Finish or cancel the sessions of this training before archiving it");
 		}
 		training.setStatus(TrainingStatus.ARCHIVED);
+		if (!training.getTrainer().getKeycloakUserId().equals(user.id())) {
+			outbox.trainingArchived(training);   // by the admin: its trainer must know
+		}
 		return TrainingMapper.toResponse(training);
 	}
 
@@ -157,6 +160,7 @@ public class TrainingService {
 		Training training = get(id);
 		move(training, TrainingStatus.SUBMITTED,
 				training.isAlreadyPublished() ? TrainingStatus.PUBLISHED : TrainingStatus.APPROVED);
+		outbox.trainingApproved(training);
 		return TrainingMapper.toResponse(training);
 	}
 
@@ -165,6 +169,7 @@ public class TrainingService {
 		Training training = get(id);
 		move(training, TrainingStatus.SUBMITTED, TrainingStatus.DRAFT);
 		training.setRejectionReason(reason.trim());
+		outbox.trainingRejected(training);
 		return TrainingMapper.toResponse(training);
 	}
 

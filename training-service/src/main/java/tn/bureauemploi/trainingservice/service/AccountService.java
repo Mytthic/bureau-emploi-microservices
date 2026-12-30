@@ -6,10 +6,12 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import tn.bureauemploi.trainingservice.entity.Enrollment;
 import tn.bureauemploi.trainingservice.entity.TrainingSession;
 import tn.bureauemploi.trainingservice.enums.EnrollmentStatus;
 import tn.bureauemploi.trainingservice.enums.SessionStatus;
 import tn.bureauemploi.trainingservice.enums.TrainingStatus;
+import tn.bureauemploi.trainingservice.messaging.OutboxService;
 import tn.bureauemploi.trainingservice.repository.EnrollmentRepository;
 import tn.bureauemploi.trainingservice.repository.TrainerRepository;
 import tn.bureauemploi.trainingservice.repository.TrainingRepository;
@@ -30,13 +32,15 @@ public class AccountService {
 	private final TrainingRepository trainings;
 	private final TrainingSessionRepository sessions;
 	private final EnrollmentRepository enrollments;
+	private final OutboxService outbox;
 
 	public AccountService(TrainerRepository trainers, TrainingRepository trainings,
-			TrainingSessionRepository sessions, EnrollmentRepository enrollments) {
+			TrainingSessionRepository sessions, EnrollmentRepository enrollments, OutboxService outbox) {
 		this.trainers = trainers;
 		this.trainings = trainings;
 		this.sessions = sessions;
 		this.enrollments = enrollments;
+		this.outbox = outbox;
 	}
 
 	/** trainerAccount = the account is enabled and still has the role FORMATEUR. */
@@ -61,8 +65,9 @@ public class AccountService {
 		for (TrainingSession session : sessions.findOpenOf(userId,
 				List.of(SessionStatus.SCHEDULED, SessionStatus.IN_PROGRESS))) {
 			session.setStatus(SessionStatus.CANCELLED);
-			enrollments.findBySessionIdAndStatusIn(session.getId(), CURRENT)
-					.forEach(e -> e.setStatus(EnrollmentStatus.CANCELLED));
+			List<Enrollment> registered = enrollments.findBySessionIdAndStatusIn(session.getId(), CURRENT);
+			registered.forEach(e -> e.setStatus(EnrollmentStatus.CANCELLED));
+			outbox.sessionCancelled(registered);
 		}
 		trainings.findByTrainerKeycloakUserIdOrderByCreatedAtDesc(userId)
 				.forEach(t -> t.setStatus(TrainingStatus.ARCHIVED));

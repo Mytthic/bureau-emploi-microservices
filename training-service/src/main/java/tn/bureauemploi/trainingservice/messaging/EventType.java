@@ -1,10 +1,18 @@
 package tn.bureauemploi.trainingservice.messaging;
 
-/** The 4 events of MS4 and their RabbitMQ routing key (see EVENTS.md). */
+/** The events of MS4 and their RabbitMQ routing key (see EVENTS.md). */
 public enum EventType {
 
 	TRAINING_SUBMITTED("TrainingSubmitted", "training.submitted"),
+	TRAINING_APPROVED("TrainingApproved", "training.approved"),
+	TRAINING_REJECTED("TrainingRejected", "training.rejected"),
+	TRAINING_ARCHIVED("TrainingArchived", "training.archived"),
+	SESSION_ASSIGNED("TrainingSessionAssigned", "training.session-assigned"),
+	SESSION_CHANGED("TrainingSessionChanged", "training.session-changed"),
+	SESSION_STARTED("TrainingSessionStarted", "training.session-started"),
+	SESSION_CANCELLED("TrainingSessionCancelled", "training.session-cancelled"),
 	ENROLLMENT_CREATED("TrainingEnrollmentCreated", "training.enrollment-created"),
+	ENROLLMENT_CANCELLED("TrainingEnrollmentCancelled", "training.enrollment-cancelled"),
 	TRAINING_COMPLETED("TrainingCompleted", "training.completed"),
 	CERTIFICATE_ISSUED("CertificateIssued", "certificate.issued");
 

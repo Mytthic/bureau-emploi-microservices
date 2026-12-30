@@ -316,6 +316,7 @@ public class ApplicationService {
 					+ application.getStatus() + ")");
 		}
 		application.warn(reason.trim(), adminId);
+		outboxService.recordWarning(application, adminId);   // the candidate gets a notification
 		return ApplicationMapper.toResponse(application);
 	}
 

@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import tn.bureauemploi.trainingservice.dto.SessionRequest;
 import tn.bureauemploi.trainingservice.dto.SessionResponse;
+import tn.bureauemploi.trainingservice.entity.Enrollment;
 import tn.bureauemploi.trainingservice.entity.Trainer;
 import tn.bureauemploi.trainingservice.entity.Training;
 import tn.bureauemploi.trainingservice.entity.TrainingSession;
@@ -21,6 +22,7 @@ import tn.bureauemploi.trainingservice.exception.ConflictException;
 import tn.bureauemploi.trainingservice.exception.ForbiddenException;
 import tn.bureauemploi.trainingservice.exception.NotFoundException;
 import tn.bureauemploi.trainingservice.mapper.TrainingMapper;
+import tn.bureauemploi.trainingservice.messaging.OutboxService;
 import tn.bureauemploi.trainingservice.repository.EnrollmentRepository;
 import tn.bureauemploi.trainingservice.repository.TrainingSessionRepository;
 import tn.bureauemploi.trainingservice.security.CurrentUser;
@@ -31,18 +33,22 @@ import tn.bureauemploi.trainingservice.security.CurrentUser;
 public class SessionService {
 
 	private static final List<SessionStatus> OPEN = List.of(SessionStatus.SCHEDULED, SessionStatus.IN_PROGRESS);
+	private static final List<EnrollmentStatus> CURRENT = List.of(EnrollmentStatus.REGISTERED,
+			EnrollmentStatus.IN_PROGRESS);
 
 	private final TrainingSessionRepository sessions;
 	private final EnrollmentRepository enrollments;
 	private final TrainingService trainingService;
 	private final TrainerService trainerService;
+	private final OutboxService outbox;
 
 	public SessionService(TrainingSessionRepository sessions, EnrollmentRepository enrollments,
-			TrainingService trainingService, TrainerService trainerService) {
+			TrainingService trainingService, TrainerService trainerService, OutboxService outbox) {
 		this.sessions = sessions;
 		this.enrollments = enrollments;
 		this.trainingService = trainingService;
 		this.trainerService = trainerService;
+		this.outbox = outbox;
 	}
 
 	// ---------------------------------------------------------------- reading
@@ -88,7 +94,11 @@ public class SessionService {
 		session.setTrainer(trainer);
 		checkDates(request, trainer, null);
 		copy(request, session);
-		return toResponse(sessions.save(session));
+		session = sessions.save(session);
+		if (!trainer.getId().equals(training.getTrainer().getId())) {
+			outbox.sessionAssigned(session);
+		}
+		return toResponse(session);
 	}
 
 	/**
@@ -113,7 +123,11 @@ public class SessionService {
 			throw new ConflictException(seatsTaken(session)
 					+ " candidates are already enrolled: there must be at least as many seats");
 		}
+		String before = practicalDetails(session);
 		copy(request, session);
+		if (!practicalDetails(session).equals(before)) {   // more seats: the candidates do not care
+			outbox.sessionChanged(enrollments.findBySessionIdAndStatusIn(id, CURRENT));
+		}
 		return toResponse(session);
 	}
 
@@ -130,8 +144,9 @@ public class SessionService {
 			throw new ConflictException("Add the meeting link before starting an online session");
 		}
 		move(session, SessionStatus.SCHEDULED, SessionStatus.IN_PROGRESS);
-		enrollments.findBySessionIdAndStatus(id, EnrollmentStatus.REGISTERED)
-				.forEach(e -> e.setStatus(EnrollmentStatus.IN_PROGRESS));
+		List<Enrollment> registered = enrollments.findBySessionIdAndStatus(id, EnrollmentStatus.REGISTERED);
+		registered.forEach(e -> e.setStatus(EnrollmentStatus.IN_PROGRESS));
+		outbox.sessionStarted(registered);
 		return toResponse(session);
 	}
 
@@ -149,8 +164,9 @@ public class SessionService {
 	public SessionResponse cancel(UUID id, CurrentUser user) {
 		TrainingSession session = lockOwned(id, user);
 		move(session, SessionStatus.SCHEDULED, SessionStatus.CANCELLED);
-		enrollments.findBySessionIdAndStatus(id, EnrollmentStatus.REGISTERED)
-				.forEach(e -> e.setStatus(EnrollmentStatus.CANCELLED));
+		List<Enrollment> registered = enrollments.findBySessionIdAndStatus(id, EnrollmentStatus.REGISTERED);
+		registered.forEach(e -> e.setStatus(EnrollmentStatus.CANCELLED));
+		outbox.sessionCancelled(registered);
 		return toResponse(session);
 	}
 
@@ -211,6 +227,12 @@ public class SessionService {
 		session.setMode(request.mode());
 		session.setLocation(request.mode() == SessionMode.ONLINE ? null : location);
 		session.setMeetingLink(request.mode() == SessionMode.ONSITE ? null : blankToNull(request.meetingLink()));
+	}
+
+	/** What a candidate needs to know to come. */
+	private static String practicalDetails(TrainingSession s) {
+		return s.getStartDate() + "|" + s.getEndDate() + "|" + s.getMode() + "|" + s.getLocation() + "|"
+				+ s.getMeetingLink();
 	}
 
 	private static String blankToNull(String text) {

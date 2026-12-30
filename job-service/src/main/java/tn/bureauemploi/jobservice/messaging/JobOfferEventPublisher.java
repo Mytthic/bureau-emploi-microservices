@@ -14,6 +14,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.stereotype.Component;
 
+import tn.bureauemploi.jobservice.entity.JobOffer;
+import tn.bureauemploi.jobservice.entity.Recruiter;
+
 @Component
 public class JobOfferEventPublisher {
 	private static final Logger log = LoggerFactory.getLogger(JobOfferEventPublisher.class);
@@ -24,13 +27,48 @@ public class JobOfferEventPublisher {
 		this.rabbitTemplate = rabbitTemplate;
 	}
 
-	/** Only for a notification: if RabbitMQ is stopped, the offer is still submitted. */
 	public void publishSubmitted(UUID jobOfferId, String jobTitle, String companyName) {
+		send("job.offer.submitted", new JobOfferSubmittedEvent(UUID.randomUUID(), "JobOfferSubmitted", "1.0",
+				jobOfferId, jobTitle, companyName, Instant.now()));
+	}
+
+	public void publishOfferApproved(JobOffer offer) {
+		send("job.offer.approved", about("JobOfferApproved", offer.getRecruiter(), offer));
+	}
+
+	public void publishOfferRejected(JobOffer offer) {
+		send("job.offer.rejected", about("JobOfferRejected", offer.getRecruiter(), offer));
+	}
+
+	public void publishOfferExpired(JobOffer offer) {
+		send("job.offer.expired", about("JobOfferExpired", offer.getRecruiter(), offer));
+	}
+
+	/** A new company, or a new name or number: the admin must verify it. */
+	public void publishCompanySubmitted(Recruiter recruiter) {
+		send("recruiter.submitted", about("RecruiterSubmitted", recruiter, null));
+	}
+
+	public void publishCompanyVerified(Recruiter recruiter) {
+		send("recruiter.verified", about("RecruiterVerified", recruiter, null));
+	}
+
+	public void publishCompanyRejected(Recruiter recruiter) {
+		send("recruiter.rejected", about("RecruiterRejected", recruiter, null));
+	}
+
+	private static RecruiterEvent about(String eventType, Recruiter recruiter, JobOffer offer) {
+		return new RecruiterEvent(UUID.randomUUID(), eventType, "1.0", recruiter.getKeycloakUserId(),
+				recruiter.getCompanyName(), offer == null ? null : offer.getId(),
+				offer == null ? null : offer.getTitle(), Instant.now());
+	}
+
+	/** Only for a notification: if RabbitMQ is stopped, the action of the user still works. */
+	private void send(String routingKey, Object event) {
 		try {
-			rabbitTemplate.convertAndSend("bureau.exchange", "job.offer.submitted", new JobOfferSubmittedEvent(
-					UUID.randomUUID(), "JobOfferSubmitted", "1.0", jobOfferId, jobTitle, companyName, Instant.now()));
+			rabbitTemplate.convertAndSend("bureau.exchange", routingKey, event);
 		} catch (AmqpException e) {
-			log.warn("JobOfferSubmitted not sent for offer {}: {}", jobOfferId, e.getMessage());
+			log.warn("{} not sent: {}", routingKey, e.getMessage());
 		}
 	}
 

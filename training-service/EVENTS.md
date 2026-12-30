@@ -4,7 +4,13 @@ Exchange `bureau.exchange` (topic, durable, shared by the team). JSON messages, 
 
 | Event | Routing key | When |
 |---|---|---|
-| `TrainingSubmitted` | `training.submitted` | a trainer sends a training to the admin (only `trainingId`, `trainingTitle` and `category`) |
+| `TrainingSubmitted` | `training.submitted` | a trainer sends a training to the admin (only the training and its trainer) |
+| `TrainingApproved`, `TrainingRejected` | `training.approved`, `training.rejected` | the decision of the admin |
+| `TrainingArchived` | `training.archived` | an admin archives the training of a trainer |
+| `TrainingSessionAssigned` | `training.session-assigned` | a session is given to another trainer |
+| `TrainingSessionChanged` | `training.session-changed` | new dates, place or link: one event for each candidate |
+| `TrainingSessionStarted`, `TrainingSessionCancelled` | `training.session-started`, `training.session-cancelled` | one event for each candidate |
+| `TrainingEnrollmentCancelled` | `training.enrollment-cancelled` | a candidate frees the seat |
 | `TrainingEnrollmentCreated` | `training.enrollment-created` | a candidate enrolls |
 | `TrainingCompleted` | `training.completed` | the trainer records the final result (`PASSED` or `FAILED`) |
 | `CertificateIssued` | `certificate.issued` | a certificate is generated |
@@ -16,6 +22,8 @@ Exchange `bureau.exchange` (topic, durable, shared by the team). JSON messages, 
   "occurredAt": "2027-02-08T10:15:00",
   "enrollmentId": "uuid",
   "candidateId": "uuid (Keycloak id of the candidate)",
+  "candidateName": "Ahmed Candidat",
+  "trainerId": "uuid (Keycloak id of the trainer)",
   "sessionId": "uuid",
   "trainingId": "uuid",
   "trainingTitle": "Spring Boot",
@@ -28,7 +36,7 @@ Exchange `bureau.exchange` (topic, durable, shared by the team). JSON messages, 
 }
 ```
 
-`finalResult` is absent from `TrainingEnrollmentCreated`. The four certificate fields are only in
+`finalResult` is only in `TrainingCompleted` and `CertificateIssued`; an event for the trainer has no candidate. The four certificate fields are only in
 `CertificateIssued`. MS1 listens to it (`candidate.certificate-issued.queue`): the certificate appears in the dossier.
 
 ## Events received from user-service (MS0)

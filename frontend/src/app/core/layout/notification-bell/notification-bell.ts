@@ -77,6 +77,18 @@ export class NotificationBell {
     });
   }
 
+  /** Only up to the newest one of the list: one that arrives at this moment is kept. */
+  clear(): void {
+    const until = this.items()[0].createdAt;
+    this.http.delete(URL, { params: { until } }).subscribe({
+      next: () => {
+        this.items.set([]);
+        this.unread.set(0);
+      },
+      error: () => {}, // the message at the bottom of the page says it
+    });
+  }
+
   closed(): void {
     this.open = false;
     if (this.unread() === 0) this.items.update((all) => all.map((n) => ({ ...n, read: true })));

@@ -87,6 +87,27 @@ another agent. The history keeps the name. Queue: `reputation.user-deleted.queue
 
 Confidential: it does not say who asked, nor why. user-service (MS0) receives it and notifies the agents.
 
+### Decisions, for the notifications of user-service (MS0)
+
+| Routing key | When | Ids in the message |
+|---|---|---|
+| `complaint-request.taken`, `.rejected` | an agent reads, or refuses, a request for help | `candidateId` |
+| `complaint.resolved`, `.escalated` | the mediation is finished | `candidateId` |
+| `follow-up.confirmed` | the hire is confirmed | `candidateId` |
+| `review.submitted`, `.disputed` | a review must be checked | none |
+| `review.published`, `.rejected`, `.replied` | the decision of the agent, the answer of the company | `candidateId` (author), `recruiterId` |
+| `review.kept`, `.removed` | the decision about a contested review | the same |
+| `recommendation.submitted`, `.disputed` | a recommendation must be checked | none |
+| `recommendation.approved`, `.rejected`, `.kept`, `.removed` | the decision of the agent | `candidateId`, `authorId` |
+| `agent.cases-received` | the admin gives the cases of an agent to another one | `agentId` |
+
+```json
+{ "eventId": "uuid", "eventType": "ReviewPublished", "version": 1, "subjectId": "uuid (the review)",
+  "candidateId": "uuid", "recruiterId": "uuid", "occurredAt": "2026-12-30T10:00:00" }
+```
+
+Confidential: only ids, never a name or a text. One class for all of them: `ReputationEvent`.
+
 ## Test by hand (RabbitMQ UI)
 
 http://localhost:15672 (`admin` / `rabbit_dev`) → **Exchanges** → `bureau.exchange` → **Publish message**:

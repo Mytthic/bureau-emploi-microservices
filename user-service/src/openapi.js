@@ -61,6 +61,12 @@ export const openApi = {
         summary: 'My 20 latest notifications, and how many are new. They come from the events of RabbitMQ',
         responses: { 200: ok('Notifications'), 401: REFUSED[401] },
       },
+      delete: {
+        tags: ['Notifications'],
+        summary: 'Clear my notifications, up to a date (all of them without a date)',
+        parameters: [{ name: 'until', in: 'query', schema: { type: 'string', format: 'date-time' } }],
+        responses: { 204: { description: 'Deleted' }, 400: error('until is not a date'), 401: REFUSED[401] },
+      },
     },
     '/api/notifications/read': {
       post: {

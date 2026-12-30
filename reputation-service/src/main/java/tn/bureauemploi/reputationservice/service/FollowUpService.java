@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +24,7 @@ import tn.bureauemploi.reputationservice.exception.ConflictException;
 import tn.bureauemploi.reputationservice.exception.ForbiddenException;
 import tn.bureauemploi.reputationservice.exception.NotFoundException;
 import tn.bureauemploi.reputationservice.mapper.FollowUpMapper;
+import tn.bureauemploi.reputationservice.messaging.event.ReputationEvent;
 import tn.bureauemploi.reputationservice.repository.CompanyReviewRepository;
 import tn.bureauemploi.reputationservice.repository.EmploymentFollowUpRepository;
 
@@ -45,13 +47,15 @@ public class FollowUpService {
 	private final AgentService agentService;
 	private final IdentityLookup identity;
 	private final CompanyReviewRepository reviews;
+	private final ApplicationEventPublisher events;
 
 	public FollowUpService(EmploymentFollowUpRepository followUps, AgentService agentService,
-			IdentityLookup identity, CompanyReviewRepository reviews) {
+			IdentityLookup identity, CompanyReviewRepository reviews, ApplicationEventPublisher events) {
 		this.followUps = followUps;
 		this.agentService = agentService;
 		this.identity = identity;
 		this.reviews = reviews;
+		this.events = events;
 	}
 
 	/** Nadia opens a follow-up by hand; she is the agent in charge. */
@@ -112,6 +116,7 @@ public class FollowUpService {
 		requireInCharge(f, agent);
 		moveTo(f, FollowUpStatus.ACTIVE);
 		f.setHireConfirmedAt(LocalDateTime.now());
+		events.publishEvent(ReputationEvent.forCandidate("follow-up.confirmed", id, f.getCandidateId()));
 		addNotes(f, body);
 		return FollowUpMapper.toResponse(f);
 	}
