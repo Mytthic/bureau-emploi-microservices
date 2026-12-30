@@ -1,0 +1,64 @@
+<app-page-header title="Job offers" subtitle="Find a job and apply with your CV" icon="work">
+  <button matButton="outlined" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
+</app-page-header>
+
+<div class="filters">
+  <mat-form-field class="search" subscriptSizing="dynamic">
+    <mat-label>Job, company, city or skill</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="e.g. Java Tunis" />
+  </mat-form-field>
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Category</mat-label>
+    <mat-select [ngModel]="category()" (ngModelChange)="category.set($event)">
+      <mat-option value="">All categories</mat-option>
+      @for (name of categories(); track name) {
+        <mat-option [value]="name">{{ name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Contract</mat-label>
+    <mat-select [ngModel]="contract()" (ngModelChange)="contract.set($event)">
+      <mat-option value="">All contracts</mat-option>
+      @for (type of contractTypes; track type.value) {
+        <mat-option [value]="type.value">{{ type.label }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</div>
+
+<app-load-area [loader]="offers" (retry)="load()" />
+
+@if (offers.ready()) {
+  @if (offers.data().length === 0) {
+    <app-empty-state icon="work_off" title="No job offer yet" message="New offers appear here as soon as they are published." />
+  } @else if (results().length === 0) {
+    <app-empty-state icon="search_off" title="No offer matches your search" message="Try other words or filters.">
+      <button matButton="filled" (click)="clearFilters()">Clear the filters</button>
+    </app-empty-state>
+  } @else {
+    <p class="hint">{{ results().length }} {{ results().length === 1 ? 'offer' : 'offers' }}</p>
+    <div class="offers">
+      @for (offer of results(); track offer.id) {
+        <mat-card appearance="outlined">
+          <mat-card-header>
+            <mat-card-title>
+              <a [routerLink]="['/jobs', offer.id]">{{ offer.title }}</a>
+            </mat-card-title>
+            <mat-card-subtitle>{{ offer.companyName }}</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <app-company-rating [companyId]="offer.recruiterId" />
+            <p class="description">{{ offer.description }}</p>
+            <app-offer-facts [offer]="offer" [match]="matches()[offer.id]" />
+          </mat-card-content>
+          <mat-card-actions align="end">
+            <a matButton [routerLink]="['/jobs', offer.id]">See the offer</a>
+            <app-apply-button [job]="offer" />
+          </mat-card-actions>
+        </mat-card>
+      }
+    </div>
+  }
+}

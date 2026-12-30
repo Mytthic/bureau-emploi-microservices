@@ -18,21 +18,25 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
+import tn.bureauemploi.jobservice.dto.JobMatchResponse;
 import tn.bureauemploi.jobservice.dto.JobOfferHistoryResponse;
 import tn.bureauemploi.jobservice.dto.JobOfferRequest;
 import tn.bureauemploi.jobservice.dto.JobOfferResponse;
 import tn.bureauemploi.jobservice.dto.JobOfferSummary;
-import tn.bureauemploi.jobservice.dto.ModerationRequest;
+import tn.bureauemploi.jobservice.dto.RejectionRequest;
 import tn.bureauemploi.jobservice.mapper.JobMapper;
 import tn.bureauemploi.jobservice.service.JobService;
+import tn.bureauemploi.jobservice.service.SkillMatchService;
 
 @RestController
 @RequestMapping("/api/jobs")
 public class JobController {
 	private final JobService jobService;
 	private final JobMapper mapper;
+	private final SkillMatchService skillMatchService;
 
-	public JobController(JobService jobService, JobMapper mapper) {
+	public JobController(JobService jobService, JobMapper mapper, SkillMatchService skillMatchService) {
+		this.skillMatchService = skillMatchService;
 		this.jobService = jobService;
 		this.mapper = mapper;
 	}
@@ -70,6 +74,13 @@ public class JobController {
 		return jobService.summaries(ids).stream().map(mapper::toSummary).toList();
 	}
 
+	/** CANDIDAT: for each open offer, which required skills are in my dossier (MS1) and which are missing. */
+	@GetMapping("/matches")
+	@PreAuthorize("hasRole('CANDIDAT')")
+	public List<JobMatchResponse> matches() {
+		return skillMatchService.matches();
+	}
+
 	@GetMapping("/{id}")
 	public JobOfferResponse get(@PathVariable UUID id) {
 		return mapper.toJobOffer(jobService.getPublished(id));
@@ -96,16 +107,15 @@ public class JobController {
 
 	@PostMapping("/{id}/approve")
 	@PreAuthorize("hasRole('ADMIN')")
-	public JobOfferResponse approve(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
-			@RequestBody(required = false) ModerationRequest request) {
-		return mapper.toJobOffer(jobService.approve(UUID.fromString(jwt.getSubject()), id, request));
+	public JobOfferResponse approve(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+		return mapper.toJobOffer(jobService.approve(UUID.fromString(jwt.getSubject()), id));
 	}
 
 	@PostMapping("/{id}/reject")
 	@PreAuthorize("hasRole('ADMIN')")
 	public JobOfferResponse reject(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
-			@RequestBody(required = false) ModerationRequest request) {
-		return mapper.toJobOffer(jobService.reject(UUID.fromString(jwt.getSubject()), id, request));
+			@Valid @RequestBody RejectionRequest request) {
+		return mapper.toJobOffer(jobService.reject(UUID.fromString(jwt.getSubject()), id, request.reason()));
 	}
 
 	@PostMapping("/{id}/publish")

@@ -1,0 +1,119 @@
+<app-page-header
+  [title]="id() ? 'Edit a job offer' : 'New job offer'"
+  subtitle="An administrator checks the offer, then you publish it"
+  icon="edit_document"
+>
+  <a matButton="outlined" routerLink="/jobs/mine"><mat-icon>arrow_back</mat-icon> My job offers</a>
+</app-page-header>
+
+<app-load-area [loader]="page" (retry)="load()" />
+
+@if (page.ready()) {
+  <mat-card appearance="outlined">
+    <mat-card-content>
+      <form class="form-grid" [formGroup]="form" (ngSubmit)="save(true)">
+        <mat-form-field class="full-width">
+          <mat-label>Job title</mat-label>
+          <input matInput formControlName="title" required placeholder="e.g. Java developer" />
+          <mat-error>{{ form.controls.title.hasError('required') ? 'Required' : '150 characters at most' }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>City</mat-label>
+          <input matInput formControlName="location" required placeholder="e.g. Tunis" />
+          <mat-error>{{ form.controls.location.hasError('required') ? 'Required' : '100 characters at most' }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Contract</mat-label>
+          <mat-select formControlName="contractType" required>
+            @for (type of contractTypes; track type.value) {
+              <mat-option [value]="type.value">{{ type.label }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>Required</mat-error>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Category</mat-label>
+          <mat-select formControlName="categoryId" required>
+            @for (category of page.data().categories; track category.id) {
+              <mat-option [value]="category.id">{{ category.name }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>Required</mat-error>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Last day to apply</mat-label>
+          <input matInput type="date" formControlName="deadline" [min]="today" />
+          <mat-hint>Optional</mat-hint>
+          <mat-error>Choose today or later</mat-error>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Minimum salary</mat-label>
+          <input matInput type="number" min="0" formControlName="salaryMin" />
+          <span matTextSuffix>TND</span>
+          <mat-hint>Per month, optional</mat-hint>
+          <mat-error>Between 0 and 100,000</mat-error>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Maximum salary</mat-label>
+          <input matInput type="number" min="0" formControlName="salaryMax" />
+          <span matTextSuffix>TND</span>
+          <mat-hint>Per month, optional</mat-hint>
+          <mat-error>Between 0 and 100,000</mat-error>
+        </mat-form-field>
+
+        @if (form.hasError('salary')) {
+          <p class="salary-error full-width" role="alert">The minimum salary is greater than the maximum salary.</p>
+        }
+
+        <mat-form-field class="full-width">
+          <mat-label>Required skills</mat-label>
+          <mat-chip-grid #skillGrid>
+            @for (name of skills(); track name) {
+              <mat-chip-row (removed)="removeSkill(name)">
+                {{ name }}
+                <button matChipRemove type="button" [attr.aria-label]="'Remove ' + name">
+                  <mat-icon>cancel</mat-icon>
+                </button>
+              </mat-chip-row>
+            }
+            <input
+              #skillField
+              placeholder="Type a skill, then Enter"
+              [formControl]="skill"
+              [matChipInputFor]="skillGrid"
+              [matAutocomplete]="skillList"
+              (matChipInputTokenEnd)="addSkill($event.value)"
+            />
+          </mat-chip-grid>
+          <mat-autocomplete #skillList="matAutocomplete" (optionSelected)="addSkill($event.option.value)">
+            @for (name of suggestions(); track name) {
+              <mat-option [value]="name">{{ name }}</mat-option>
+            }
+          </mat-autocomplete>
+          <mat-hint>Candidates see how many they have</mat-hint>
+          <mat-hint align="end">{{ skills().length }} / {{ maxSkills }}</mat-hint>
+        </mat-form-field>
+
+        <mat-form-field class="full-width">
+          <mat-label>Description</mat-label>
+          <textarea matInput rows="8" formControlName="description" required></textarea>
+          <mat-hint align="end">{{ form.controls.description.value.length }} / 5000</mat-hint>
+          <mat-error>{{
+            form.controls.description.hasError('required') ? 'Required' : '5000 characters at most'
+          }}</mat-error>
+        </mat-form-field>
+
+        <div class="form-actions full-width">
+          <button matButton="outlined" type="button" [disabled]="saving()" (click)="save(false)">Save draft</button>
+          <button matButton="filled" type="submit" [disabled]="saving()">Save and submit</button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+}

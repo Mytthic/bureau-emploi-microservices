@@ -20,7 +20,7 @@ jobs/
 ├── jobs.routes.ts      ← YOUR pages and who may open them (roles)
 ├── jobs.nav.ts         ← YOUR links in the top menu
 ├── pages/                 ← one folder per page (component)
-│   └── job-home/   ← starter page, replace it
+│   └── ...         ← job-list, job-detail, my-jobs, job-form, job-review
 ├── services/              ← the calls to job-service (one class, e.g. `JobsApi`)
 └── models/                ← TypeScript interfaces = your Java DTOs
 ```

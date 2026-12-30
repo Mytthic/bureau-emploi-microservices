@@ -1,3 +1,4 @@
+import { Role } from '@core/auth/roles';
 import { NavSection } from '@core/layout/nav.model';
 
 /**
@@ -7,5 +8,9 @@ import { NavSection } from '@core/layout/nav.model';
  */
 export const JOBS_NAV: NavSection = {
   title: 'Job offers',
-  items: [{ label: 'Job offers', icon: 'work', route: '/jobs', public: true }],
+  items: [
+    { label: 'Job offers', icon: 'work', route: '/jobs', public: true },
+    { label: 'My job offers', icon: 'work_history', route: '/jobs/mine', roles: [Role.RECRUTEUR] },
+    { label: 'Offers to review', icon: 'fact_check', route: '/jobs/review', roles: [Role.ADMIN] },
+  ],
 };

@@ -1,3 +1,5 @@
+import { CONTRACT_TYPES } from '@features/candidates/models/candidate.model';
+
 export type VerificationStatus = 'PENDING' | 'VERIFIED' | 'REJECTED';
 export type JobOfferStatus =
   | 'DRAFT'
@@ -18,6 +20,8 @@ export interface Recruiter {
   companySector: string;
   address: string;
   verificationStatus: VerificationStatus;
+  /** Why the administrator refused the company. */
+  rejectionReason: string | null;
 }
 
 export interface JobCategory {
@@ -49,6 +53,31 @@ export interface JobOffer {
   categoryId: string;
   categoryName: string;
   requiredSkills: RequiredSkill[];
+  publishedAt: string | null;
+  /** Only while the offer is refused: what to correct. */
+  rejectionReason: string | null;
+}
+
+/** The required skills of an offer that the candidate has, and the ones that are missing. */
+export interface JobMatch {
+  jobId: string;
+  matched: string[];
+  missing: string[];
+}
+
+export function contractLabel(code: string): string {
+  return CONTRACT_TYPES.find((type) => type.value === code)?.label ?? code;
+}
+
+/** "1,500 – 2,500 TND per month", "From 1,500 TND per month"... or '' when no salary was given. */
+export function salaryText({ salaryMin: min, salaryMax: max }: Pick<JobOffer, 'salaryMin' | 'salaryMax'>): string {
+  const money = (amount: number) => amount.toLocaleString('en-US');
+  if (min === null && max === null) return '';
+  let text: string;
+  if (min === null) text = `Up to ${money(max!)}`;
+  else if (max === null) text = `From ${money(min)}`;
+  else text = min === max ? money(min) : `${money(min)} – ${money(max)}`;
+  return `${text} TND per month`;
 }
 
 export interface JobOfferHistory {

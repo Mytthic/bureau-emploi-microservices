@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import jakarta.validation.Valid;
 import tn.bureauemploi.jobservice.dto.CompanyResponse;
 import tn.bureauemploi.jobservice.dto.RecruiterRequest;
+import tn.bureauemploi.jobservice.dto.RejectionRequest;
 import tn.bureauemploi.jobservice.dto.RecruiterResponse;
 import tn.bureauemploi.jobservice.mapper.JobMapper;
 import tn.bureauemploi.jobservice.service.JobService;
@@ -58,8 +59,8 @@ public class RecruiterController {
 
 	@PostMapping("/{id}/reject")
 	@PreAuthorize("hasRole('ADMIN')")
-	public RecruiterResponse reject(@PathVariable UUID id) {
-		return mapper.toRecruiter(jobService.rejectRecruiter(id));
+	public RecruiterResponse reject(@PathVariable UUID id, @Valid @RequestBody RejectionRequest request) {
+		return mapper.toRecruiter(jobService.rejectRecruiter(id, request.reason()));
 	}
 
 	@GetMapping("/pending")
@@ -68,9 +69,8 @@ public class RecruiterController {
 		return jobService.pendingRecruiters().stream().map(mapper::toRecruiter).toList();
 	}
 
-	/** Any logged-in user: the verified companies, to show or choose a company by its name. */
+	/** Public (see SecurityConfig): the verified companies, to show or choose a company by its name. */
 	@GetMapping("/companies")
-	@PreAuthorize("isAuthenticated()")
 	public List<CompanyResponse> companies() {
 		return jobService.verifiedCompanies().stream().map(mapper::toCompany).toList();
 	}

@@ -42,6 +42,12 @@
 			<artifactId>spring-cloud-starter-config</artifactId>
 		</dependency>
 
+		<!-- OpenFeign: calls to candidate-service (the skills of the candidate) -->
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-starter-openfeign</artifactId>
+		</dependency>
+
 		<!-- OAuth2 Resource Server: validates the JWT tokens issued by Keycloak -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

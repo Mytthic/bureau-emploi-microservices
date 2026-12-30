@@ -21,6 +21,8 @@ public class SecurityConfig {
 				.requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/jobs/**").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
+				// The names of the verified companies, for the public reviews
+				.requestMatchers(HttpMethod.GET, "/api/recruiters/companies").permitAll()
 				.anyRequest().authenticated())
 			.oauth2ResourceServer(oauth2 -> oauth2
 				.jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakJwtConverter())));

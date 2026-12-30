@@ -39,6 +39,14 @@ public class Recruiter {
 	@Column(nullable = false)
 	private VerificationStatus verificationStatus = VerificationStatus.PENDING;
 
+	/** Why the administrator refused the company. Null when it is not refused. */
+	@Column(length = 250)
+	private String rejectionReason;
+
+	/** false = the account is blocked or deactivated in user-service (MS0). */
+	@Column(nullable = false, columnDefinition = "boolean default true")
+	private boolean accountActive = true;
+
 	@OneToMany(mappedBy = "recruiter")
 	private List<JobOffer> offers = new ArrayList<>();
 
@@ -60,5 +68,15 @@ public class Recruiter {
 	public void setAddress(String address) { this.address = address; }
 	public VerificationStatus getVerificationStatus() { return verificationStatus; }
 	public void setVerificationStatus(VerificationStatus verificationStatus) { this.verificationStatus = verificationStatus; }
+	public String getRejectionReason() { return rejectionReason; }
+	public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
+	public boolean isAccountActive() { return accountActive; }
+	public void setAccountActive(boolean accountActive) { this.accountActive = accountActive; }
+
+	/** Everybody can see the offers of this company: it is verified and its account is not blocked. */
+	public boolean canRecruit() {
+		return accountActive && verificationStatus == VerificationStatus.VERIFIED;
+	}
+
 	public List<JobOffer> getOffers() { return offers; }
 }

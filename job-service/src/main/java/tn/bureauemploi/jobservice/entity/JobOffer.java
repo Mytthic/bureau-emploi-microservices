@@ -2,7 +2,9 @@ package tn.bureauemploi.jobservice.entity;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.persistence.CascadeType;
@@ -51,9 +53,20 @@ public class JobOffer {
 	@OneToMany(mappedBy = "jobOffer", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
 	private List<JobOfferHistory> histories = new ArrayList<>();
 
-	/** Can candidates apply today? Published, and the deadline has not passed. */
+	/** Can candidates see it and apply today? Published, the deadline has not passed, and the company can recruit. */
 	public boolean acceptsApplications() {
-		return status == JobOfferStatus.PUBLISHED && (deadline == null || !deadline.isBefore(LocalDate.now()));
+		return status == JobOfferStatus.PUBLISHED && !deadlinePassed() && recruiter.canRecruit();
+	}
+
+	public boolean deadlinePassed() {
+		return deadline != null && deadline.isBefore(LocalDate.now());
+	}
+
+	/** The last time the offer got this status, if it ever had it. */
+	public Optional<JobOfferHistory> lastChangeTo(JobOfferStatus wanted) {
+		return histories.stream()
+				.filter(history -> history.getNewStatus() == wanted)
+				.max(Comparator.comparing(JobOfferHistory::getChangedAt));
 	}
 
 	public UUID getId() { return id; }

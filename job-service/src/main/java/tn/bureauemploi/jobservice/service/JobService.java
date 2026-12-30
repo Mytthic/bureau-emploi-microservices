@@ -1,6 +1,7 @@
 package tn.bureauemploi.jobservice.service;
 
-import java.time.LocalDate;
+import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -11,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.bureauemploi.jobservice.dto.CategoryRequest;
 import tn.bureauemploi.jobservice.dto.CategoryResponse;
 import tn.bureauemploi.jobservice.dto.JobOfferRequest;
-import tn.bureauemploi.jobservice.dto.ModerationRequest;
 import tn.bureauemploi.jobservice.dto.RecruiterRequest;
 import tn.bureauemploi.jobservice.exception.ApiException;
 import tn.bureauemploi.jobservice.entity.JobCategory;
@@ -60,6 +60,9 @@ public class JobService {
 		if (registrationNumberInUse) {
 			throw new ApiException(HttpStatus.CONFLICT, "Registration number already exists");
 		}
+		// The administrator verified this name and this number, not the new ones
+		boolean identityChanged = !request.companyName().equals(recruiter.getCompanyName())
+				|| !request.registrationNumber().equals(recruiter.getRegistrationNumber());
 		recruiter.setKeycloakUserId(userId);
 		recruiter.setFirstName(request.firstName());
 		recruiter.setLastName(request.lastName());
@@ -67,8 +70,9 @@ public class JobService {
 		recruiter.setRegistrationNumber(request.registrationNumber());
 		recruiter.setCompanySector(request.companySector());
 		recruiter.setAddress(request.address());
-		if (recruiter.getVerificationStatus() == VerificationStatus.REJECTED) {
+		if (recruiter.getVerificationStatus() == VerificationStatus.REJECTED || identityChanged) {
 			recruiter.setVerificationStatus(VerificationStatus.PENDING);
+			recruiter.setRejectionReason(null);
 		}
 		return recruiterRepository.save(recruiter);
 	}
@@ -83,13 +87,15 @@ public class JobService {
 		Recruiter recruiter = recruiterRepository.findById(recruiterId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Recruiter not found"));
 		recruiter.setVerificationStatus(VerificationStatus.VERIFIED);
+		recruiter.setRejectionReason(null);
 		return recruiterRepository.save(recruiter);
 	}
 
-	public Recruiter rejectRecruiter(UUID recruiterId) {
+	public Recruiter rejectRecruiter(UUID recruiterId, String reason) {
 		Recruiter recruiter = recruiterRepository.findById(recruiterId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Recruiter not found"));
 		recruiter.setVerificationStatus(VerificationStatus.REJECTED);
+		recruiter.setRejectionReason(reason.trim());
 		return recruiterRepository.save(recruiter);
 	}
 
@@ -120,7 +126,6 @@ public class JobService {
 		JobOffer offer = new JobOffer();
 		applyOffer(offer, request, category);
 		offer.setRecruiter(recruiter);
-		offer.setStatus(JobOfferStatus.DRAFT);
 		return transition(offer, JobOfferStatus.DRAFT, userId, "Draft created");
 	}
 
@@ -141,28 +146,30 @@ public class JobService {
 
 	public JobOffer submit(UUID userId, UUID jobId) {
 		JobOffer offer = ownedOffer(userId, jobId);
+		requireVerified(offer.getRecruiter());
 		requireStatus(offer, JobOfferStatus.DRAFT);
 		return transition(offer, JobOfferStatus.PENDING, offer.getRecruiter().getKeycloakUserId(), "Submitted for approval");
 	}
 
-	public JobOffer approve(UUID userId, UUID jobId, ModerationRequest request) {
+	public JobOffer approve(UUID userId, UUID jobId) {
 		JobOffer offer = jobOfferRepository.findById(jobId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job offer not found"));
 		requireStatus(offer, JobOfferStatus.PENDING);
-		return transition(offer, JobOfferStatus.APPROVED, userId, request == null ? null : request.reason());
+		return transition(offer, JobOfferStatus.APPROVED, userId, null);
 	}
 
-	public JobOffer reject(UUID userId, UUID jobId, ModerationRequest request) {
+	public JobOffer reject(UUID userId, UUID jobId, String reason) {
 		JobOffer offer = jobOfferRepository.findById(jobId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job offer not found"));
 		requireStatus(offer, JobOfferStatus.PENDING);
-		return transition(offer, JobOfferStatus.REJECTED, userId, request == null ? null : request.reason());
+		return transition(offer, JobOfferStatus.REJECTED, userId, reason.trim());
 	}
 
 	public JobOffer publish(UUID userId, UUID jobId) {
 		JobOffer offer = ownedOffer(userId, jobId);
+		requireVerified(offer.getRecruiter());
 		requireStatus(offer, JobOfferStatus.APPROVED);
-		if (offer.getDeadline() != null && offer.getDeadline().isBefore(LocalDate.now())) {
+		if (offer.deadlinePassed()) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "Offer deadline is in the past");
 		}
 		offer = transition(offer, JobOfferStatus.PUBLISHED, userId, "Published");
@@ -178,6 +185,25 @@ public class JobService {
 		return offer;
 	}
 
+	/** A published offer becomes "Expired" once its deadline has passed. Called by OfferExpiry. */
+	public int expireOffers() {
+		List<JobOffer> passed = jobOfferRepository.findByStatus(JobOfferStatus.PUBLISHED).stream()
+				.filter(JobOffer::deadlinePassed).toList();
+		passed.forEach(offer -> transition(offer, JobOfferStatus.EXPIRED,
+				offer.getRecruiter().getKeycloakUserId(), "The deadline has passed"));
+		return passed.size();
+	}
+
+	/** The account of the recruiter was deleted: nobody can answer the candidates any more. */
+	public void closeOffersOfDeletedUser(UUID userId) {
+		jobOfferRepository.findByRecruiterKeycloakUserId(userId).stream()
+				.filter(offer -> offer.getStatus() == JobOfferStatus.PUBLISHED)
+				.forEach(offer -> {
+					transition(offer, JobOfferStatus.CLOSED, userId, "Closed: the recruiter's account was deleted");
+					eventPublisher.publishClosed(offer.getId(), offer.getRecruiter().getId());
+				});
+	}
+
 	public void deleteDraft(UUID userId, UUID jobId) {
 		JobOffer offer = ownedOffer(userId, jobId);
 		if (offer.getStatus() != JobOfferStatus.DRAFT && offer.getStatus() != JobOfferStatus.REJECTED) {
@@ -191,7 +217,7 @@ public class JobService {
 		JobOffer offer = jobOfferRepository.findById(jobId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job offer not found"));
 		if (!offer.acceptsApplications()) {
-			throw new ApiException(HttpStatus.NOT_FOUND, "Published job offer not found");
+			throw new ApiException(HttpStatus.NOT_FOUND, "This job offer is no longer open");
 		}
 		return offer;
 	}
@@ -199,10 +225,11 @@ public class JobService {
 	@Transactional(readOnly = true)
 	public List<JobOffer> search(String title, String location, UUID categoryId) {
 		return jobOfferRepository.findByStatus(JobOfferStatus.PUBLISHED).stream()
-				.filter(offer -> offer.getDeadline() == null || !offer.getDeadline().isBefore(LocalDate.now()))
+				.filter(JobOffer::acceptsApplications)
 				.filter(offer -> title == null || offer.getTitle().toLowerCase().contains(title.toLowerCase()))
 				.filter(offer -> location == null || offer.getLocation().toLowerCase().contains(location.toLowerCase()))
 				.filter(offer -> categoryId == null || offer.getCategory().getId().equals(categoryId))
+				.sorted(newestFirst(JobOfferStatus.PUBLISHED))
 				.toList();
 	}
 
@@ -219,7 +246,13 @@ public class JobService {
 	@Transactional(readOnly = true)
 	public List<JobOffer> myOffers(UUID userId) {
 		getRecruiter(userId);
-		return jobOfferRepository.findByRecruiterKeycloakUserId(userId);
+		return jobOfferRepository.findByRecruiterKeycloakUserId(userId).stream()
+				.sorted(newestFirst(JobOfferStatus.DRAFT)).toList();
+	}
+
+	private static Comparator<JobOffer> newestFirst(JobOfferStatus status) {
+		return Comparator.comparing((JobOffer offer) -> offer.lastChangeTo(status)
+				.map(JobOfferHistory::getChangedAt).orElse(Instant.EPOCH)).reversed();
 	}
 
 	@Transactional(readOnly = true)
@@ -252,7 +285,7 @@ public class JobService {
 
 	private void requireVerified(Recruiter recruiter) {
 		if (recruiter.getVerificationStatus() != VerificationStatus.VERIFIED) {
-			throw new ApiException(HttpStatus.CONFLICT, "Recruiter must be verified by an administrator");
+			throw new ApiException(HttpStatus.CONFLICT, "An administrator must verify your company first");
 		}
 	}
 
@@ -265,7 +298,7 @@ public class JobService {
 
 	private JobOffer transition(JobOffer offer, JobOfferStatus newStatus, UUID changedBy, String reason) {
 		JobOfferHistory history = new JobOfferHistory();
-		history.setOldStatus(offer.getStatus());
+		history.setOldStatus(offer.getId() == null ? null : offer.getStatus());
 		history.setNewStatus(newStatus);
 		history.setChangedBy(changedBy);
 		history.setReason(reason);
@@ -278,7 +311,7 @@ public class JobService {
 	private void validateOffer(JobOfferRequest request) {
 		if (request.salaryMin() != null && request.salaryMax() != null
 				&& request.salaryMin() > request.salaryMax()) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "salaryMin cannot be greater than salaryMax");
+			throw new ApiException(HttpStatus.BAD_REQUEST, "The minimum salary cannot be greater than the maximum");
 		}
 	}
 

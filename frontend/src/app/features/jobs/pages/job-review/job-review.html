@@ -1,0 +1,76 @@
+<app-page-header title="Offers to review" subtitle="Check the job offers and the companies of the recruiters" icon="fact_check">
+  <button matButton="outlined" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
+</app-page-header>
+
+<mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
+  <mat-tab [label]="'Job offers (' + offers.data().length + ')'">
+    <app-load-area [loader]="offers" (retry)="load()" />
+    @if (offers.ready()) {
+      @for (offer of offers.data(); track offer.id) {
+        <mat-card appearance="outlined">
+          <mat-card-header>
+            <mat-card-title>{{ offer.title }}</mat-card-title>
+            <mat-card-subtitle>{{ offer.companyName }}</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <p class="description">{{ offer.description }}</p>
+            <app-offer-facts [offer]="offer" />
+          </mat-card-content>
+          <mat-card-actions align="end">
+            <button matButton="outlined" (click)="reject(offer)">Refuse</button>
+            <button matButton="filled" (click)="approve(offer)">Approve</button>
+          </mat-card-actions>
+        </mat-card>
+      } @empty {
+        <app-empty-state icon="task_alt" title="No offer to review" message="The offers sent by the recruiters appear here." />
+      }
+    }
+  </mat-tab>
+
+  <mat-tab [label]="'Companies (' + companies.data().length + ')'">
+    <app-load-area [loader]="companies" (retry)="load()" />
+    @if (companies.ready()) {
+      @for (company of companies.data(); track company.id) {
+        <mat-card appearance="outlined">
+          <mat-card-header>
+            <mat-card-title>{{ company.companyName }}</mat-card-title>
+            <mat-card-subtitle>{{ company.companySector }}</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <dl>
+              <dt>Recruiter</dt>
+              <dd>{{ company.firstName }} {{ company.lastName }}</dd>
+              <dt>Registration number</dt>
+              <dd>{{ company.registrationNumber }}</dd>
+              <dt>Address</dt>
+              <dd>{{ company.address }}</dd>
+            </dl>
+          </mat-card-content>
+          <mat-card-actions align="end">
+            <button matButton="outlined" (click)="rejectCompany(company)">Refuse</button>
+            <button matButton="filled" (click)="verifyCompany(company)">Verify</button>
+          </mat-card-actions>
+        </mat-card>
+      } @empty {
+        <app-empty-state icon="task_alt" title="No company to check" message="New companies appear here." />
+      }
+    }
+  </mat-tab>
+
+  <mat-tab label="Categories">
+    <app-load-area [loader]="categories" (retry)="load()" />
+    @if (categories.ready()) {
+      <button class="add" matButton="filled" (click)="addCategory()"><mat-icon>add</mat-icon> New category</button>
+      <div class="card-grid">
+        @for (category of categories.data(); track category.id) {
+          <mat-card appearance="outlined" class="category">
+            <mat-card-content>
+              <strong>{{ category.name }}</strong>
+              <div class="hint">{{ category.description }}</div>
+            </mat-card-content>
+          </mat-card>
+        }
+      </div>
+    }
+  </mat-tab>
+</mat-tab-group>

@@ -1,0 +1,40 @@
+<app-page-header [title]="offer()?.title ?? 'Job offer'" [subtitle]="offer()?.companyName ?? ''" icon="work">
+  <a matButton="outlined" routerLink="/jobs"><mat-icon>arrow_back</mat-icon> All job offers</a>
+  @if (offer(); as job) {
+    <app-apply-button [job]="job" />
+  }
+</app-page-header>
+
+<mat-card appearance="outlined">
+  <mat-card-content>
+    @if (loading()) {
+      <app-loading-state message="Loading the offer..." />
+    } @else if (offer(); as job) {
+      <app-company-rating [companyId]="job.recruiterId" />
+      <app-offer-facts [offer]="job" [match]="match()" />
+      @if (match(); as m) {
+        @if (m.missing.length) {
+          <p class="hint">
+            Not in your dossier: {{ m.missing.join(', ') }}. If you know them,
+            <a routerLink="/candidates">add them to your skills</a>.
+          </p>
+        }
+      }
+      <h2>About the job</h2>
+      <p class="description">{{ job.description }}</p>
+      @if (job.publishedAt) {
+        <p class="hint">Published on {{ job.publishedAt | date: 'mediumDate' }}</p>
+      }
+    } @else if (closed()) {
+      <app-empty-state
+        icon="work_off"
+        title="This offer is no longer open"
+        message="The recruiter closed it, or its last day has passed."
+      />
+    } @else {
+      <app-empty-state icon="cloud_off" title="Could not load the offer" message="Try again in a moment.">
+        <button matButton="filled" (click)="load()">Try again</button>
+      </app-empty-state>
+    }
+  </mat-card-content>
+</mat-card>

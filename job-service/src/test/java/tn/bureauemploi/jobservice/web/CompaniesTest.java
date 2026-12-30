@@ -60,7 +60,7 @@ class CompaniesTest {
 	}
 
 	@Test
-	void needsALogin() throws Exception {
-		mvc.perform(get("/api/recruiters/companies")).andExpect(status().isUnauthorized());
+	void aVisitorCanReadThem() throws Exception {
+		mvc.perform(get("/api/recruiters/companies")).andExpect(status().isOk());
 	}
 }

@@ -12,6 +12,7 @@ import tn.bureauemploi.jobservice.dto.RecruiterResponse;
 import tn.bureauemploi.jobservice.dto.RequiredSkillResponse;
 import tn.bureauemploi.jobservice.entity.JobOffer;
 import tn.bureauemploi.jobservice.entity.JobOfferHistory;
+import tn.bureauemploi.jobservice.entity.JobOfferStatus;
 import tn.bureauemploi.jobservice.entity.Recruiter;
 
 @Component
@@ -20,7 +21,7 @@ public class JobMapper {
 		return new RecruiterResponse(
 				recruiter.getId(), recruiter.getKeycloakUserId(), recruiter.getFirstName(), recruiter.getLastName(),
 				recruiter.getCompanyName(), recruiter.getRegistrationNumber(), recruiter.getCompanySector(),
-				recruiter.getAddress(), recruiter.getVerificationStatus());
+				recruiter.getAddress(), recruiter.getVerificationStatus(), recruiter.getRejectionReason());
 	}
 
 	public CompanyResponse toCompany(Recruiter recruiter) {
@@ -37,8 +38,12 @@ public class JobMapper {
 		return new JobOfferResponse(
 				offer.getId(), offer.getTitle(), offer.getDescription(), offer.getLocation(), offer.getContractType(),
 				offer.getSalaryMin(), offer.getSalaryMax(), offer.getDeadline(), offer.getStatus(),
-				offer.getRecruiter().getId(), offer.getRecruiter().getCompanyName(),
-				offer.getCategory().getId(), offer.getCategory().getName(), skills);
+				offer.getRecruiter().getKeycloakUserId(), offer.getRecruiter().getCompanyName(),
+				offer.getCategory().getId(), offer.getCategory().getName(), skills,
+				offer.lastChangeTo(JobOfferStatus.PUBLISHED).map(JobOfferHistory::getChangedAt).orElse(null),
+				offer.getStatus() == JobOfferStatus.REJECTED
+						? offer.lastChangeTo(JobOfferStatus.REJECTED).map(JobOfferHistory::getReason).orElse(null)
+						: null);
 	}
 
 	public JobOfferSummary toSummary(JobOffer offer) {

@@ -1,10 +1,14 @@
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { catchError, map, Observable, of } from 'rxjs';
 import { ApiService, asList, ListOrPage } from '@core/api/api.service';
+import { SKIP_ERROR_TOAST } from '@core/api/http-error.interceptor';
+import { environment } from '@env';
 import {
   JobOffer,
   JobCategory,
   JobCategoryRequest,
+  JobMatch,
   JobOfferHistory,
   JobOfferRequest,
   Recruiter,
@@ -14,11 +18,24 @@ import {
 @Injectable({ providedIn: 'root' })
 export class JobsApi {
   private readonly api = inject(ApiService);
+  private readonly http = inject(HttpClient);
+  private readonly quiet = { context: new HttpContext().set(SKIP_ERROR_TOAST, true) };
 
-  list(title?: string, location?: string, categoryId?: string): Observable<JobOffer[]> {
-    return this.api
-      .get<ListOrPage<JobOffer>>('/api/jobs', { title, location, categoryId })
-      .pipe(map(asList));
+  /** The open offers. Public. */
+  list(): Observable<JobOffer[]> {
+    return this.api.get<ListOrPage<JobOffer>>('/api/jobs').pipe(map(asList));
+  }
+
+  /** One open offer (404 once it is closed). Public. The page shows the error itself. */
+  one(id: string): Observable<JobOffer> {
+    return this.http.get<JobOffer>(`${environment.apiUrl}/api/jobs/${id}`, this.quiet);
+  }
+
+  /** CANDIDAT: my skills compared with each open offer. Without an answer, the offers are still shown. */
+  matches(): Observable<JobMatch[]> {
+    return this.http
+      .get<JobMatch[]>(`${environment.apiUrl}/api/jobs/matches`, this.quiet)
+      .pipe(catchError(() => of([])));
   }
 
   mine(): Observable<JobOffer[]> {
@@ -81,12 +98,13 @@ export class JobsApi {
     return this.api.post<Recruiter>(`/api/recruiters/${id}/verify`);
   }
 
-  rejectRecruiter(id: string): Observable<Recruiter> {
-    return this.api.post<Recruiter>(`/api/recruiters/${id}/reject`);
+  rejectRecruiter(id: string, reason: string): Observable<Recruiter> {
+    return this.api.post<Recruiter>(`/api/recruiters/${id}/reject`, { reason });
   }
 
+  /** 404 = no profile yet. The page handles it, so no error message is shown. */
   myRecruiterProfile(): Observable<Recruiter> {
-    return this.api.get<Recruiter>('/api/recruiters/me');
+    return this.http.get<Recruiter>(`${environment.apiUrl}/api/recruiters/me`, this.quiet);
   }
 
   saveRecruiterProfile(request: RecruiterRequest): Observable<Recruiter> {

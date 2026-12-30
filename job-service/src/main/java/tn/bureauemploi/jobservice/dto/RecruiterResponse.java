@@ -13,6 +13,7 @@ public record RecruiterResponse(
 	String registrationNumber,
 	String companySector,
 	String address,
-	VerificationStatus verificationStatus
+	VerificationStatus verificationStatus,
+	String rejectionReason
 ) {
 }

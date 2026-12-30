@@ -324,14 +324,21 @@ Agree with the team on exchange, routing-key and event names, and write them in 
 
 ## Job workflow and pgAdmin
 
-The Angular `/jobs` page supports public search, recruiter profiles and job-offer management, and administrator review. The workflow is:
+| Page | Who | What |
+|---|---|---|
+| `/jobs`, `/jobs/{id}` | everyone | Search the open offers, read one offer. A candidate applies from here and sees how many of the required skills they have |
+| `/jobs/mine`, `/jobs/new`, `/jobs/{id}/edit` | RECRUTEUR | Their offers, the reason of a refusal, the number of applications |
+| `/jobs/review` | ADMIN | Offers and companies to check, categories |
 
-1. A recruiter saves a company profile. An administrator verifies or rejects it; a rejected profile can be corrected and resubmitted.
+The company profile is on the page "My profile" (`/account/profile`). The workflow is:
+
+1. A recruiter saves a company profile. An administrator verifies it, or rejects it with a reason. If the name or the registration number of a verified company changes, or a rejected profile is corrected, it is "Pending" again.
 2. A verified recruiter creates or edits a draft, then submits it for review.
-3. An administrator approves or rejects the pending offer. A rejected offer can be edited and submitted again, or a draft/rejected offer can be deleted.
-4. The recruiter publishes an approved offer or closes a published offer. Public search shows only published offers whose deadline has not passed.
+3. An administrator approves the pending offer, or rejects it with a reason. Editing a rejected offer makes it a draft again; a draft or a rejected offer can be deleted.
+4. The recruiter publishes an approved offer or closes a published offer. Public search shows only published offers whose deadline has not passed and whose company is verified and not blocked (`JobOffer.acceptsApplications()`).
+5. At the start and then every hour, the published offers whose deadline has passed become `EXPIRED` (`OfferExpiry`).
 
-The service exposes `GET /api/jobs/mine` for a recruiter's offers, `GET /api/jobs/pending` and `GET /api/recruiters/pending` for administrator queues, and `GET/POST /api/categories` for listing and administering categories. `GET /api/recruiters/companies` gives any logged-in user the verified companies (recruiter's Keycloak id, name, sector): reputation-service calls it with OpenFeign and the frontend uses it to show names instead of ids. `GET /api/jobs/summaries?ids=...` gives any logged-in user the title, the company, the owner (Keycloak id) and `open` (candidates can apply) of these offers: application-service calls it with OpenFeign before accepting an application, and the frontend uses it to show titles instead of ids. Categories are seeded on service startup; the administrator can add more from the page.
+The service exposes `GET /api/jobs/mine` for a recruiter's offers, `GET /api/jobs/pending` and `GET /api/recruiters/pending` for administrator queues, and `GET/POST /api/categories` for listing and administering categories. `GET /api/recruiters/companies` (public) gives the verified companies (recruiter's Keycloak id, name, sector): reputation-service calls it with OpenFeign and the frontend uses it to show names instead of ids. `GET /api/jobs/summaries?ids=...` gives any logged-in user the title, the company, the owner (Keycloak id) and `open` (candidates can apply) of these offers: application-service calls it with OpenFeign before accepting an application, and the frontend uses it to show titles instead of ids. `GET /api/jobs/matches` (CANDIDAT) compares the required skills of the open offers with the skills of the candidate: job-service asks candidate-service with OpenFeign (`CandidateClient`). Categories are seeded on service startup; the administrator can add more from the page.
 
 The `job_db` database is created by `docker/postgres/init-databases.sql`. Hibernate creates or updates the service tables when `job-service` connects to that database. To inspect them:
 
