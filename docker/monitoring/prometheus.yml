@@ -1,0 +1,29 @@
+# Prometheus asks each service for its numbers every 5 seconds and keeps them.
+# Its page: http://localhost:9090 (menu Status > Target health shows who answers)
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: services
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['api-gateway:8080']
+        labels: { service: api-gateway }
+      - targets: ['user-service:8089']
+        labels: { service: user-service }
+      - targets: ['candidate-service:8081']
+        labels: { service: candidate-service }
+      - targets: ['job-service:8082']
+        labels: { service: job-service }
+      - targets: ['application-service:8083']
+        labels: { service: application-service }
+      - targets: ['training-service:8084']
+        labels: { service: training-service }
+      - targets: ['reputation-service:8085']
+        labels: { service: reputation-service }
+
+  # RabbitMQ publishes its own numbers (messages, queues)
+  - job_name: rabbitmq
+    static_configs:
+      - targets: ['rabbitmq:15692']
+        labels: { service: rabbitmq }

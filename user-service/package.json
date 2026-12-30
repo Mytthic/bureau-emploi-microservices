@@ -17,6 +17,7 @@
     "amqplib": "^2.4.5",
     "express": "^5.3.0",
     "jose": "^6.3.1",
-    "mongodb": "^8.0.0"
+    "mongodb": "^8.0.0",
+    "prom-client": "^15.1.3"
   }
 }

@@ -50,7 +50,7 @@ If the called service does not answer, the caller answers **503** with a clear m
 
 **To show it:** log in as `ahmed` and open *Trainings*. The recommended trainings use two calls in a row: training → job (5), then
 job → candidate (3). Stop job-service (`docker compose stop job-service`) and apply to an offer that is already open in the browser:
-the message says that the job offers are not available. Then `docker compose start job-service`.
+the message says that the job offers are not available. Then `docker compose start job-service`, and wait one minute.
 
 ## RabbitMQ: 4 asynchronous scenarios
 

@@ -36,8 +36,8 @@ public class SecurityConfig {
 			.authorizeExchange(auth -> auth
 				// Browser "preflight" requests (CORS) never carry a token
 				.pathMatchers(HttpMethod.OPTIONS).permitAll()
-				// Health check of the gateway
-				.pathMatchers("/actuator/health/**", "/actuator/info").permitAll()
+				// Health check of the gateway, and its numbers for Prometheus
+				.pathMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus").permitAll()
 				// Swagger: one page with the documentation of all the services.
 				// Everybody can read it, but a call still needs a token and the right role.
 				.pathMatchers("/swagger-ui.html", "/swagger-ui/**", "/webjars/**", "/v3/api-docs/**").permitAll()

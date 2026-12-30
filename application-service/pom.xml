@@ -62,6 +62,13 @@
 			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
 
+		<!-- Micrometer: /actuator/prometheus, the numbers that Prometheus reads (requests, errors, memory) -->
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-registry-prometheus</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
 		<!-- JPA / Hibernate: map Java classes (@Entity) to tables -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

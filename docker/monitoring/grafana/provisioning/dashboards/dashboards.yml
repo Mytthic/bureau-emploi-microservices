@@ -1,0 +1,7 @@
+# Grafana loads the dashboards of this folder when it starts
+apiVersion: 1
+providers:
+  - name: bureau-emploi
+    type: file
+    options:
+      path: /etc/grafana/dashboards

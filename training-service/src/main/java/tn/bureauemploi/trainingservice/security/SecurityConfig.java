@@ -25,7 +25,7 @@ public class SecurityConfig {
 			.csrf(csrf -> csrf.disable())   // REST API with tokens, no cookies
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
-				.requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+				.requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus").permitAll()
 				// API documentation, only on the service port 8084 (not through the gateway)
 				.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 				// Private lists that live under /api/trainings: must be BEFORE the public rule

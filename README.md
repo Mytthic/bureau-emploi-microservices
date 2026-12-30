@@ -55,6 +55,7 @@ are listed with a scenario to try in **[docs/architecture.md](docs/architecture.
 | API documentation | OpenAPI / Swagger, one page in the gateway |
 | Containers | Docker, Docker Compose |
 | Continuous integration | GitHub Actions |
+| Monitoring | Prometheus, Grafana |
 | Frontend | Angular 22, Angular Material |
 
 ## Services and ports
@@ -81,6 +82,8 @@ Started by Docker and shared by everyone:
 | PostgreSQL | 5432 |
 | MongoDB | 27017 |
 | pgAdmin | 5050 |
+| Prometheus | 9090 |
+| Grafana | 3000 |
 
 ## Repository layout
 
@@ -171,6 +174,21 @@ The realm is imported automatically at startup from `docker/keycloak/realm/burea
 At each push, GitHub builds every service on a clean computer, runs all the tests and checks the Docker Compose file
 ([.github/workflows/ci.yml](.github/workflows/ci.yml)). The result is in the
 [Actions](https://github.com/Mytthic/bureau-emploi-microservices/actions) tab: one line for each service, green or red.
+
+## Monitoring (Prometheus and Grafana)
+
+Open **http://localhost:3000** (no login needed): one dashboard shows which services are UP or DOWN, the requests, the errors,
+the time to answer, the memory and the RabbitMQ events.
+
+1. Each service publishes its numbers on `/actuator/prometheus` (Micrometer in Spring, `prom-client` in Node.js).
+2. **Prometheus** reads them every 5 seconds and keeps them: [docker/monitoring/prometheus.yml](docker/monitoring/prometheus.yml).
+   http://localhost:9090/targets shows who answers.
+3. **Grafana** draws them. The dashboard is a file of the project, loaded at the start: `docker/monitoring/grafana/`.
+
+To see it work: `docker compose stop job-service`, its box becomes red in a few seconds. Then `docker compose start job-service`,
+and wait one minute until the other services find it again.
+
+Prometheus sees only the services that run in Docker, not those started in IntelliJ.
 
 ## Guides for each service
 

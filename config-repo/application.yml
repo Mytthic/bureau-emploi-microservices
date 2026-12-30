@@ -51,9 +51,9 @@ spring:
       hibernate:
         format_sql: true
 
-# ---- Actuator: health and info endpoints for every service ----
+# ---- Actuator: health, info, and the numbers read by Prometheus (docker/monitoring) ----
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus

@@ -204,3 +204,9 @@ test('the documentation of the API is public', async () => {
   assert.equal(status, 200);
   assert.ok(body.paths['/api/users/register'].post);
 });
+
+test('the numbers for Prometheus count the requests', async () => {
+  await call('GET', '/api/users/me', { token: asAhmed });
+  const text = await (await fetch(`${base}/actuator/prometheus`)).text();
+  assert.match(text, /http_server_requests_seconds_count\{method="GET",uri="\/api\/users\/me\/",status="200"\}/);
+});

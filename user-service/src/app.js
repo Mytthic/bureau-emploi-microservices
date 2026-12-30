@@ -1,5 +1,6 @@
 import express from 'express';
 import { authenticated, hasRole } from './auth.js';
+import { measure, showMetrics } from './metrics.js';
 import { openApi } from './openapi.js';
 import { ROLES } from './roles.js';
 import { readEnabled, readNewAccount, readProfile, readRole } from './validation.js';
@@ -21,9 +22,11 @@ import { readEnabled, readNewAccount, readProfile, readRole } from './validation
 export function createApp(service, verifyToken) {
   const app = express();
   app.disable('x-powered-by');
+  app.use(measure);
   app.use(express.json({ limit: '20kb' }));
 
   app.get('/actuator/health', (req, res) => res.json({ status: 'UP' }));
+  app.get('/actuator/prometheus', showMetrics);
   app.get('/v3/api-docs', (req, res) => res.json(openApi));
 
   app.post('/api/users/register', async (req, res) => {

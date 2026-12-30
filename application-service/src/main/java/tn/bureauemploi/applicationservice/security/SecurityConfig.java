@@ -25,7 +25,7 @@ public class SecurityConfig {
 			.csrf(csrf -> csrf.disable())   // REST API with tokens, no cookies
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
-				.requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+				.requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus").permitAll()
 				// Swagger UI and the OpenAPI description are public (the API calls themselves still need a token)
 				.requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
 				.anyRequest().authenticated()

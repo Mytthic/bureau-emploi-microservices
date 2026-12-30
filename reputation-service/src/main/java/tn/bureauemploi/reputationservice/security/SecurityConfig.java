@@ -26,7 +26,7 @@ public class SecurityConfig {
 			.csrf(csrf -> csrf.disable())   // REST API with tokens, no cookies
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
-				.requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+				.requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus").permitAll()
 				// API documentation (Swagger UI), only on the service port 8085, not through the gateway
 				.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 				// A visitor can read the reviews of a company and the averages (no name in the answers)
