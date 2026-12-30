@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +26,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.jayway.jsonpath.JsonPath;
 
+import tn.bureauemploi.applicationservice.entity.Interview;
 import tn.bureauemploi.applicationservice.repository.ApplicationCvRepository;
 import tn.bureauemploi.applicationservice.repository.ApplicationHistoryRepository;
 import tn.bureauemploi.applicationservice.repository.ApplicationRepository;
@@ -94,7 +96,7 @@ class InterviewControllerTest {
 		String id = JsonPath.read(json, "$.id");
 		for (String s : statuses) {
 			mvc.perform(patch("/api/applications/" + id + "/status").with(user(SARAH, "RECRUTEUR"))
-							.contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"" + s + "\"}"))
+							.contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"" + s + "\",\"comment\":\"A reason\"}"))
 					.andExpect(status().isOk());
 		}
 		return id;
@@ -120,6 +122,13 @@ class InterviewControllerTest {
 		return mvc.perform(post("/api/interviews/" + interviewId + "/evaluation").with(user(SARAH, "RECRUTEUR"))
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"score\":" + score + ",\"feedback\":\"Good\",\"recommendation\":\"RECOMMENDED\"}"));
+	}
+
+	/** Moves the interview one hour back in the database: it can only be completed after it has started. */
+	private void startedAnHourAgo(String interviewId) {
+		Interview interview = interviewRepository.findById(UUID.fromString(interviewId)).orElseThrow();
+		interview.setScheduledAt(LocalDateTime.now().minusHours(1));
+		interviewRepository.save(interview);
 	}
 
 	// ------------------------------------------------------------------ schedule
@@ -197,6 +206,7 @@ class InterviewControllerTest {
 		String id = scheduledInterview();
 		action(id, "complete", SARAH, "RECRUTEUR").andExpect(status().isConflict());
 		action(id, "confirm", AHMED, "CANDIDAT").andExpect(status().isOk());
+		startedAnHourAgo(id);
 		action(id, "complete", SARAH, "RECRUTEUR").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("COMPLETED"));
 	}
 
@@ -210,6 +220,47 @@ class InterviewControllerTest {
 				.andExpect(jsonPath("$.cancelledBy").value("CANDIDATE"));
 	}
 
+	@Test
+	void completeBeforeTheInterview_isRefused() throws Exception {
+		String id = scheduledInterview();
+		action(id, "confirm", AHMED, "CANDIDAT").andExpect(status().isOk());
+		action(id, "complete", SARAH, "RECRUTEUR").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.message").value("This interview has not started yet."));
+	}
+
+	@Test
+	void twoInterviewsAtTheSameTime_orTooFarAway_areRefused() throws Exception {
+		String appId = applicationIn("UNDER_REVIEW", "SHORTLISTED");
+		schedule(appId, SARAH).andExpect(status().isCreated());
+		schedule(appId, SARAH).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.message").value("You already have an interview at that time."));
+		mvc.perform(post("/api/applications/" + appId + "/interviews").with(user(SARAH, "RECRUTEUR"))
+						.contentType(MediaType.APPLICATION_JSON).content(scheduleBody("2090-01-01T10:00:00")))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void anInterviewCanMoveInsideItsOwnTime() throws Exception {
+		String id = scheduledInterview();
+		String tenMinutesLater = LocalDateTime.now().plusDays(3).plusMinutes(10).truncatedTo(ChronoUnit.SECONDS).toString();
+		mvc.perform(patch("/api/interviews/" + id + "/reschedule").with(user(SARAH, "RECRUTEUR"))
+				.contentType(MediaType.APPLICATION_JSON).content(scheduleBody(tenMinutesLater))).andExpect(status().isOk());
+	}
+
+	@Test
+	void myInterviews_forTheCandidateAndTheRecruiterOfTheInterview() throws Exception {
+		String id = scheduledInterview();
+		for (var me : List.of(user(AHMED, "CANDIDAT"), user(SARAH, "RECRUTEUR"))) {
+			mvc.perform(get("/api/interviews/me").with(me)).andExpect(jsonPath("$", hasSize(1)))
+					.andExpect(jsonPath("$[0].id").value(id))
+					.andExpect(jsonPath("$[0].jobOfferId").value(SARAH_JOB.toString()))
+					.andExpect(jsonPath("$[0].evaluated").value(false));
+		}
+		mvc.perform(get("/api/interviews/me").with(user(OTHER_CANDIDATE, "CANDIDAT"))).andExpect(jsonPath("$", hasSize(0)));
+		mvc.perform(get("/api/interviews/me").with(user(OTHER_RECRUITER, "RECRUTEUR"))).andExpect(jsonPath("$", hasSize(0)));
+		mvc.perform(get("/api/interviews/me").with(user(UUID.randomUUID(), "ADMIN"))).andExpect(status().isForbidden());
+	}
+
 	// ------------------------------------------------------------------ evaluation
 
 	@Test
@@ -218,6 +269,7 @@ class InterviewControllerTest {
 		evaluate(id, 80).andExpect(status().isConflict());   // not completed yet
 
 		action(id, "confirm", AHMED, "CANDIDAT").andExpect(status().isOk());
+		startedAnHourAgo(id);
 		action(id, "complete", SARAH, "RECRUTEUR").andExpect(status().isOk());
 
 		evaluate(id, 85).andExpect(status().isCreated())
@@ -236,6 +288,7 @@ class InterviewControllerTest {
 	void scoreOutOfRange_returns400() throws Exception {
 		String id = scheduledInterview();
 		action(id, "confirm", AHMED, "CANDIDAT").andExpect(status().isOk());
+		startedAnHourAgo(id);
 		action(id, "complete", SARAH, "RECRUTEUR").andExpect(status().isOk());
 		evaluate(id, 101).andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.fieldErrors.score").value("score must be between 0 and 100"));

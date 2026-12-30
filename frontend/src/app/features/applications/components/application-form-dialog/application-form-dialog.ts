@@ -1,33 +1,38 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { Application } from '../../models/application.model';
+import { MatSelectModule } from '@angular/material/select';
+import { Observable } from 'rxjs';
+import { CvResponse } from '@features/candidates/models/candidate.model';
+import { Application, CvChoice } from '../../models/application.model';
 import { JobOffer, jobCompany } from '../../models/job-offer.model';
+import { ApplicationsApi } from '../../services/applications.api';
+import { DialogSave } from '../dialog-save';
 
 /** Same limit as the backend. */
 const MAX_CV_SIZE = 5 * 1024 * 1024;
 
+/** The two choices of the CV list that are not a CV of the dossier. */
+const KEEP = 'KEEP';
+const UPLOAD = 'UPLOAD';
+
 export interface ApplicationFormData {
   /** Present = edit this application (the job offer cannot change). */
   application?: Application;
-  /** Present = apply to this offer (chosen in "Find a job"). */
+  /** Present = apply to this offer (chosen in "Job offers"). */
   job?: JobOffer;
+  /** The call to the backend: the dialog closes when it succeeds. cv = null: keep the current CV. */
+  submit: (cv: CvChoice | null, coverLetter: string | null) => Observable<Application>;
 }
 
-export interface ApplicationFormResult {
-  coverLetter: string | null;
-  /** The PDF. Required for a new application; null when editing = keep the current CV. */
-  cv: File | null;
-}
-
-/** Apply to a job offer with a PDF CV, or edit an application (new letter, optionally a new PDF). */
+/** Apply to a job offer, or edit an application. The CV comes from "My dossier", or is a new PDF. */
 @Component({
   selector: 'app-application-form-dialog',
-  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   template: `
     <h2 mat-dialog-title>{{ editing ? 'Edit my application' : 'Apply to a job offer' }}</h2>
     <form [formGroup]="form" (ngSubmit)="submit()">
@@ -44,23 +49,35 @@ export interface ApplicationFormResult {
           </div>
         }
 
-        <!-- CV as a PDF -->
-        <div class="full-width cv">
-          <input #fileInput type="file" accept="application/pdf,.pdf" hidden (change)="pickFile($event)" />
-          <button matButton="outlined" type="button" (click)="fileInput.click()">
-            <mat-icon>upload_file</mat-icon> {{ editing ? 'Replace my CV (PDF)' : 'Choose my CV (PDF)' }}
-          </button>
-          @if (file(); as f) {
-            <span class="cv__name"><mat-icon inline>picture_as_pdf</mat-icon> {{ f.name }} ({{ sizeLabel(f.size) }})</span>
-          } @else if (editing && data.application?.cvFileName) {
-            <span class="hint">Current CV: {{ data.application?.cvFileName }}</span>
-          } @else if (!editing) {
-            <span class="hint">PDF, 5 MB max. Required.</span>
-          }
-          @if (fileError()) {
-            <div class="cv__error">{{ fileError() }}</div>
-          }
-        </div>
+        <mat-form-field class="full-width">
+          <mat-label>CV to send</mat-label>
+          <mat-select [value]="choice()" (valueChange)="choice.set($event)">
+            @if (editing) {
+              <mat-option [value]="KEEP">Keep {{ data.application?.cvFileName ?? 'my current CV' }}</mat-option>
+            }
+            @for (cv of dossierCvs(); track cv.id) {
+              <mat-option [value]="cv.id">{{ cv.fileName }} (my dossier{{ cv.isPrimary ? ', main CV' : '' }})</mat-option>
+            }
+            <mat-option [value]="UPLOAD">Upload another PDF</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        @if (choice() === UPLOAD) {
+          <div class="full-width cv">
+            <input #fileInput type="file" accept="application/pdf,.pdf" hidden (change)="pickFile($event)" />
+            <button matButton="outlined" type="button" (click)="fileInput.click()">
+              <mat-icon>upload_file</mat-icon> Choose a PDF
+            </button>
+            @if (file(); as f) {
+              <span class="cv__name"><mat-icon inline>picture_as_pdf</mat-icon> {{ f.name }} ({{ sizeLabel(f.size) }})</span>
+            } @else {
+              <span class="hint">5 MB max.</span>
+            }
+            @if (fileError()) {
+              <div class="cv__error">{{ fileError() }}</div>
+            }
+          </div>
+        }
 
         <mat-form-field class="full-width">
           <mat-label>Cover letter (optional)</mat-label>
@@ -74,7 +91,7 @@ export interface ApplicationFormResult {
 
       <mat-dialog-actions align="end">
         <button matButton type="button" mat-dialog-close>Cancel</button>
-        <button matButton="filled" type="submit" [disabled]="!canSubmit()">
+        <button matButton="filled" type="submit" [disabled]="!canSubmit() || save.saving()">
           {{ editing ? 'Save' : 'Apply' }}
         </button>
       </mat-dialog-actions>
@@ -109,19 +126,33 @@ export interface ApplicationFormResult {
   `,
 })
 export class ApplicationFormDialog {
-  protected readonly data = inject<ApplicationFormData>(MAT_DIALOG_DATA, { optional: true }) ?? {};
-  private readonly dialogRef = inject(MatDialogRef<ApplicationFormDialog, ApplicationFormResult>);
+  protected readonly data = inject<ApplicationFormData>(MAT_DIALOG_DATA);
+  protected readonly save = new DialogSave();
   private readonly fb = inject(FormBuilder);
 
   protected readonly editing = !!this.data.application;
   protected readonly company = this.data.job ? jobCompany(this.data.job) : '';
 
+  protected readonly KEEP = KEEP;
+  protected readonly UPLOAD = UPLOAD;
+  protected readonly dossierCvs = signal<CvResponse[]>([]);
+  /** KEEP, UPLOAD or the id of a CV of the dossier. */
+  protected readonly choice = signal(this.editing ? KEEP : UPLOAD);
   protected readonly file = signal<File | null>(null);
   protected readonly fileError = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     coverLetter: [this.data.application?.coverLetter ?? '', [Validators.maxLength(5000)]],
   });
+
+  constructor() {
+    inject(ApplicationsApi)
+      .dossierCvs()
+      .subscribe((cvs) => {
+        this.dossierCvs.set(cvs);
+        if (cvs.length > 0 && !this.editing && !this.file()) this.choice.set(cvs[0].id);
+      });
+  }
 
   protected pickFile(event: Event): void {
     const input = event.target as HTMLInputElement;
@@ -142,7 +173,7 @@ export class ApplicationFormDialog {
   }
 
   protected canSubmit(): boolean {
-    return this.form.valid && (this.editing || !!this.file());
+    return this.form.valid && (this.choice() !== UPLOAD || !!this.file());
   }
 
   protected sizeLabel(bytes: number): string {
@@ -151,11 +182,8 @@ export class ApplicationFormDialog {
 
   protected submit(): void {
     if (!this.canSubmit()) return;
-    const value = this.form.getRawValue();
-    const result: ApplicationFormResult = {
-      coverLetter: value.coverLetter.trim() || null,
-      cv: this.file(),
-    };
-    this.dialogRef.close(result);
+    const choice = this.choice();
+    const cv = choice === KEEP ? null : choice === UPLOAD ? this.file() : choice;
+    this.save.run(this.data.submit(cv, this.form.getRawValue().coverLetter.trim() || null));
   }
 }

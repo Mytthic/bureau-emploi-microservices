@@ -1,28 +1,23 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ConfirmService } from '@shared/services/confirm.service';
-import { NotificationService } from '@shared/services/notification.service';
-import { EmptyState, LoadingState, PageHeader, StatusBadge } from '@shared/ui';
-import { Application, canDelete, canEdit } from '../../models/application.model';
+import { Loader } from '@features/reputation/services/loader';
+import { LoadArea } from '@features/reputation/ui';
+import { EmptyState, PageHeader, StatusBadge } from '@shared/ui';
+import { Application, canDelete, canEdit, canWithdraw } from '../../models/application.model';
 import { ApplicationsApi } from '../../services/applications.api';
 import { OfferTitles } from '../../services/offer-titles';
 import { OfferTitle } from '../../components/offer-title/offer-title';
-import {
-  ApplicationFormData,
-  ApplicationFormDialog,
-  ApplicationFormResult,
-} from '../../components/application-form-dialog/application-form-dialog';
+import { MyApplicationActions } from '../../services/my-application-actions';
 
 /**
  * CANDIDAT: /applications/mine
- * My applications: apply, edit (while SUBMITTED or warned), delete (except once ACCEPTED), open the details.
+ * My applications: edit or delete (while SUBMITTED or warned), then only withdraw, open the details.
  * A warned application shows the reason given by the administrator.
  */
 @Component({
@@ -37,7 +32,7 @@ import {
     MatTooltipModule,
     PageHeader,
     EmptyState,
-    LoadingState,
+    LoadArea,
     StatusBadge,
     OfferTitle,
   ],
@@ -47,73 +42,33 @@ import {
 export class MyApplications implements OnInit {
   private readonly api = inject(ApplicationsApi);
   private readonly titles = inject(OfferTitles);
-  private readonly dialog = inject(MatDialog);
-  private readonly confirm = inject(ConfirmService);
-  private readonly notify = inject(NotificationService);
+  private readonly actions = inject(MyApplicationActions);
 
-  protected readonly loading = signal(false);
-  protected readonly failed = signal(false);
-  protected readonly applications = signal<Application[]>([]);
-  protected readonly hasWarning = computed(() => this.applications().some((a) => a.warned));
+  protected readonly applications = new Loader<Application[]>([]);
+  protected readonly hasWarning = computed(() => this.applications.data().some((a) => a.warned));
 
   protected readonly columns = ['jobOffer', 'status', 'appliedAt', 'actions'];
   protected readonly canEdit = canEdit;
   protected readonly canDelete = canDelete;
+  protected readonly canWithdraw = canWithdraw;
 
   ngOnInit(): void {
     this.load();
   }
 
   load(): void {
-    this.loading.set(true);
-    this.failed.set(false);
-    this.api.mine().subscribe({
-      next: (list) => {
-        this.titles.load(list.map((a) => a.jobOfferId));
-        this.applications.set(list);
-        this.loading.set(false);
-      },
-      // the error message is already shown by the HTTP error interceptor
-      error: () => {
-        this.failed.set(true);
-        this.loading.set(false);
-      },
-    });
+    this.applications.load(this.api.mine(), (list) => this.titles.load(list.map((a) => a.jobOfferId)));
   }
 
   edit(application: Application): void {
-    this.openForm({ application }).subscribe((result) => {
-      if (!result) return;
-      this.api.updateWithCv(application.id, result.coverLetter, result.cv).subscribe(() => {
-        this.notify.success(application.warned ? 'Application corrected: the warning is lifted' : 'Application updated');
-        this.load();
-      });
-    });
+    this.actions.edit(application).subscribe(() => this.load());
+  }
+
+  withdraw(application: Application): void {
+    this.actions.withdraw(application).subscribe(() => this.load());
   }
 
   remove(application: Application): void {
-    this.confirm
-      .ask({
-        title: 'Delete this application?',
-        message: 'It will disappear completely (also for the recruiter), with its history and interviews. This cannot be undone.',
-        confirmText: 'Delete',
-        danger: true,
-      })
-      .subscribe((yes) => {
-        if (!yes) return;
-        this.api.deleteMine(application.id).subscribe(() => {
-          this.notify.success('Application deleted');
-          this.load();
-        });
-      });
-  }
-
-  private openForm(data: ApplicationFormData) {
-    return this.dialog
-      .open<ApplicationFormDialog, ApplicationFormData, ApplicationFormResult>(ApplicationFormDialog, {
-        data,
-        width: '560px',
-      })
-      .afterClosed();
+    this.actions.remove(application).subscribe(() => this.load());
   }
 }

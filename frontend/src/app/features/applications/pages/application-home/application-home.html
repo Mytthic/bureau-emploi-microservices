@@ -9,7 +9,7 @@
         <mat-card-subtitle>Search the offers and apply with your CV (PDF)</mat-card-subtitle>
       </mat-card-header>
       <mat-card-actions>
-        <a matButton="filled" routerLink="/applications/jobs">Open</a>
+        <a matButton="filled" routerLink="/jobs">Open</a>
       </mat-card-actions>
     </mat-card>
 
@@ -17,10 +17,23 @@
       <mat-card-header>
         <mat-icon matCardAvatar>assignment_ind</mat-icon>
         <mat-card-title>My applications</mat-card-title>
-        <mat-card-subtitle>Apply, follow, edit or delete</mat-card-subtitle>
+        <mat-card-subtitle>Follow, edit or withdraw</mat-card-subtitle>
       </mat-card-header>
       <mat-card-actions>
         <a matButton="filled" routerLink="/applications/mine">Open</a>
+      </mat-card-actions>
+    </mat-card>
+  }
+
+  @if (isCandidate || isRecruiter) {
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-icon matCardAvatar>event</mat-icon>
+        <mat-card-title>My interviews</mat-card-title>
+        <mat-card-subtitle>{{ isCandidate ? 'Confirm a date, join the meeting' : 'Next interviews and evaluations' }}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-actions>
+        <a matButton="filled" routerLink="/applications/interviews">Open</a>
       </mat-card-actions>
     </mat-card>
   }
@@ -43,7 +56,7 @@
       <mat-card-header>
         <mat-icon matCardAvatar>work</mat-icon>
         <mat-card-title>Received applications</mat-card-title>
-        <mat-card-subtitle>Pending and accepted candidates on your job offers</mat-card-subtitle>
+        <mat-card-subtitle>The candidates of your job offers</mat-card-subtitle>
       </mat-card-header>
       <mat-card-actions>
         <a matButton="filled" routerLink="/applications/received">Open</a>

@@ -1,0 +1,39 @@
+<app-page-header
+  title="My interviews"
+  [subtitle]="isRecruiter ? 'The interviews you planned' : 'The interviews of your applications'"
+  icon="event"
+>
+  <button matButton="outlined" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
+</app-page-header>
+
+<mat-card appearance="outlined">
+  <mat-card-content>
+    <app-load-area [loader]="interviews" (retry)="load()" />
+    @if (interviews.ready()) {
+      <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
+        <mat-tab [label]="'Next (' + next().length + ')'">
+          @for (i of next(); track i.id) {
+            <app-interview-card [interview]="i" [showApplication]="true" (changed)="load()" />
+          } @empty {
+            <app-empty-state
+              icon="event"
+              title="No interview planned"
+              [message]="isRecruiter ? 'Shortlist a candidate, then plan an interview from their application.' : 'You will see here the interviews planned by the recruiters.'"
+            >
+              <a matButton="filled" [routerLink]="isRecruiter ? '/applications/received' : '/applications/mine'">
+                {{ isRecruiter ? 'Received applications' : 'My applications' }}
+              </a>
+            </app-empty-state>
+          }
+        </mat-tab>
+        <mat-tab [label]="'Finished (' + finished().length + ')'">
+          @for (i of finished(); track i.id) {
+            <app-interview-card [interview]="i" [showApplication]="true" (changed)="load()" />
+          } @empty {
+            <app-empty-state icon="event_available" title="No finished interview yet" />
+          }
+        </mat-tab>
+      </mat-tab-group>
+    }
+  </mat-card-content>
+</mat-card>

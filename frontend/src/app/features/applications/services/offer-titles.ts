@@ -6,6 +6,8 @@ export interface JobOfferSummary {
   id: string;
   title: string;
   companyName: string;
+  /** false = closed: its page can no longer be read. */
+  open: boolean;
 }
 
 /**

@@ -20,8 +20,8 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
 	/** All applications to one job offer, newest first (for the recruiter). */
 	List<Application> findByJobOfferIdOrderByAppliedAtDesc(UUID jobOfferId);
 
-	/** Applications in these statuses that are not warned, newest first (recruiter's received list). */
-	List<Application> findByStatusInAndWarnedFalseOrderByAppliedAtDesc(java.util.Collection<ApplicationStatus> statuses);
+	/** Applications that are not warned, newest first (recruiter's received list). */
+	List<Application> findByWarnedFalseOrderByAppliedAtDesc();
 
 	/** Every application, newest first (ADMIN supervision). */
 	List<Application> findAllByOrderByAppliedAtDesc();

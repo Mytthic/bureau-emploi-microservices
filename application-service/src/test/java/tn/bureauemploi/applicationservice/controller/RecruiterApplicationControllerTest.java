@@ -186,4 +186,12 @@ class RecruiterApplicationControllerTest {
 						.contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"UNDER_REVIEW\"}"))
 				.andExpect(status().isForbidden());
 	}
+
+	@Test
+	void refusingNeedsAReason() throws Exception {
+		String id = ahmedAppliesTo(SARAH_JOB);
+		mvc.perform(patch("/api/applications/" + id + "/status").with(user(SARAH, "RECRUTEUR"))
+						.contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"REJECTED\",\"comment\":\" \"}"))
+				.andExpect(status().isBadRequest());
+	}
 }

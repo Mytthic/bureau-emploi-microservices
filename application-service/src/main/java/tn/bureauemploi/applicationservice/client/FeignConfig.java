@@ -10,10 +10,10 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import feign.RequestInterceptor;
 
-/** Turns on OpenFeign and forwards the user's token, otherwise job-service answers 401. */
+/** Turns on OpenFeign and forwards the user's token, otherwise the other services answer 401. */
 @Configuration
 @ConditionalOnProperty(name = "ms3.job-service.mode", havingValue = "remote")
-@EnableFeignClients(clients = JobServiceApi.class)
+@EnableFeignClients(clients = { JobServiceApi.class, CandidateServiceApi.class })
 public class FeignConfig {
 
 	@Bean

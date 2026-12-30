@@ -31,6 +31,21 @@ Every other path needs a valid token. `/api/admin/**` is reserved for `ADMIN`.
 
 Suggested roles for your endpoints: CANDIDAT (apply, see own applications), RECRUTEUR (see applications to own jobs, plan interviews), ADMIN.
 
+## The rules
+
+| Rule | Where |
+|---|---|
+| One application per candidate and offer, only while the offer is open (asked to MS2 with OpenFeign) | `ApplicationService.submit` |
+| The CV is a PDF: a new file, or a CV of "My dossier" (read in MS1 with OpenFeign, then copied here) | `CvFileService` |
+| The candidate can edit or **delete** it until the recruiter opens it, or to answer a warning. After that: **withdraw** (the recruiter keeps a trace) | `ApplicationService.delete`, `withdraw` |
+| Refusing needs a reason, which the candidate reads | `ApplicationService.updateStatus` |
+| The recruiter sees all the applications to their offers, the refused and withdrawn ones too, except those with an admin warning | `ApplicationService.findReceived` |
+| An interview is in the next 6 months, and never at the same time as another one of the recruiter or the candidate | `InterviewService.requireFree` |
+| An interview is "done" only after it has started. One evaluation per interview, frozen after the decision | `InterviewService.complete`, `evaluate` |
+| A candidate changes their name: the name kept here follows. Their account is deleted: their applications are erased | `UserListener` |
+
+`GET /api/interviews/me` gives all the interviews of the logged-in candidate or recruiter ("My interviews" page).
+
 > Your controllers **must** use these path prefixes, otherwise the gateway won't route to you. Need a new prefix? Add it to your route in `config-repo/api-gateway.yml` and restart the gateway.
 
 ## 1. Set up your PC (one time)

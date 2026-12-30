@@ -16,6 +16,11 @@ spring:
       resourceserver:
         jwt:
           jwk-set-uri: http://localhost:8180/realms/bureau-emploi/protocol/openid-connect/certs
+  # the listeners do not look for RabbitMQ
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
 server:
   port: 0
 eureka:

@@ -60,6 +60,13 @@ public class InterviewController {
 				CurrentUser.hasRole(authentication, "ADMIN"), CurrentUser.hasRole(authentication, "RECRUTEUR"));
 	}
 
+	/** GET /api/interviews/me : my interviews (CANDIDAT: of my applications; RECRUTEUR: the ones I planned). */
+	@GetMapping("/interviews/me")
+	@PreAuthorize("hasAnyRole('CANDIDAT', 'RECRUTEUR')")
+	public List<InterviewResponse> mine(@AuthenticationPrincipal Jwt jwt, Authentication authentication) {
+		return interviewService.findMine(jwt.getSubject(), CurrentUser.hasRole(authentication, "RECRUTEUR"));
+	}
+
 	/** GET /api/interviews/{id} : one interview (candidate, recruiter of the offer, ADMIN). */
 	@GetMapping("/interviews/{id}")
 	@PreAuthorize("hasAnyRole('CANDIDAT', 'RECRUTEUR', 'ADMIN')")

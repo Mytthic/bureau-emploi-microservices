@@ -1,4 +1,4 @@
-# MS3 – Events published on RabbitMQ
+# MS3 – Events on RabbitMQ
 
 MS3 (application-service) publishes **one event each time an application changes status**.
 MS5 (reputation-service) can listen to `application.accepted` to start a follow-up
@@ -42,6 +42,15 @@ MS5 (reputation-service) can listen to `application.accepted` to start a follow-
 ```
 
 `candidateId` = Keycloak user id (`sub`) of the candidate. `oldStatus` is `null` for `ApplicationSubmitted`.
+
+## Events we receive (from MS0 user-service)
+
+| Routing key | Queue | What we do |
+|---|---|---|
+| `user.updated` | `application.user-updated.queue` | copy the new name on the applications of this candidate |
+| `user.deleted` | `application.user-deleted.queue` | erase the applications of this candidate, with the CVs and interviews |
+
+Class: `UserListener`. All the services receive these events: a user without an application is ignored.
 
 ## How to listen (in MS5)
 

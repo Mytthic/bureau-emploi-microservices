@@ -1,7 +1,9 @@
 package tn.bureauemploi.applicationservice.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -38,6 +40,8 @@ import tn.bureauemploi.applicationservice.repository.InterviewRepository;
 @Service
 public class InterviewService {
 
+	private static final int MAX_MONTHS_AHEAD = 6;
+
 	private final InterviewRepository interviewRepository;
 	private final InterviewEvaluationRepository evaluationRepository;
 	private final ApplicationService applicationService;
@@ -68,6 +72,7 @@ public class InterviewService {
 			throw new ConflictException("An interview can only be planned for a SHORTLISTED or INTERVIEWING application (current: "
 					+ status + ")");
 		}
+		requireFree(recruiterId, application, request.scheduledAt(), request.durationMinutes(), null);
 		if (status == ApplicationStatus.SHORTLISTED) {
 			applicationService.changeStatus(application, ApplicationStatus.INTERVIEWING, recruiterId, "Interview scheduled");
 		}
@@ -81,7 +86,7 @@ public class InterviewService {
 		interview.setLocation(location);
 		interview.setStatus(InterviewStatus.SCHEDULED);
 		interview.setRecruiterKeycloakId(recruiterId);
-		return InterviewMapper.toResponse(interviewRepository.save(interview));
+		return toResponse(interviewRepository.save(interview));
 	}
 
 	/** Interviews of an application: for its candidate, the recruiter of the offer, or ADMIN. */
@@ -96,8 +101,17 @@ public class InterviewService {
 			applicationService.requireRecruiterAccess(application, userId);
 		}
 		return interviewRepository.findByApplicationIdOrderByScheduledAtAsc(applicationId).stream()
-				.map(InterviewMapper::toResponse)
+				.map(this::toResponse)
 				.toList();
+	}
+
+	/** GET /api/interviews/me: all the interviews of the candidate, or of the recruiter who planned them. */
+	@Transactional(readOnly = true)
+	public List<InterviewResponse> findMine(String userId, boolean isRecruiter) {
+		List<Interview> interviews = isRecruiter
+				? interviewRepository.findByRecruiterKeycloakIdAndApplicationWarnedFalseOrderByScheduledAtAsc(userId)
+				: interviewRepository.findByApplicationCandidateIdOrderByScheduledAtAsc(UUID.fromString(userId));
+		return interviews.stream().map(this::toResponse).toList();
 	}
 
 	/** GET /api/interviews/{id}: one interview (candidate of the application, recruiter of the offer, ADMIN). */
@@ -105,7 +119,7 @@ public class InterviewService {
 	public InterviewResponse findById(UUID interviewId, String userId, boolean isAdmin, boolean isRecruiter) {
 		Interview interview = getOrThrow(interviewId);
 		applicationService.requireCanView(interview.getApplication(), userId, isAdmin, isRecruiter);
-		return InterviewMapper.toResponse(interview);
+		return toResponse(interview);
 	}
 
 	/** The candidate confirms a SCHEDULED interview. */
@@ -117,7 +131,7 @@ public class InterviewService {
 		}
 		requireStatus(interview, InterviewStatus.SCHEDULED);
 		interview.setStatus(InterviewStatus.CONFIRMED);
-		return InterviewMapper.toResponse(interview);
+		return toResponse(interview);
 	}
 
 	/**
@@ -131,6 +145,8 @@ public class InterviewService {
 				InterviewStatus.RESCHEDULE_REQUESTED);
 		InterviewMode newMode = request.mode() != null ? request.mode() : interview.getMode();
 		String location = locationFor(newMode, request.location(), interview.getLocation());
+		requireFree(recruiterId, interview.getApplication(), request.scheduledAt(),
+				request.durationMinutes() != null ? request.durationMinutes() : interview.getDurationMinutes(), interviewId);
 		interview.setScheduledAt(request.scheduledAt());
 		if (request.durationMinutes() != null) {
 			interview.setDurationMinutes(request.durationMinutes());
@@ -142,7 +158,7 @@ public class InterviewService {
 		interview.setLocation(location);
 		interview.clearRescheduleRequest();
 		interview.setStatus(InterviewStatus.SCHEDULED);
-		return InterviewMapper.toResponse(interview);
+		return toResponse(interview);
 	}
 
 	/**
@@ -158,8 +174,10 @@ public class InterviewService {
 		requireStatus(interview, InterviewStatus.SCHEDULED, InterviewStatus.CONFIRMED);
 		String reason = request == null || request.reason() == null || request.reason().isBlank()
 				? null : request.reason().trim();
-		interview.requestReschedule(reason, request == null ? null : request.proposedAt());
-		return InterviewMapper.toResponse(interview);
+		LocalDateTime proposedAt = request == null ? null : request.proposedAt();
+		requireNear(proposedAt);
+		interview.requestReschedule(reason, proposedAt);
+		return toResponse(interview);
 	}
 
 	/** The candidate of the application, or the recruiter of the offer, cancels a planned interview. */
@@ -178,7 +196,7 @@ public class InterviewService {
 		requireStatus(interview, InterviewStatus.SCHEDULED, InterviewStatus.CONFIRMED,
 				InterviewStatus.RESCHEDULE_REQUESTED);
 		interview.cancel(by);
-		return InterviewMapper.toResponse(interview);
+		return toResponse(interview);
 	}
 
 	/** The recruiter marks a CONFIRMED interview as done. */
@@ -186,8 +204,11 @@ public class InterviewService {
 	public InterviewResponse complete(UUID interviewId, String recruiterId) {
 		Interview interview = getForRecruiter(interviewId, recruiterId);
 		requireStatus(interview, InterviewStatus.CONFIRMED);
+		if (interview.getScheduledAt().isAfter(LocalDateTime.now())) {
+			throw new ConflictException("This interview has not started yet.");
+		}
 		interview.setStatus(InterviewStatus.COMPLETED);
-		return InterviewMapper.toResponse(interview);
+		return toResponse(interview);
 	}
 
 	/** The recruiter evaluates a COMPLETED interview. At most one evaluation per interview. */
@@ -225,7 +246,7 @@ public class InterviewService {
 		evaluation.setFeedback(request.feedback());
 		evaluation.setRecommendation(request.recommendation());
 		evaluation.setEvaluatorKeycloakId(recruiterId);
-		evaluation.setEvaluatedAt(java.time.LocalDateTime.now());
+		evaluation.setEvaluatedAt(LocalDateTime.now());
 		return InterviewMapper.toResponse(evaluation);
 	}
 
@@ -253,6 +274,34 @@ public class InterviewService {
 		Interview interview = getOrThrow(interviewId);
 		applicationService.requireRecruiterAccess(interview.getApplication(), recruiterId);
 		return interview;
+	}
+
+	private InterviewResponse toResponse(Interview interview) {
+		return InterviewMapper.toResponse(interview, interview.getStatus() == InterviewStatus.COMPLETED
+				&& evaluationRepository.existsByInterviewId(interview.getId()));
+	}
+
+	/** The date is near enough, and neither the recruiter nor the candidate has another interview at that time. */
+	private void requireFree(String recruiterId, Application application, LocalDateTime start, int minutes,
+			UUID movedInterviewId) {
+		requireNear(start);
+		LocalDateTime end = start.plusMinutes(minutes);
+		Predicate<Interview> overlaps = i -> i.getStatus().isOpen() && !i.getId().equals(movedInterviewId)
+				&& i.getScheduledAt().isBefore(end)
+				&& i.getScheduledAt().plusMinutes(i.getDurationMinutes()).isAfter(start);
+		if (interviewRepository.findByRecruiterKeycloakIdOrderByScheduledAtAsc(recruiterId).stream().anyMatch(overlaps)) {
+			throw new ConflictException("You already have an interview at that time.");
+		}
+		if (interviewRepository.findByApplicationCandidateIdOrderByScheduledAtAsc(application.getCandidateId()).stream()
+				.anyMatch(overlaps)) {
+			throw new ConflictException("The candidate already has an interview at that time.");
+		}
+	}
+
+	private static void requireNear(LocalDateTime date) {
+		if (date != null && date.isAfter(LocalDateTime.now().plusMonths(MAX_MONTHS_AHEAD))) {
+			throw new InvalidRequestException("Choose a date in the next " + MAX_MONTHS_AHEAD + " months.");
+		}
 	}
 
 	/**

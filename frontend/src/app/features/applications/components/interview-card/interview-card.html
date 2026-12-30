@@ -1,0 +1,109 @@
+@let i = interview();
+@if (showApplication()) {
+  <a class="application" [routerLink]="['/applications', i.applicationId]">
+    {{ offer()?.title ?? 'Title not available' }}
+  </a>
+  <div class="muted">{{ isCandidate ? offer()?.companyName : candidateLabel(i) }}</div>
+}
+
+<div class="main">
+  <mat-icon>{{ i.mode === 'ON_SITE' ? 'apartment' : i.mode === 'VIDEO' ? 'videocam' : 'call' }}</mat-icon>
+  <div>
+    <strong>{{ i.scheduledAt | date: 'EEEE d MMMM y, HH:mm' }}</strong>
+    <div class="muted">{{ i.durationMinutes }} min · {{ modeLabels[i.mode] }}</div>
+  </div>
+  <app-status-badge [status]="i.status" />
+</div>
+
+@if (i.location) {
+  <div class="line">
+    <mat-icon inline>place</mat-icon> {{ i.location }} ·
+    <a [href]="mapsLink(i.location)" target="_blank" rel="noopener">Open in Google Maps</a>
+  </div>
+}
+@if (i.status === 'CANCELLED' && i.cancelledBy) {
+  <div class="line muted">
+    Cancelled
+    {{ i.cancelledBy === 'CANDIDATE' ? 'by the candidate' : i.cancelledBy === 'RECRUITER' ? 'by the recruiter' : 'because the application is closed' }}
+  </div>
+}
+
+@if (i.status === 'RESCHEDULE_REQUESTED') {
+  <div class="request">
+    <mat-icon>schedule</mat-icon>
+    <div>
+      <strong>{{ isCandidate ? 'You asked for another date' : 'The candidate asks for another date' }}</strong>
+      @if (i.rescheduleReason) {
+        <p>{{ i.rescheduleReason }}</p>
+      }
+      @if (i.proposedAt) {
+        <div class="small">Proposed date: {{ i.proposedAt | date: 'EEEE d MMMM y, HH:mm' }}</div>
+      }
+      @if (isCandidate) {
+        <div class="small">Waiting for the recruiter to choose a new date.</div>
+      }
+    </div>
+  </div>
+}
+
+<div class="actions">
+  @if (isOpen()) {
+    @if (i.meetingLink) {
+      <a matButton="filled" [href]="i.meetingLink" target="_blank" rel="noopener">
+        <mat-icon>videocam</mat-icon> Join the meeting
+      </a>
+    }
+    @if (isCandidate) {
+      @if (i.status === 'SCHEDULED') {
+        <button matButton="filled" (click)="confirmDate()"><mat-icon>check</mat-icon> Confirm</button>
+      }
+      @if (i.status !== 'RESCHEDULE_REQUESTED') {
+        <button matButton="outlined" (click)="askAnotherDate()">
+          <mat-icon>edit_calendar</mat-icon> Ask for another date
+        </button>
+      }
+    }
+    @if (isRecruiter) {
+      @if (i.status === 'CONFIRMED' && started()) {
+        <button matButton="filled" (click)="complete()"><mat-icon>task_alt</mat-icon> Mark as done</button>
+      }
+      <button [matButton]="i.status === 'RESCHEDULE_REQUESTED' ? 'filled' : 'outlined'" (click)="reschedule()">
+        <mat-icon>edit_calendar</mat-icon> Reschedule
+      </button>
+    }
+    @if (isCandidate || isRecruiter) {
+      <button matButton="outlined" class="danger-outline" (click)="cancel()">
+        <mat-icon>event_busy</mat-icon> Cancel
+      </button>
+    }
+    @if (isRecruiter && i.status === 'SCHEDULED') {
+      <span class="muted">Waiting for the candidate to confirm.</span>
+    }
+  }
+  @if (i.status === 'COMPLETED' && !evaluation()) {
+    @if (i.evaluated && !isCandidate) {
+      <button matButton="outlined" (click)="showEvaluation()">
+        <mat-icon>visibility</mat-icon> Show the evaluation
+      </button>
+    } @else if (isRecruiter && !decided()) {
+      <button matButton="filled" (click)="evaluate()"><mat-icon>grade</mat-icon> Evaluate</button>
+    }
+  }
+</div>
+
+@if (evaluation(); as e) {
+  <div class="evaluation">
+    <div class="score">{{ e.score }}<span>/100</span></div>
+    <div>
+      <app-status-badge
+        [status]="e.recommendation"
+        [tone]="e.recommendation === 'RECOMMENDED' ? 'success' : e.recommendation === 'NEUTRAL' ? 'warning' : 'danger'"
+      />
+      <p>{{ e.feedback || 'No feedback.' }}</p>
+      <span class="muted">Evaluated on {{ e.evaluatedAt | date: 'medium' }}</span>
+      @if (isRecruiter && !decided()) {
+        <button matButton (click)="evaluate(e)"><mat-icon>edit</mat-icon> Edit</button>
+      }
+    </div>
+  </div>
+}

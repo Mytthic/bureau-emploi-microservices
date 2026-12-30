@@ -1,9 +1,12 @@
 import { Component, inject } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { Observable } from 'rxjs';
+import { DialogSave } from '../dialog-save';
+import { interviewDate, withSeconds } from '../interview-date';
 
 export interface RescheduleRequestResult {
   reason: string | null;
@@ -11,10 +14,9 @@ export interface RescheduleRequestResult {
   proposedAt: string | null;
 }
 
-function futureOrEmpty(control: AbstractControl): ValidationErrors | null {
-  const value = control.value as string;
-  if (!value) return null;
-  return new Date(value).getTime() > Date.now() ? null : { past: true };
+export interface RescheduleRequestData {
+  /** The call to the backend: the dialog closes when it succeeds. */
+  submit: (value: RescheduleRequestResult) => Observable<unknown>;
 }
 
 /** The candidate asks the recruiter for another date (reason and proposed date are optional). */
@@ -36,33 +38,35 @@ function futureOrEmpty(control: AbstractControl): ValidationErrors | null {
         <mat-form-field class="full-width">
           <mat-label>Date that suits you (optional)</mat-label>
           <input matInput type="datetime-local" formControlName="proposedAt" />
-          @if (form.controls.proposedAt.hasError('past')) {
-            <mat-error>Must be in the future</mat-error>
+          @if (form.controls.proposedAt.getError('date'); as message) {
+            <mat-error>{{ message }}</mat-error>
           }
         </mat-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         <button matButton type="button" mat-dialog-close>Cancel</button>
-        <button matButton="filled" type="submit" [disabled]="form.invalid">Send the request</button>
+        <button matButton="filled" type="submit" [disabled]="form.invalid || save.saving()">Send the request</button>
       </mat-dialog-actions>
     </form>
   `,
 })
 export class RescheduleRequestDialog {
-  private readonly dialogRef = inject(MatDialogRef<RescheduleRequestDialog, RescheduleRequestResult>);
+  private readonly data = inject<RescheduleRequestData>(MAT_DIALOG_DATA);
+  protected readonly save = new DialogSave();
   private readonly fb = inject(FormBuilder);
 
   protected readonly form = this.fb.nonNullable.group({
     reason: ['', [Validators.maxLength(1000)]],
-    proposedAt: ['', [futureOrEmpty]],
+    proposedAt: ['', [interviewDate]],
   });
 
   protected submit(): void {
     if (this.form.invalid) return;
     const v = this.form.getRawValue();
-    this.dialogRef.close({
+    const value: RescheduleRequestResult = {
       reason: v.reason.trim() || null,
-      proposedAt: v.proposedAt ? (v.proposedAt.length === 16 ? v.proposedAt + ':00' : v.proposedAt) : null,
-    });
+      proposedAt: v.proposedAt ? withSeconds(v.proposedAt) : null,
+    };
+    this.save.run(this.data.submit(value));
   }
 }

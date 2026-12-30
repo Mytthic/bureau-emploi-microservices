@@ -5,6 +5,8 @@ import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,6 +23,12 @@ public class RabbitConfig {
 	@Bean
 	public TopicExchange bureauExchange(MessagingProperties props) {
 		return new TopicExchange(props.exchange(), true, false);
+	}
+
+	/** The messages we receive (UserListener) are JSON. */
+	@Bean
+	public MessageConverter jsonMessageConverter() {
+		return new Jackson2JsonMessageConverter();
 	}
 
 	/** Development queue receiving every application.* event (max 1000 messages kept). */

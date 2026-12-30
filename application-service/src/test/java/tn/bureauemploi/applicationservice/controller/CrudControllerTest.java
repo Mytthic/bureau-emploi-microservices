@@ -27,7 +27,9 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.jayway.jsonpath.JsonPath;
 
+import tn.bureauemploi.applicationservice.entity.Interview;
 import tn.bureauemploi.applicationservice.entity.OutboxEvent;
+import tn.bureauemploi.applicationservice.messaging.UserListener;
 import tn.bureauemploi.applicationservice.repository.ApplicationCvRepository;
 import tn.bureauemploi.applicationservice.repository.ApplicationHistoryRepository;
 import tn.bureauemploi.applicationservice.repository.ApplicationRepository;
@@ -62,6 +64,7 @@ class CrudControllerTest {
 	@Autowired private InterviewRepository interviewRepository;
 	@Autowired private InterviewEvaluationRepository evaluationRepository;
 	@Autowired private OutboxEventRepository outboxRepository;
+	@Autowired private UserListener userListener;
 
 	@BeforeEach
 	void cleanDatabase() {
@@ -91,9 +94,16 @@ class CrudControllerTest {
 	private void move(String appId, String... statuses) throws Exception {
 		for (String s : statuses) {
 			mvc.perform(patch("/api/applications/" + appId + "/status").with(user(SARAH, "RECRUTEUR"))
-							.contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"" + s + "\"}"))
+							.contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"" + s + "\",\"comment\":\"A reason\"}"))
 					.andExpect(status().isOk());
 		}
+	}
+
+	/** Moves the interview one hour back in the database: it can only be completed after it has started. */
+	private void startedAnHourAgo(String interviewId) {
+		Interview interview = interviewRepository.findById(UUID.fromString(interviewId)).orElseThrow();
+		interview.setScheduledAt(LocalDateTime.now().minusHours(1));
+		interviewRepository.save(interview);
 	}
 
 	/** Application of Ahmed with a completed and evaluated interview. Returns {applicationId, interviewId}. */
@@ -107,6 +117,7 @@ class CrudControllerTest {
 				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
 		String interviewId = JsonPath.read(json, "$.id");
 		mvc.perform(post("/api/interviews/" + interviewId + "/confirm").with(user(AHMED, "CANDIDAT"))).andExpect(status().isOk());
+		startedAnHourAgo(interviewId);
 		mvc.perform(post("/api/interviews/" + interviewId + "/complete").with(user(SARAH, "RECRUTEUR"))).andExpect(status().isOk());
 		mvc.perform(post("/api/interviews/" + interviewId + "/evaluation").with(user(SARAH, "RECRUTEUR"))
 						.contentType(MediaType.APPLICATION_JSON).content("{\"score\":60,\"recommendation\":\"NEUTRAL\"}"))
@@ -153,12 +164,11 @@ class CrudControllerTest {
 	@Test
 	void update_ownerCanChangeCvAndLetter_whileSubmitted() throws Exception {
 		String id = apply(AHMED);
-		UUID newCv = UUID.randomUUID();
 		mvc.perform(put("/api/applications/" + id).with(user(AHMED, "CANDIDAT"))
 						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"cvId\":\"" + newCv + "\",\"coverLetter\":\"Better letter\"}"))
+						.content("{\"cvId\":\"" + UUID.randomUUID() + "\",\"coverLetter\":\"Better letter\"}"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.cvId").value(newCv.toString()))
+				.andExpect(jsonPath("$.cvFileName").value("dossier-cv.pdf"))
 				.andExpect(jsonPath("$.coverLetter").value("Better letter"))
 				.andExpect(jsonPath("$.status").value("SUBMITTED"));
 	}
@@ -184,8 +194,7 @@ class CrudControllerTest {
 
 	@Test
 	void delete_byCandidate_removesEverything_andPublishesAnEvent() throws Exception {
-		String[] ids = evaluatedInterview();
-		UUID appId = UUID.fromString(ids[0]);
+		UUID appId = UUID.fromString(apply(AHMED));
 
 		mvc.perform(delete("/api/applications/" + appId).with(user(AHMED, "CANDIDAT"))).andExpect(status().isNoContent());
 
@@ -201,7 +210,7 @@ class CrudControllerTest {
 	}
 
 	@Test
-	void delete_refusedForAdminRecruiterOtherCandidate_andWhenAccepted() throws Exception {
+	void delete_refusedForAdminRecruiterOtherCandidate_andOnceOpened() throws Exception {
 		String id = apply(AHMED);
 		mvc.perform(delete("/api/applications/" + id).with(user(ADMIN, "ADMIN"))).andExpect(status().isForbidden());
 		mvc.perform(delete("/api/applications/" + id).with(user(SARAH, "RECRUTEUR"))).andExpect(status().isForbidden());
@@ -211,15 +220,38 @@ class CrudControllerTest {
 		move(id, "UNDER_REVIEW", "SHORTLISTED", "INTERVIEWING", "ACCEPTED");
 		mvc.perform(delete("/api/applications/" + id).with(user(AHMED, "CANDIDAT")))
 				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.message").value("An accepted application cannot be deleted."));
+				.andExpect(jsonPath("$.message").value("The recruiter has already opened this application: you can only withdraw it."));
 		assertThat(applicationRepository.count()).isEqualTo(1);
 	}
 
 	@Test
-	void delete_rejectedApplication_isAllowed() throws Exception {
+	void aRefusedCandidate_cannotDeleteTheRefusal_norApplyAgain() throws Exception {
 		String id = apply(AHMED);
 		move(id, "REJECTED");
-		mvc.perform(delete("/api/applications/" + id).with(user(AHMED, "CANDIDAT"))).andExpect(status().isNoContent());
+		mvc.perform(delete("/api/applications/" + id).with(user(AHMED, "CANDIDAT"))).andExpect(status().isConflict());
+		mvc.perform(post("/api/applications").with(user(AHMED, "CANDIDAT")).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"jobOfferId\":\"" + SARAH_JOB + "\",\"cvId\":\"" + UUID.randomUUID() + "\"}"))
+				.andExpect(status().isConflict());
+	}
+
+	// ------------------------------------------------------------------ account of the candidate (events of MS0)
+
+	@Test
+	void candidateRenamed_theRecruiterSeesTheNewName() throws Exception {
+		String id = apply(AHMED);
+		userListener.onUserUpdated(new UserListener.UserEvent(AHMED, "ahmed", "Ahmed", "Trabelsi"));
+		mvc.perform(get("/api/applications/" + id).with(user(SARAH, "RECRUTEUR")))
+				.andExpect(jsonPath("$.candidateName").value("Ahmed Trabelsi"));
+	}
+
+	@Test
+	void accountDeleted_erasesTheApplicationsOfThisCandidateOnly() throws Exception {
+		evaluatedInterview();
+		String other = apply(OTHER_CANDIDATE);
+		userListener.onUserDeleted(new UserListener.UserEvent(AHMED, null, null, null));
+		assertThat(applicationRepository.findAll()).extracting(a -> a.getId().toString()).containsExactly(other);
+		assertThat(interviewRepository.count()).isZero();
+		assertThat(evaluationRepository.count()).isZero();
 	}
 
 	// ------------------------------------------------------------------ interviews / evaluations
@@ -228,7 +260,8 @@ class CrudControllerTest {
 	void readOneInterview_forCandidateAndRecruiter_notForOthers() throws Exception {
 		String interviewId = evaluatedInterview()[1];
 		mvc.perform(get("/api/interviews/" + interviewId).with(user(AHMED, "CANDIDAT")))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("COMPLETED"));
+				.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("COMPLETED"))
+				.andExpect(jsonPath("$.evaluated").value(true));
 		mvc.perform(get("/api/interviews/" + interviewId).with(user(SARAH, "RECRUTEUR"))).andExpect(status().isOk());
 		mvc.perform(get("/api/interviews/" + interviewId).with(user(OTHER_CANDIDATE, "CANDIDAT"))).andExpect(status().isForbidden());
 	}

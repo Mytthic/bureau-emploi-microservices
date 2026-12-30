@@ -1,8 +1,7 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, of } from 'rxjs';
+import { Observable, catchError, of } from 'rxjs';
 import { environment } from '@env';
-import { ListOrPage, asList } from '@core/api/api.service';
 import { SKIP_ERROR_TOAST } from '@core/api/http-error.interceptor';
 import { JobOffer } from '../models/job-offer.model';
 
@@ -16,14 +15,6 @@ import { JobOffer } from '../models/job-offer.model';
 export class JobOffersApi {
   private readonly http = inject(HttpClient);
   private readonly quiet = { context: new HttpContext().set(SKIP_ERROR_TOAST, true) };
-
-  /** All job offers, or null if MS2 does not answer. */
-  list(): Observable<JobOffer[] | null> {
-    return this.http.get<ListOrPage<JobOffer>>(`${environment.apiUrl}/api/jobs`, this.quiet).pipe(
-      map((response) => asList(response)),
-      catchError(() => of(null)),
-    );
-  }
 
   /** One job offer, or null if it cannot be read (MS2 down, unknown id). */
   one(id: string): Observable<JobOffer | null> {

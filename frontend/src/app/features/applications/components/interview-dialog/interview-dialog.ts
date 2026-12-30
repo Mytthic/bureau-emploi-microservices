@@ -1,12 +1,15 @@
 import { Component, inject } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { Observable } from 'rxjs';
 import { Interview, InterviewMode } from '../../models/application.model';
+import { DialogSave } from '../dialog-save';
+import { interviewDate, withSeconds } from '../interview-date';
 
 export interface InterviewDialogData {
   /** Present = reschedule this interview. */
@@ -15,6 +18,8 @@ export interface InterviewDialogData {
   defaultLocation?: string;
   /** Date proposed by the candidate in a reschedule request, used as the default new date. */
   proposedAt?: string | null;
+  /** The call to the backend: the dialog closes when it succeeds. */
+  submit: (value: InterviewDialogResult) => Observable<unknown>;
 }
 
 export interface InterviewDialogResult {
@@ -26,13 +31,6 @@ export interface InterviewDialogResult {
   meetingLink: string | null;
   /** ON_SITE: the place (required). */
   location: string | null;
-}
-
-/** The date must be in the future (same rule as the backend, @Future). */
-function futureDate(control: AbstractControl): ValidationErrors | null {
-  const value = control.value as string;
-  if (!value) return null;
-  return new Date(value).getTime() > Date.now() ? null : { past: true };
 }
 
 /**
@@ -63,8 +61,8 @@ function futureDate(control: AbstractControl): ValidationErrors | null {
         <mat-form-field class="full-width">
           <mat-label>Date and time</mat-label>
           <input matInput type="datetime-local" formControlName="scheduledAt" />
-          @if (form.controls.scheduledAt.hasError('past')) {
-            <mat-error>Must be in the future</mat-error>
+          @if (form.controls.scheduledAt.getError('date'); as message) {
+            <mat-error>{{ message }}</mat-error>
           } @else if (form.controls.scheduledAt.hasError('required')) {
             <mat-error>Required</mat-error>
           }
@@ -107,7 +105,7 @@ function futureDate(control: AbstractControl): ValidationErrors | null {
 
       <mat-dialog-actions align="end">
         <button matButton type="button" mat-dialog-close>Cancel</button>
-        <button matButton="filled" type="submit" [disabled]="!isValid()">
+        <button matButton="filled" type="submit" [disabled]="!isValid() || save.saving()">
           {{ rescheduling ? 'Reschedule' : 'Plan' }}
         </button>
       </mat-dialog-actions>
@@ -123,8 +121,8 @@ function futureDate(control: AbstractControl): ValidationErrors | null {
   `,
 })
 export class InterviewDialog {
-  protected readonly data = inject<InterviewDialogData>(MAT_DIALOG_DATA, { optional: true }) ?? {};
-  private readonly dialogRef = inject(MatDialogRef<InterviewDialog, InterviewDialogResult>);
+  protected readonly data = inject<InterviewDialogData>(MAT_DIALOG_DATA);
+  protected readonly save = new DialogSave();
   private readonly fb = inject(FormBuilder);
 
   protected readonly rescheduling = !!this.data.interview;
@@ -135,7 +133,7 @@ export class InterviewDialog {
   protected readonly form = this.fb.nonNullable.group({
     mode: [this.startMode, Validators.required],
     // <input type="datetime-local"> works with "2026-12-30T10:00" (no seconds)
-    scheduledAt: [this.startDate, [Validators.required, futureDate]],
+    scheduledAt: [this.startDate, [Validators.required, interviewDate]],
     durationMinutes: [
       this.data.interview?.durationMinutes ?? 45,
       [Validators.required, Validators.min(1), Validators.max(480)],
@@ -157,12 +155,13 @@ export class InterviewDialog {
       return;
     }
     const v = this.form.getRawValue();
-    this.dialogRef.close({
-      scheduledAt: v.scheduledAt.length === 16 ? v.scheduledAt + ':00' : v.scheduledAt,
+    const value: InterviewDialogResult = {
+      scheduledAt: withSeconds(v.scheduledAt),
       durationMinutes: Number(v.durationMinutes),
       mode: v.mode,
       meetingLink: v.mode === 'VIDEO' && v.meetingLink.trim() ? v.meetingLink.trim() : null,
       location: v.mode === 'ON_SITE' ? v.location.trim() : null,
-    });
+    };
+    this.save.run(this.data.submit(value));
   }
 }

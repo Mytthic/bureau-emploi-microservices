@@ -3,8 +3,8 @@ import { authGuard } from '@core/auth/auth.guards';
 import { Role } from '@core/auth/roles';
 import { ApplicationHome } from './pages/application-home/application-home';
 import { MyApplications } from './pages/my-applications/my-applications';
-import { FindJobs } from './pages/find-jobs/find-jobs';
 import { ApplicationDetail } from './pages/application-detail/application-detail';
+import { MyInterviews } from './pages/my-interviews/my-interviews';
 import { AllApplications } from './pages/all-applications/all-applications';
 import { ReceivedApplications } from './pages/received-applications/received-applications';
 
@@ -21,13 +21,6 @@ export const APPLICATIONS_ROUTES: Routes = [
     data: { roles: [Role.CANDIDAT, Role.RECRUTEUR, Role.ADMIN] },
   },
   {
-    path: 'jobs',
-    component: FindJobs,
-    canActivate: [authGuard],
-    data: { roles: [Role.CANDIDAT] },
-    title: 'Find a job',
-  },
-  {
     path: 'mine',
     component: MyApplications,
     canActivate: [authGuard],
@@ -42,13 +35,20 @@ export const APPLICATIONS_ROUTES: Routes = [
     title: 'Received applications',
   },
   {
+    path: 'interviews',
+    component: MyInterviews,
+    canActivate: [authGuard],
+    data: { roles: [Role.CANDIDAT, Role.RECRUTEUR] },
+    title: 'My interviews',
+  },
+  {
     path: 'all',
     component: AllApplications,
     canActivate: [authGuard],
     data: { roles: [Role.ADMIN] },
     title: 'All applications',
   },
-  // keep ':id' LAST: otherwise 'jobs', 'mine', 'received' or 'all' would be read as an id
+  // keep ':id' LAST: otherwise 'mine', 'received', 'interviews' or 'all' would be read as an id
   {
     path: ':id',
     component: ApplicationDetail,

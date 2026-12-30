@@ -1,13 +1,15 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '@env';
-import { Observable, map } from 'rxjs';
+import { Observable, catchError, map, of } from 'rxjs';
 import { ApiService, ListOrPage, asList } from '@core/api/api.service';
+import { SKIP_ERROR_TOAST } from '@core/api/http-error.interceptor';
+import { CvResponse } from '@features/candidates/models/candidate.model';
 import {
   Application,
   ApplicationHistory,
-  ApplicationRequest,
   ApplicationStatus,
+  CvChoice,
   Evaluation,
   Interview,
   InterviewMode,
@@ -25,13 +27,30 @@ export class ApplicationsApi {
 
   // ---------------------------------------------------------------- candidate
 
-  /** CANDIDAT: apply to a job offer. */
-  apply(body: ApplicationRequest): Observable<Application> {
-    return this.api.post<Application>('/api/applications', body);
+  /**
+   * CANDIDAT: the CVs of "My dossier" (MS1) that can be sent, the main one first.
+   * Without a dossier the list is empty: the candidate uploads a PDF.
+   */
+  dossierCvs(): Observable<CvResponse[]> {
+    return this.http
+      .get<ListOrPage<CvResponse>>(`${environment.apiUrl}/api/candidates/me/cvs`, {
+        context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+      })
+      .pipe(
+        map((cvs) =>
+          asList(cvs)
+            .filter((cv) => cv.fileName.toLowerCase().endsWith('.pdf'))
+            .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary)),
+        ),
+        catchError(() => of([])),
+      );
   }
 
-  /** CANDIDAT: apply with the CV as a PDF (multipart/form-data). */
-  applyWithCv(jobOfferId: string, cv: File, coverLetter?: string | null): Observable<Application> {
+  /** CANDIDAT: apply with a CV of the dossier (JSON) or a new PDF (multipart/form-data). */
+  apply(jobOfferId: string, cv: CvChoice, coverLetter: string | null): Observable<Application> {
+    if (typeof cv === 'string') {
+      return this.api.post<Application>('/api/applications', { jobOfferId, cvId: cv, coverLetter });
+    }
     const form = new FormData();
     form.append('jobOfferId', jobOfferId);
     if (coverLetter) form.append('coverLetter', coverLetter);
@@ -39,8 +58,11 @@ export class ApplicationsApi {
     return this.api.post<Application>('/api/applications', form);
   }
 
-  /** CANDIDAT: new cover letter and, optionally, a new PDF CV. */
-  updateWithCv(id: string, coverLetter: string | null, cv?: File | null): Observable<Application> {
+  /** CANDIDAT: new cover letter and, optionally, another CV (null = keep the one already sent). */
+  update(id: string, cv: CvChoice | null, coverLetter: string | null): Observable<Application> {
+    if (typeof cv === 'string') {
+      return this.api.put<Application>(`/api/applications/${id}`, { cvId: cv, coverLetter });
+    }
     const form = new FormData();
     if (coverLetter) form.append('coverLetter', coverLetter);
     if (cv) form.append('cv', cv, cv.name);
@@ -66,17 +88,12 @@ export class ApplicationsApi {
     return this.api.get<ListOrPage<Application>>('/api/applications/me').pipe(map(asList));
   }
 
-  /** CANDIDAT: change the CV and cover letter (only while SUBMITTED). */
-  update(id: string, body: ApplicationRequest): Observable<Application> {
-    return this.api.put<Application>(`/api/applications/${id}`, body);
-  }
-
-  /** CANDIDAT: delete my application (except once ACCEPTED): it disappears for everybody. */
+  /** CANDIDAT: delete my application before the recruiter opens it: it disappears for everybody. */
   deleteMine(id: string): Observable<void> {
     return this.api.delete<void>(`/api/applications/${id}`);
   }
 
-  /** CANDIDAT: withdraw my application (before a final decision). Kept for the API, the pages use deleteMine. */
+  /** CANDIDAT: withdraw my application (before a final decision): the recruiter keeps a trace. */
   withdraw(id: string, reason?: string): Observable<Application> {
     return this.api.post<Application>(`/api/applications/${id}/withdraw`, { reason: reason || null });
   }
@@ -88,7 +105,7 @@ export class ApplicationsApi {
 
   // ---------------------------------------------------------------- recruiter
 
-  /** RECRUTEUR: every application in progress or accepted on my job offers (warned ones are hidden). */
+  /** RECRUTEUR: every application to my job offers, the closed ones too (warned ones are hidden). */
   received(): Observable<Application[]> {
     return this.api.get<ListOrPage<Application>>('/api/applications/received').pipe(map(asList));
   }
@@ -176,6 +193,11 @@ export class ApplicationsApi {
   }
 
   // ---------------------------------------------------------------- shared (candidate, recruiter, admin)
+
+  /** CANDIDAT: the interviews of my applications. RECRUTEUR: the interviews I planned. Oldest first. */
+  myInterviews(): Observable<Interview[]> {
+    return this.api.get<ListOrPage<Interview>>('/api/interviews/me').pipe(map(asList));
+  }
 
   one(id: string): Observable<Application> {
     return this.api.get<Application>(`/api/applications/${id}`);

@@ -88,7 +88,7 @@ class WarningAndReceivedTest {
 	private void move(String appId, String... statuses) throws Exception {
 		for (String s : statuses) {
 			mvc.perform(patch("/api/applications/" + appId + "/status").with(user(SARAH, "RECRUTEUR"))
-							.contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"" + s + "\"}"))
+							.contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"" + s + "\",\"comment\":\"A reason\"}"))
 					.andExpect(status().isOk());
 		}
 	}
@@ -185,7 +185,7 @@ class WarningAndReceivedTest {
 	// ------------------------------------------------------------------ received list (recruiter)
 
 	@Test
-	void received_listsPendingAndAcceptedOnHerOffers_only() throws Exception {
+	void received_listsAllTheApplicationsOnHerOffers_exceptTheWarnedOnes() throws Exception {
 		String pending = apply(AHMED, SARAH_JOB);
 		String accepted = apply(OTHER_CANDIDATE, SARAH_JOB);
 		move(accepted, "UNDER_REVIEW", "SHORTLISTED", "INTERVIEWING", "ACCEPTED");
@@ -196,7 +196,7 @@ class WarningAndReceivedTest {
 
 		mvc.perform(get("/api/applications/received").with(user(SARAH, "RECRUTEUR")))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$", hasSize(2)));
+				.andExpect(jsonPath("$", hasSize(3)));
 
 		// another recruiter does not get Sarah's offer
 		mvc.perform(get("/api/applications/received").with(user(OTHER_RECRUITER, "RECRUTEUR")))

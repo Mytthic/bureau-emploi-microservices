@@ -77,7 +77,7 @@ class OutboxTest {
 		String id = JsonPath.read(json, "$.id");
 		for (String s : statuses) {
 			mvc.perform(patch("/api/applications/" + id + "/status").with(user(SARAH, "RECRUTEUR"))
-							.contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"" + s + "\"}"))
+							.contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"" + s + "\",\"comment\":\"A reason\"}"))
 					.andExpect(status().isOk());
 		}
 		return UUID.fromString(id);

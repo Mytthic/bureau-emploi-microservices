@@ -1,6 +1,8 @@
 package tn.bureauemploi.applicationservice.client;
 
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,5 +47,10 @@ public class StaticJobOfferClient implements JobOfferClient {
 			return true;
 		}
 		return owner.equals(recruiterKeycloakId);
+	}
+
+	@Override
+	public Set<UUID> ownedAmong(Set<UUID> jobOfferIds, String recruiterKeycloakId) {
+		return jobOfferIds.stream().filter(id -> isOwnedBy(id, recruiterKeycloakId)).collect(Collectors.toSet());
 	}
 }

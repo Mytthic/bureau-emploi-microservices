@@ -23,8 +23,3 @@ export function jobCompany(job: JobOffer): string {
 export function jobLocation(job: JobOffer): string {
   return job.location || job.city || '';
 }
-
-/** Only PUBLISHED offers accept applications (offers without a status are shown). */
-export function isOpen(job: JobOffer): boolean {
-  return !job.status || job.status === 'PUBLISHED';
-}

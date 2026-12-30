@@ -29,7 +29,7 @@ export interface Application {
   candidateName: string | null;
   jobOfferId: string;
   cvId: string;
-  /** Name of the PDF sent by the candidate (null for applications sent with a CV id only). */
+  /** Name of the PDF sent by the candidate (null for old applications). */
   cvFileName: string | null;
   submittedCvRef: string;
   coverLetter: string | null;
@@ -46,9 +46,12 @@ export function canEdit(a: Application): boolean {
   return a.status === 'SUBMITTED' || (a.warned && !isFinal(a.status));
 }
 
-/** The candidate can delete their application, except once ACCEPTED. */
-export function canDelete(a: Application): boolean {
-  return a.status !== 'ACCEPTED';
+/** Delete: only before the recruiter opens it, or to answer a warning. After that: withdraw. */
+export const canDelete = canEdit;
+
+/** Withdraw: the recruiter has opened it and has not decided yet. */
+export function canWithdraw(a: Application): boolean {
+  return !canDelete(a) && !isFinal(a.status);
 }
 
 /** Name to show for the candidate: full name, else username. Never an id. */
@@ -66,12 +69,8 @@ export interface ApplicationHistory {
   comment: string | null;
 }
 
-/** Body of POST /api/applications and PUT /api/applications/{id}. */
-export interface ApplicationRequest {
-  jobOfferId?: string;
-  cvId: string;
-  coverLetter?: string | null;
-}
+/** The CV to send: a new PDF, or the id of a CV of "My dossier" (MS1). */
+export type CvChoice = File | string;
 
 // ------------------------------------------------------------------ interviews
 
@@ -99,6 +98,10 @@ export function mapsLink(location: string): string {
 export interface Interview {
   id: string;
   applicationId: string;
+  jobOfferId: string;
+  candidateUsername: string | null;
+  candidateName: string | null;
+  applicationStatus: ApplicationStatus;
   scheduledAt: string;
   durationMinutes: number;
   mode: InterviewMode;
@@ -113,6 +116,8 @@ export interface Interview {
   /** CANCELLED: 'CANDIDATE', 'RECRUITER' or 'SYSTEM' (closed by the final decision). */
   cancelledBy: string | null;
   recruiterKeycloakId: string;
+  /** The recruiter has written the evaluation. */
+  evaluated: boolean;
 }
 
 /** EvaluationResponse */

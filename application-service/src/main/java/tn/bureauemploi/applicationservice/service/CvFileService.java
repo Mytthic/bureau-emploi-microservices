@@ -11,6 +11,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import tn.bureauemploi.applicationservice.client.DossierCvClient;
 import tn.bureauemploi.applicationservice.entity.Application;
 import tn.bureauemploi.applicationservice.entity.ApplicationCv;
 import tn.bureauemploi.applicationservice.exception.InvalidRequestException;
@@ -28,8 +29,10 @@ public class CvFileService {
 	private static final byte[] PDF_MAGIC = "%PDF-".getBytes(StandardCharsets.US_ASCII);
 
 	private final ApplicationCvRepository cvRepository;
+	private final DossierCvClient dossierCvClient;
 
-	public CvFileService(ApplicationCvRepository cvRepository) {
+	public CvFileService(ApplicationCvRepository cvRepository, DossierCvClient dossierCvClient) {
+		this.dossierCvClient = dossierCvClient;
 		this.cvRepository = cvRepository;
 	}
 
@@ -51,10 +54,20 @@ public class CvFileService {
 		} catch (IOException e) {
 			throw new InvalidRequestException("The CV file could not be read.");
 		}
-		if (!startsWithPdfMagic(data)) {
+		return checked(file.getOriginalFilename(), data);
+	}
+
+	/** A CV of the dossier (MS1): copied here, so it stays the same even if the candidate deletes it there. */
+	public CvFile readFromDossier(UUID dossierCvId) {
+		DossierCvClient.DossierCv cv = dossierCvClient.read(dossierCvId);
+		return checked(cv.fileName(), cv.data());
+	}
+
+	private static CvFile checked(String fileName, byte[] data) {
+		if (data == null || !startsWithPdfMagic(data)) {
 			throw new InvalidRequestException("The CV must be a PDF file.");
 		}
-		return new CvFile(cleanFileName(file.getOriginalFilename()), data, sha256(data));
+		return new CvFile(cleanFileName(fileName), data, sha256(data));
 	}
 
 	/**

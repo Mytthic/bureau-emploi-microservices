@@ -1,5 +1,6 @@
 package tn.bureauemploi.applicationservice.client;
 
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -15,4 +16,7 @@ public interface JobOfferClient {
 
 	/** Does this job offer belong to this recruiter (Keycloak id)? */
 	boolean isOwnedBy(UUID jobOfferId, String recruiterKeycloakId);
+
+	/** Which of these offers belong to this recruiter? One question for a whole list. */
+	Set<UUID> ownedAmong(Set<UUID> jobOfferIds, String recruiterKeycloakId);
 }

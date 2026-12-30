@@ -6,7 +6,7 @@
 | Backend | `application-service` on port 8083 (always called **through the gateway**, `http://localhost:8080`) |
 | Gateway paths | `/api/applications`, `/api/interviews` |
 | URL in the app | `http://localhost:4200/applications` |
-| Status | Starter page only: replace it with your screens. |
+| Pages | My applications, Received applications, My interviews, All applications, page of one application |
 
 Applications sent by candidates and interviews planned by recruiters.
 
@@ -19,9 +19,10 @@ applications/
 ├── README.md              ← this file
 ├── applications.routes.ts      ← YOUR pages and who may open them (roles)
 ├── applications.nav.ts         ← YOUR links in the top menu
-├── pages/                 ← one folder per page (component)
-│   └── application-home/   ← starter page, replace it
-├── services/              ← the calls to application-service (one class, e.g. `ApplicationsApi`)
+├── pages/                 ← one folder per page: application-home, my-applications, received-applications,
+│                             my-interviews, all-applications, application-detail
+├── components/            ← interview-card (one interview and its buttons), apply-button, the dialogs
+├── services/              ← `ApplicationsApi` (the calls), and what several pages share (apply, plan an interview...)
 └── models/                ← TypeScript interfaces = your Java DTOs
 ```
 

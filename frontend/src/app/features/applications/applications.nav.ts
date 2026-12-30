@@ -9,12 +9,6 @@ export const APPLICATIONS_NAV: NavSection = {
   title: 'Applications',
   items: [
     {
-      label: 'Find a job',
-      icon: 'travel_explore',
-      route: '/applications/jobs',
-      roles: [Role.CANDIDAT],
-    },
-    {
       label: 'My applications',
       icon: 'assignment_ind',
       route: '/applications/mine',
@@ -25,6 +19,12 @@ export const APPLICATIONS_NAV: NavSection = {
       icon: 'work',
       route: '/applications/received',
       roles: [Role.RECRUTEUR],
+    },
+    {
+      label: 'My interviews',
+      icon: 'event',
+      route: '/applications/interviews',
+      roles: [Role.CANDIDAT, Role.RECRUTEUR],
     },
     {
       label: 'All applications',

@@ -1,15 +1,19 @@
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { Observable } from 'rxjs';
 import { Evaluation, Recommendation } from '../../models/application.model';
+import { DialogSave } from '../dialog-save';
 
 export interface EvaluationDialogData {
   /** Present = edit this evaluation. */
   evaluation?: Evaluation;
+  /** The call to the backend: the dialog closes when it succeeds. */
+  submit: (value: EvaluationDialogResult) => Observable<Evaluation>;
 }
 
 export interface EvaluationDialogResult {
@@ -54,14 +58,14 @@ export interface EvaluationDialogResult {
 
       <mat-dialog-actions align="end">
         <button matButton type="button" mat-dialog-close>Cancel</button>
-        <button matButton="filled" type="submit" [disabled]="form.invalid">{{ editing ? 'Save' : 'Evaluate' }}</button>
+        <button matButton="filled" type="submit" [disabled]="form.invalid || save.saving()">{{ editing ? 'Save' : 'Evaluate' }}</button>
       </mat-dialog-actions>
     </form>
   `,
 })
 export class EvaluationDialog {
-  private readonly data = inject<EvaluationDialogData>(MAT_DIALOG_DATA, { optional: true }) ?? {};
-  private readonly dialogRef = inject(MatDialogRef<EvaluationDialog, EvaluationDialogResult>);
+  private readonly data = inject<EvaluationDialogData>(MAT_DIALOG_DATA);
+  protected readonly save = new DialogSave();
   private readonly fb = inject(FormBuilder);
 
   protected readonly editing = !!this.data.evaluation;
@@ -75,10 +79,11 @@ export class EvaluationDialog {
   protected submit(): void {
     if (this.form.invalid) return;
     const v = this.form.getRawValue();
-    this.dialogRef.close({
+    const value: EvaluationDialogResult = {
       score: Number(v.score),
       recommendation: v.recommendation,
       feedback: v.feedback.trim() || null,
-    });
+    };
+    this.save.run(this.data.submit(value));
   }
 }

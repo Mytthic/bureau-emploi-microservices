@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,17 +6,20 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatTabsModule } from '@angular/material/tabs';
-import { EmptyState, LoadingState, PageHeader, StatusBadge } from '@shared/ui';
-import { Application, candidateLabel } from '../../models/application.model';
+import { Loader } from '@features/reputation/services/loader';
+import { LoadArea } from '@features/reputation/ui';
+import { EmptyState, PageHeader, StatusBadge } from '@shared/ui';
+import { Application, candidateLabel, isFinal } from '../../models/application.model';
 import { ApplicationsApi } from '../../services/applications.api';
 import { OfferTitles } from '../../services/offer-titles';
 import { OfferTitle } from '../../components/offer-title/offer-title';
 
 /**
  * RECRUTEUR: /applications/received
- * Every application sent to MY job offers, in two tabs:
+ * Every application sent to MY job offers, in three tabs:
  *   - Pending  : still to process (submitted, under review, shortlisted, interviewing)
  *   - Accepted : hired candidates
+ *   - Closed   : refused by me, or withdrawn by the candidate
  * Applications with an ADMIN warning are not shown (the backend hides them).
  */
 @Component({
@@ -32,7 +35,7 @@ import { OfferTitle } from '../../components/offer-title/offer-title';
     MatTabsModule,
     PageHeader,
     EmptyState,
-    LoadingState,
+    LoadArea,
     StatusBadge,
     OfferTitle,
   ],
@@ -42,12 +45,23 @@ export class ReceivedApplications implements OnInit {
   private readonly api = inject(ApplicationsApi);
   private readonly titles = inject(OfferTitles);
 
-  protected readonly loading = signal(false);
-  protected readonly failed = signal(false);
-  protected readonly applications = signal<Application[]>([]);
+  protected readonly applications = new Loader<Application[]>([]);
 
-  protected readonly pending = computed(() => this.applications().filter((a) => a.status !== 'ACCEPTED'));
-  protected readonly accepted = computed(() => this.applications().filter((a) => a.status === 'ACCEPTED'));
+  /** From the URL (?offer=...): only the applications to this offer. */
+  readonly offer = input<string>();
+  private readonly shown = computed(() => {
+    const offer = this.offer();
+    const all = this.applications.data();
+    return offer ? all.filter((a) => a.jobOfferId === offer) : all;
+  });
+
+  protected readonly offerTitle = computed(() => this.titles.of(this.offer() ?? '')?.title ?? 'one offer');
+
+  protected readonly pending = computed(() => this.shown().filter((a) => !isFinal(a.status)));
+  protected readonly accepted = computed(() => this.shown().filter((a) => a.status === 'ACCEPTED'));
+  protected readonly closed = computed(() =>
+    this.shown().filter((a) => a.status === 'REJECTED' || a.status === 'WITHDRAWN'),
+  );
 
   protected readonly columns = ['candidate', 'jobOffer', 'status', 'appliedAt', 'actions'];
   protected readonly candidateLabel = candidateLabel;
@@ -57,18 +71,6 @@ export class ReceivedApplications implements OnInit {
   }
 
   load(): void {
-    this.loading.set(true);
-    this.failed.set(false);
-    this.api.received().subscribe({
-      next: (list) => {
-        this.titles.load(list.map((a) => a.jobOfferId));
-        this.applications.set(list);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.failed.set(true);
-        this.loading.set(false);
-      },
-    });
+    this.applications.load(this.api.received(), (list) => this.titles.load(list.map((a) => a.jobOfferId)));
   }
 }

@@ -1,14 +1,14 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { Observable, forkJoin } from 'rxjs';
+import { filter, forkJoin, switchMap } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService } from '@core/auth/auth.service';
 import { Role } from '@core/auth/roles';
+import { JobsApi } from '@features/jobs/services/jobs.api';
+import { FormDialogService } from '@features/reputation/ui';
 import { ConfirmService } from '@shared/services/confirm.service';
 import { NotificationService } from '@shared/services/notification.service';
 import { EmptyState, LoadingState, PageHeader, StatusBadge } from '@shared/ui';
@@ -16,57 +16,57 @@ import {
   Application,
   ApplicationHistory,
   ApplicationStatus,
-  Evaluation,
-  INTERVIEW_MODE_LABELS,
   Interview,
   canDelete,
   canEdit,
+  canWithdraw,
   candidateLabel,
   isFinal,
-  isOpenInterview,
-  mapsLink,
 } from '../../models/application.model';
-import { jobLocation } from '../../models/job-offer.model';
-import { JobOffersApi } from '../../services/job-offers.api';
-import {
-  ApplicationFormData,
-  ApplicationFormDialog,
-  ApplicationFormResult,
-} from '../../components/application-form-dialog/application-form-dialog';
-import {
-  RescheduleRequestDialog,
-  RescheduleRequestResult,
-} from '../../components/reschedule-request-dialog/reschedule-request-dialog';
+import { InterviewCard } from '../../components/interview-card/interview-card';
 import { ApplicationsApi } from '../../services/applications.api';
+import { InterviewPlanner } from '../../services/interview-planner';
+import { JobOffersApi } from '../../services/job-offers.api';
+import { MyApplicationActions } from '../../services/my-application-actions';
 import { OfferTitles } from '../../services/offer-titles';
-import { OfferTitle } from '../../components/offer-title/offer-title';
-import { CommentDialog, CommentDialogData } from '../../components/comment-dialog/comment-dialog';
-import {
-  InterviewDialog,
-  InterviewDialogData,
-  InterviewDialogResult,
-} from '../../components/interview-dialog/interview-dialog';
-import {
-  EvaluationDialog,
-  EvaluationDialogData,
-  EvaluationDialogResult,
-} from '../../components/evaluation-dialog/evaluation-dialog';
+import { WarningDialog } from '../../services/warning-dialog';
 
 /** The next step a recruiter can take from a status (REJECTED is always possible before a decision). */
-const NEXT_STEP: Partial<Record<ApplicationStatus, { status: ApplicationStatus; label: string; icon: string }>> = {
-  SUBMITTED: { status: 'UNDER_REVIEW', label: 'Start review', icon: 'manage_search' },
-  UNDER_REVIEW: { status: 'SHORTLISTED', label: 'Shortlist', icon: 'star' },
-  INTERVIEWING: { status: 'ACCEPTED', label: 'Accept', icon: 'check_circle' },
+interface NextStep {
+  status: ApplicationStatus;
+  label: string;
+  icon: string;
+  message: string;
+}
+
+const NEXT_STEP: Partial<Record<ApplicationStatus, NextStep>> = {
+  SUBMITTED: {
+    status: 'UNDER_REVIEW',
+    label: 'Start review',
+    icon: 'manage_search',
+    message: 'The candidate will see that you are reading the application.',
+  },
+  UNDER_REVIEW: {
+    status: 'SHORTLISTED',
+    label: 'Shortlist',
+    icon: 'star',
+    message: 'You keep this candidate. You can then plan an interview.',
+  },
+  INTERVIEWING: {
+    status: 'ACCEPTED',
+    label: 'Accept',
+    icon: 'check_circle',
+    message: 'You hire this candidate. This is a final decision.',
+  },
 };
 
 /**
  * /applications/:id (CANDIDAT owner, RECRUTEUR of the offer, ADMIN)
  * One application: information, status history and interviews.
- * - the candidate can edit it (while SUBMITTED or warned), delete it (except once ACCEPTED),
- *   confirm a planned interview and join the online meeting;
- * - the recruiter moves it forward or rejects it, plans / reschedules / cancels / completes
- *   interviews and evaluates them;
+ * - the candidate can edit or delete it (while SUBMITTED or warned), then only withdraw it;
+ * - the recruiter moves it forward or rejects it, and plans interviews;
  * - the admin supervises: puts a warning (the recruiter no longer sees it) or lifts it.
+ * The buttons of an interview are in <app-interview-card>.
  * The backend checks every rule again: these buttons are only shown when the action makes sense.
  */
 @Component({
@@ -77,12 +77,11 @@ const NEXT_STEP: Partial<Record<ApplicationStatus, { status: ApplicationStatus; 
     MatButtonModule,
     MatCardModule,
     MatIconModule,
-    MatTooltipModule,
     PageHeader,
     EmptyState,
     LoadingState,
     StatusBadge,
-    OfferTitle,
+    InterviewCard,
   ],
   templateUrl: './application-detail.html',
   styleUrls: ['./application-detail.scss', '../../applications.shared.scss'],
@@ -95,7 +94,11 @@ export class ApplicationDetail implements OnInit {
   private readonly router = inject(Router);
   private readonly jobsApi = inject(JobOffersApi);
   private readonly titles = inject(OfferTitles);
-  private readonly dialog = inject(MatDialog);
+  private readonly jobs = inject(JobsApi);
+  private readonly actions = inject(MyApplicationActions);
+  private readonly warnings = inject(WarningDialog);
+  private readonly planner = inject(InterviewPlanner);
+  private readonly forms = inject(FormDialogService);
   private readonly confirm = inject(ConfirmService);
   private readonly notify = inject(NotificationService);
   protected readonly auth = inject(AuthService);
@@ -109,16 +112,13 @@ export class ApplicationDetail implements OnInit {
   protected readonly application = signal<Application | null>(null);
   protected readonly history = signal<ApplicationHistory[]>([]);
   protected readonly interviews = signal<Interview[]>([]);
-  /** Evaluations the recruiter opened, by interview id. */
-  protected readonly evaluations = signal<Record<string, Evaluation>>({});
-
   protected readonly isFinal = isFinal;
   protected readonly canEdit = canEdit;
   protected readonly canDelete = canDelete;
-  protected readonly isOpenInterview = isOpenInterview;
-  protected readonly mapsLink = mapsLink;
+  protected readonly canWithdraw = canWithdraw;
   protected readonly candidateLabel = candidateLabel;
-  protected readonly modeLabels = INTERVIEW_MODE_LABELS;
+
+  protected readonly offer = computed(() => this.titles.of(this.application()?.jobOfferId ?? ''));
 
   /** The next step button for the recruiter (Start review, Shortlist, Accept). */
   protected readonly nextStep = computed(() => {
@@ -133,11 +133,8 @@ export class ApplicationDetail implements OnInit {
   });
 
   /** Where "Back" goes, depending on the role. */
-  protected readonly back = computed(() => {
-    if (this.isCandidate) return { link: '/applications/mine', query: {} };
-    if (this.isRecruiter) return { link: '/applications/received', query: {} };
-    return { link: '/applications/all', query: {} };
-  });
+  protected readonly back =
+    '/applications/' + (this.isCandidate ? 'mine' : this.isRecruiter ? 'received' : 'all');
 
   ngOnInit(): void {
     this.load();
@@ -172,20 +169,16 @@ export class ApplicationDetail implements OnInit {
 
   // =================================================================== candidate
 
-  edit(): void {
-    const application = this.application();
-    if (!application) return;
-    this.dialog
-      .open<ApplicationFormDialog, ApplicationFormData, ApplicationFormResult>(ApplicationFormDialog, {
-        data: { application },
-        width: '560px',
-      })
-      .afterClosed()
-      .subscribe((result) => {
-        if (!result) return;
-        const message = application.warned ? 'Application corrected: the warning is lifted' : 'Application updated';
-        this.run(this.api.updateWithCv(application.id, result.coverLetter, result.cv), message);
-      });
+  edit(application: Application): void {
+    this.actions.edit(application).subscribe(() => this.load());
+  }
+
+  withdraw(application: Application): void {
+    this.actions.withdraw(application).subscribe(() => this.load());
+  }
+
+  remove(application: Application): void {
+    this.actions.remove(application).subscribe(() => this.router.navigateByUrl(this.back));
   }
 
   /** Opens the CV (PDF) in a new tab. The tab is opened first, so the browser does not block it. */
@@ -205,179 +198,76 @@ export class ApplicationDetail implements OnInit {
     });
   }
 
-  askAnotherDate(interview: Interview): void {
-    this.dialog
-      .open<RescheduleRequestDialog, unknown, RescheduleRequestResult>(RescheduleRequestDialog, { width: '480px' })
-      .afterClosed()
-      .subscribe((result) => {
-        if (result) this.run(this.api.requestReschedule(interview.id, result), 'Request sent to the recruiter');
-      });
-  }
-
-  remove(): void {
-    this.confirm
-      .ask({
-        title: 'Delete this application?',
-        message: 'It will disappear completely (also for the recruiter), with its history and interviews. This cannot be undone.',
-        confirmText: 'Delete',
-        danger: true,
-      })
-      .subscribe((yes) => {
-        if (!yes) return;
-        this.api.deleteMine(this.id()).subscribe(() => {
-          this.notify.success('Application deleted');
-          this.router.navigateByUrl('/applications/mine');
-        });
-      });
-  }
-
-  confirmInterview(interview: Interview): void {
-    this.run(this.api.confirmInterview(interview.id), 'Interview confirmed');
-  }
-
   // =================================================================== recruiter: status
 
-  moveForward(): void {
+  moveForward(application: Application): void {
     const step = this.nextStep();
     if (!step) return;
-    this.askComment({
-      title: step.label,
-      message: `The application will move to "${step.status.replace('_', ' ').toLowerCase()}".`,
-      confirmText: step.label,
-    }).subscribe((comment) => {
-      if (comment !== undefined) {
-        this.run(this.api.changeStatus(this.id(), step.status, comment), 'Status updated');
-      }
-    });
+    this.forms
+      .open({
+        title: step.label,
+        message: step.message,
+        fields: [{ key: 'comment', label: 'Comment (optional, the candidate can read it)', type: 'textarea', maxLength: 1000 }],
+        confirmText: step.label,
+        submit: (value) => this.api.changeStatus(this.id(), step.status, value['comment'] as string),
+      })
+      .subscribe(() => {
+        this.done('Status updated');
+        if (step.status === 'ACCEPTED') this.proposeToClose(application.jobOfferId);
+      });
+  }
+
+  /** Someone was hired: is the offer finished? (Only asked while the offer is still open.) */
+  private proposeToClose(jobOfferId: string): void {
+    this.jobsApi
+      .one(jobOfferId)
+      .pipe(
+        filter((job) => job?.status === 'PUBLISHED'),
+        switchMap((job) =>
+          this.confirm.ask({
+            title: 'Close this offer?',
+            message: `If you are no longer looking for someone, close "${job!.title}": nobody can apply any more. The other applications stay in your list.`,
+            confirmText: 'Close the offer',
+            cancelText: 'Keep it open',
+          }),
+        ),
+        filter((yes) => yes),
+        switchMap(() => this.jobs.closeOffer(jobOfferId)),
+      )
+      .subscribe(() => this.notify.success('Offer closed'));
   }
 
   reject(): void {
-    this.askComment({
-      title: 'Reject this application?',
-      message: 'This is a final decision: the application can no longer change afterwards.',
-      confirmText: 'Reject',
-      danger: true,
-    }).subscribe((comment) => {
-      if (comment !== undefined) {
-        this.run(this.api.changeStatus(this.id(), 'REJECTED', comment), 'Application rejected');
-      }
-    });
+    this.forms
+      .open({
+        title: 'Reject this application?',
+        message: 'This is a final decision.',
+        fields: [{ key: 'comment', label: 'Reason (the candidate will read it)', type: 'textarea', required: true, maxLength: 1000 }],
+        confirmText: 'Reject',
+        danger: true,
+        submit: (value) => this.api.changeStatus(this.id(), 'REJECTED', value['comment'] as string),
+      })
+      .subscribe(() => this.done('Application rejected'));
   }
 
-  // =================================================================== recruiter: interviews
-
-  planInterview(): void {
-    this.withWorkplace((defaultLocation) =>
-      this.openInterviewDialog({ defaultLocation }).subscribe((result) => {
-        if (result) this.run(this.api.scheduleInterview(this.id(), result), 'Interview planned');
-      }),
-    );
-  }
-
-  reschedule(interview: Interview): void {
-    this.withWorkplace((defaultLocation) =>
-      this.openInterviewDialog({ interview, defaultLocation, proposedAt: interview.proposedAt }).subscribe((result) => {
-        if (result) this.run(this.api.rescheduleInterview(interview.id, result), 'Interview rescheduled');
-      }),
-    );
-  }
-
-  /** Asks MS2 for the workplace of the job offer (empty if MS2 is not available). */
-  private withWorkplace(then: (location: string) => void): void {
-    const jobOfferId = this.application()?.jobOfferId;
-    if (!jobOfferId) return then('');
-    this.jobsApi.one(jobOfferId).subscribe((job) => then(job ? jobLocation(job) : ''));
-  }
-
-  /** Recruiter or candidate. */
-  cancelInterview(interview: Interview): void {
-    const message = this.isMine()
-      ? 'The recruiter will see that you cancelled it.'
-      : 'The candidate will see it as cancelled.';
-    this.confirm
-      .ask({ title: 'Cancel this interview?', message, confirmText: 'Cancel interview', cancelText: 'Keep', danger: true })
-      .subscribe((yes) => {
-        if (yes) this.run(this.api.cancelInterview(interview.id), 'Interview cancelled');
-      });
-  }
-
-  completeInterview(interview: Interview): void {
-    this.run(this.api.completeInterview(interview.id), 'Interview marked as done');
-  }
-
-  /** First evaluation of a COMPLETED interview. */
-  evaluate(interview: Interview): void {
-    this.openEvaluationDialog({}).subscribe((result) => {
-      if (!result) return;
-      this.api.evaluate(interview.id, result).subscribe((evaluation) => {
-        this.notify.success('Evaluation saved');
-        this.evaluations.update((all) => ({ ...all, [interview.id]: evaluation }));
-      });
-    });
-  }
-
-  /** Shows the evaluation of an interview (recruiter of the offer, admin). */
-  showEvaluation(interview: Interview): void {
-    this.api.evaluation(interview.id).subscribe((evaluation) =>
-      this.evaluations.update((all) => ({ ...all, [interview.id]: evaluation })),
-    );
-  }
-
-  editEvaluation(interview: Interview, evaluation: Evaluation): void {
-    this.openEvaluationDialog({ evaluation }).subscribe((result) => {
-      if (!result) return;
-      this.api.updateEvaluation(interview.id, result).subscribe((updated) => {
-        this.notify.success('Evaluation updated');
-        this.evaluations.update((all) => ({ ...all, [interview.id]: updated }));
-      });
-    });
+  planInterview(application: Application): void {
+    this.planner.plan(application.id, application.jobOfferId).subscribe(() => this.done('Interview planned'));
   }
 
   // =================================================================== admin: warnings
 
-  warn(): void {
-    this.askComment({
-      title: 'Put a warning on this application?',
-      message:
-        'The recruiter will no longer see it. The candidate will see your reason and can correct it (this lifts the warning) or delete it.',
-      confirmText: 'Put a warning',
-      label: 'Reason (shown to the candidate)',
-      required: true,
-      danger: true,
-    }).subscribe((reason) => {
-      if (reason) this.run(this.api.warn(this.id(), reason), 'Warning sent to the candidate');
-    });
+  warn(application: Application): void {
+    this.warnings.warn(application).subscribe(() => this.load());
   }
 
   liftWarning(): void {
-    this.run(this.api.liftWarning(this.id()), 'Warning lifted: the recruiter sees the application again');
+    this.api.liftWarning(this.id()).subscribe(() => this.done('Warning lifted: the recruiter sees the application again'));
   }
 
   // =================================================================== helpers
 
-  /** Runs an API call, shows a message and reloads the page (errors are shown by the interceptor). */
-  private run(call: Observable<unknown>, successMessage: string): void {
-    call.subscribe(() => {
-      this.notify.success(successMessage);
-      this.load();
-    });
-  }
-
-  private askComment(data: CommentDialogData): Observable<string | undefined> {
-    return this.dialog
-      .open<CommentDialog, CommentDialogData, string>(CommentDialog, { data, width: '480px' })
-      .afterClosed();
-  }
-
-  private openInterviewDialog(data: InterviewDialogData): Observable<InterviewDialogResult | undefined> {
-    return this.dialog
-      .open<InterviewDialog, InterviewDialogData, InterviewDialogResult>(InterviewDialog, { data, width: '520px' })
-      .afterClosed();
-  }
-
-  private openEvaluationDialog(data: EvaluationDialogData): Observable<EvaluationDialogResult | undefined> {
-    return this.dialog
-      .open<EvaluationDialog, EvaluationDialogData, EvaluationDialogResult>(EvaluationDialog, { data, width: '520px' })
-      .afterClosed();
+  private done(message: string): void {
+    this.notify.success(message);
+    this.load();
   }
 }

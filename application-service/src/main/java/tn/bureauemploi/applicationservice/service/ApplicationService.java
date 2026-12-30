@@ -2,11 +2,10 @@ package tn.bureauemploi.applicationservice.service;
 
 import java.time.LocalDateTime;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,11 +46,6 @@ public class ApplicationService {
 			ApplicationStatus.UNDER_REVIEW, ApplicationStatus.SHORTLISTED, ApplicationStatus.INTERVIEWING,
 			ApplicationStatus.ACCEPTED, ApplicationStatus.REJECTED);
 
-	/** What the recruiter sees in "received applications": still in progress, or accepted. */
-	private static final Set<ApplicationStatus> RECEIVED_STATUSES = EnumSet.of(
-			ApplicationStatus.SUBMITTED, ApplicationStatus.UNDER_REVIEW, ApplicationStatus.SHORTLISTED,
-			ApplicationStatus.INTERVIEWING, ApplicationStatus.ACCEPTED);
-
 	private final ApplicationRepository applicationRepository;
 	private final ApplicationHistoryRepository historyRepository;
 	private final InterviewRepository interviewRepository;
@@ -78,15 +72,14 @@ public class ApplicationService {
 	// =================================================================== candidate side
 
 	/**
-	 * A candidate applies to a job offer (scenario steps 3-4).
-	 * TODO MS1: check that the CV belongs to the candidate and get its immutable version.
+	 * A candidate applies to a job offer (scenario steps 3-4) with a CV of their dossier (MS1).
+	 * The PDF is copied, so the recruiter always sees the version that was sent.
 	 */
 	@Transactional
 	public ApplicationResponse submit(UUID candidateId, String candidateUsername, String candidateName,
 			CreateApplicationRequest request) {
-		Application saved = create(candidateId, candidateUsername, candidateName, request.jobOfferId(),
-				request.cvId(), request.coverLetter());
-		return ApplicationMapper.toResponse(saved);
+		CvFileService.CvFile file = cvFileService.readFromDossier(request.cvId());
+		return submit(candidateId, candidateUsername, candidateName, request.jobOfferId(), request.coverLetter(), file);
 	}
 
 	/**
@@ -99,22 +92,18 @@ public class ApplicationService {
 			UUID jobOfferId, String coverLetter, MultipartFile cv) {
 		requireValidCoverLetter(coverLetter);
 		CvFileService.CvFile file = cvFileService.read(cv);
-		Application saved = create(candidateId, candidateUsername, candidateName, jobOfferId, UUID.randomUUID(),
-				blankToNull(coverLetter));
-		cvFileService.attach(saved, file);
-		return ApplicationMapper.toResponse(saved);
+		return submit(candidateId, candidateUsername, candidateName, jobOfferId, coverLetter, file);
 	}
 
-	/** Common part of both ways of applying: rules, application row, first history line. */
-	private Application create(UUID candidateId, String candidateUsername, String candidateName, UUID jobOfferId,
-			UUID cvId, String coverLetter) {
-		CreateApplicationRequest request = new CreateApplicationRequest(jobOfferId, cvId, coverLetter);
+	/** Common part of both ways of applying: rules, application row, first history line, CV. */
+	private ApplicationResponse submit(UUID candidateId, String candidateUsername, String candidateName,
+			UUID jobOfferId, String coverLetter, CvFileService.CvFile file) {
 		// MS2: the offer must be open (PUBLISHED)
-		if (!jobOfferClient.isOpenForApplications(request.jobOfferId())) {
+		if (!jobOfferClient.isOpenForApplications(jobOfferId)) {
 			throw new ConflictException("This job offer is not open for applications.");
 		}
 		// Rule: one application per candidate and per job offer
-		if (applicationRepository.existsByCandidateIdAndJobOfferId(candidateId, request.jobOfferId())) {
+		if (applicationRepository.existsByCandidateIdAndJobOfferId(candidateId, jobOfferId)) {
 			throw new ConflictException("You have already applied to this job offer.");
 		}
 
@@ -124,18 +113,19 @@ public class ApplicationService {
 		// snapshot of the name, so recruiters and admins see a name instead of an id
 		application.setCandidateUsername(candidateUsername);
 		application.setCandidateName(candidateName);
-		application.setJobOfferId(request.jobOfferId());
-		application.setCvId(request.cvId());
-		application.setCoverLetter(request.coverLetter());
+		application.setJobOfferId(jobOfferId);
+		application.setCoverLetter(blankToNull(coverLetter));
 		application.setStatus(ApplicationStatus.SUBMITTED);
 		application.setAppliedAt(now);
-		// Frozen reference to the submitted CV. TODO MS1: use the immutable CV version returned by MS1.
-		application.setSubmittedCvRef("cv:" + request.cvId() + "@" + now);
+		// the copy of the CV gets its own id: the same CV can be sent to several offers
+		application.setCvId(UUID.randomUUID());
+		application.setSubmittedCvRef(CvFileService.reference(application.getCvId(), file.sha256()));
 
 		// saveAndFlush: if two identical requests arrive together, the UNIQUE constraint fails here (-> 409)
 		Application saved = applicationRepository.saveAndFlush(application);
 		addHistory(saved, null, ApplicationStatus.SUBMITTED, candidateId.toString(), "Application submitted");
-		return saved;
+		cvFileService.attach(saved, file);
+		return ApplicationMapper.toResponse(saved);
 	}
 
 	/** GET /api/applications/me */
@@ -159,7 +149,7 @@ public class ApplicationService {
 	}
 
 	/**
-	 * PUT /api/applications/{id}: the candidate replaces the CV and the cover letter of their own application.
+	 * PUT /api/applications/{id}: the candidate replaces the CV (one of their dossier) and the cover letter.
 	 * Allowed while it is SUBMITTED (not yet examined), or while an ADMIN warning is on it:
 	 * correcting it then LIFTS the warning, and the recruiter sees it again.
 	 */
@@ -167,12 +157,8 @@ public class ApplicationService {
 	public ApplicationResponse update(UUID applicationId, UUID candidateId, UpdateApplicationRequest request) {
 		Application application = getOrThrow(applicationId);
 		boolean correctingWarning = requireEditable(application, candidateId);
-		if (!request.cvId().equals(application.getCvId())) {
-			application.setCvId(request.cvId());
-			// new frozen reference for the new CV. TODO MS1: immutable CV version returned by MS1.
-			application.setSubmittedCvRef("cv:" + request.cvId() + "@" + LocalDateTime.now());
-		}
-		application.setCoverLetter(request.coverLetter());
+		cvFileService.attach(application, cvFileService.readFromDossier(request.cvId()));
+		application.setCoverLetter(blankToNull(request.coverLetter()));
 		if (correctingWarning) {
 			application.clearWarning();   // corrected by the candidate: the recruiter sees it again
 		}
@@ -239,7 +225,8 @@ public class ApplicationService {
 	/**
 	 * DELETE /api/applications/{id} (CANDIDAT owner): the application disappears for everybody
 	 * (candidate, recruiter, admin), with its history, interviews and evaluations.
-	 * Not allowed once ACCEPTED: a hiring decision is kept.
+	 * Only while the recruiter has not opened it (SUBMITTED), or to answer a warning. After that the candidate
+	 * can only withdraw it: otherwise a refused candidate could delete the refusal and apply again.
 	 */
 	@Transactional
 	public void deleteByCandidate(UUID applicationId, UUID candidateId) {
@@ -247,8 +234,9 @@ public class ApplicationService {
 		if (!application.getCandidateId().equals(candidateId)) {
 			throw new ForbiddenOperationException("You can only delete your own applications.");
 		}
-		if (application.getStatus() == ApplicationStatus.ACCEPTED) {
-			throw new ConflictException("An accepted application cannot be deleted.");
+		boolean answersWarning = application.isWarned() && !application.getStatus().isFinal();
+		if (application.getStatus() != ApplicationStatus.SUBMITTED && !answersWarning) {
+			throw new ConflictException("The recruiter has already opened this application: you can only withdraw it.");
 		}
 		deleteEverything(application, candidateId.toString(), "Deleted by the candidate");
 	}
@@ -271,16 +259,16 @@ public class ApplicationService {
 	}
 
 	/**
-	 * GET /api/applications/received (RECRUTEUR): every application, in progress or accepted,
-	 * sent to the job offers of this recruiter. Warned applications are hidden.
-	 * (MS2 is asked once per job offer whether it belongs to the recruiter.)
+	 * GET /api/applications/received (RECRUTEUR): every application sent to the job offers of this
+	 * recruiter, the closed ones included. Warned applications are hidden.
 	 */
 	@Transactional(readOnly = true)
 	public List<ApplicationResponse> findReceived(String recruiterId) {
-		Map<UUID, Boolean> ownedOffers = new HashMap<>();
-		return applicationRepository.findByStatusInAndWarnedFalseOrderByAppliedAtDesc(RECEIVED_STATUSES).stream()
-				.filter(a -> ownedOffers.computeIfAbsent(a.getJobOfferId(),
-						jobId -> jobOfferClient.isOwnedBy(jobId, recruiterId)))
+		List<Application> applications = applicationRepository.findByWarnedFalseOrderByAppliedAtDesc();
+		Set<UUID> offers = applications.stream().map(Application::getJobOfferId).collect(Collectors.toSet());
+		Set<UUID> mine = jobOfferClient.ownedAmong(offers, recruiterId);
+		return applications.stream()
+				.filter(a -> mine.contains(a.getJobOfferId()))
 				.map(ApplicationMapper::toResponse)
 				.toList();
 	}
@@ -294,6 +282,9 @@ public class ApplicationService {
 			ApplicationStatus newStatus, String comment) {
 		if (!RECRUITER_STATUSES.contains(newStatus)) {
 			throw new InvalidRequestException("A recruiter cannot set the status " + newStatus);
+		}
+		if (newStatus == ApplicationStatus.REJECTED && (comment == null || comment.isBlank())) {
+			throw new InvalidRequestException("Write the reason: the candidate will read it.");
 		}
 		Application application = getOrThrow(applicationId);
 		requireRecruiterAccess(application, recruiterId);
@@ -334,6 +325,24 @@ public class ApplicationService {
 		Application application = getOrThrow(applicationId);
 		application.clearWarning();
 		return ApplicationMapper.toResponse(application);
+	}
+
+	// =================================================================== account of the candidate (MS0)
+
+	/** The candidate changed their name in "My profile": the copy kept here follows. */
+	@Transactional
+	public void renameCandidate(UUID candidateId, String username, String fullName) {
+		for (Application application : applicationRepository.findByCandidateIdOrderByAppliedAtDesc(candidateId)) {
+			application.setCandidateUsername(username);
+			application.setCandidateName(fullName);
+		}
+	}
+
+	/** The account of the candidate was deleted: their applications and CVs are erased. */
+	@Transactional
+	public void deleteAllOf(UUID candidateId) {
+		applicationRepository.findByCandidateIdOrderByAppliedAtDesc(candidateId)
+				.forEach(a -> deleteEverything(a, candidateId.toString(), "Account deleted"));
 	}
 
 	// =================================================================== shared

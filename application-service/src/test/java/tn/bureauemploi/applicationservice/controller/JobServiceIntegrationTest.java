@@ -1,5 +1,6 @@
 package tn.bureauemploi.applicationservice.controller;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
@@ -13,11 +14,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.List;
 import java.util.UUID;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.jayway.jsonpath.JsonPath;
 
 import feign.FeignException;
+import tn.bureauemploi.applicationservice.client.CandidateServiceApi;
 import tn.bureauemploi.applicationservice.client.JobServiceApi;
 import tn.bureauemploi.applicationservice.client.JobServiceApi.JobOfferSummary;
 
@@ -44,6 +48,13 @@ class JobServiceIntegrationTest {
 
 	@Autowired MockMvc mvc;
 	@MockitoBean JobServiceApi jobService;
+	@MockitoBean CandidateServiceApi candidateService;
+
+	@BeforeEach
+	void ahmedsCv() {
+		given(candidateService.downloadMyCv(any())).willReturn(ResponseEntity.ok()
+				.header("Content-Disposition", "attachment; filename=\"ahmed.pdf\"").body("%PDF-1.4".getBytes()));
+	}
 
 	private void sarahsOffer(boolean open) {
 		given(jobService.summaries(List.of(OFFER)))
@@ -95,5 +106,21 @@ class JobServiceIntegrationTest {
 		given(jobService.summaries(anyList())).willThrow(mock(FeignException.class));
 		ahmedApplies().andExpect(status().isServiceUnavailable())
 				.andExpect(jsonPath("$.message").value("The job offers are not available, try again later."));
+	}
+
+	@Test
+	void theCvOfTheDossierIsCopied() throws Exception {
+		sarahsOffer(true);
+		ahmedApplies().andExpect(status().isCreated()).andExpect(jsonPath("$.cvFileName").value("ahmed.pdf"));
+	}
+
+	@Test
+	void aCvThatIsNotInTheDossier_orAWordFile_isRefused() throws Exception {
+		sarahsOffer(true);
+		given(candidateService.downloadMyCv(any())).willReturn(ResponseEntity.ok("a Word file".getBytes()));
+		ahmedApplies().andExpect(status().isBadRequest());
+		given(candidateService.downloadMyCv(any())).willThrow(mock(FeignException.NotFound.class));
+		ahmedApplies().andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("This CV is not in your dossier."));
 	}
 }
