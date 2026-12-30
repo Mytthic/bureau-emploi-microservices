@@ -5,7 +5,10 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import tn.bureauemploi.reputationservice.dto.CompanyRating;
 import tn.bureauemploi.reputationservice.entity.CompanyReview;
 import tn.bureauemploi.reputationservice.enums.ReviewStatus;
 
@@ -26,6 +29,12 @@ public interface CompanyReviewRepository extends JpaRepository<CompanyReview, UU
 	List<CompanyReview> findByStatusOrderByCreatedAtAsc(ReviewStatus status);
 
 	List<CompanyReview> findAllByOrderByCreatedAtDesc();
+
+	/** The average of each company, only with these statuses (the visible reviews). */
+	@Query("""
+			select new tn.bureauemploi.reputationservice.dto.CompanyRating(r.recruiterId, avg(r.rating), count(r))
+			from CompanyReview r where r.status in :statuses group by r.recruiterId""")
+	List<CompanyRating> ratings(@Param("statuses") Collection<ReviewStatus> statuses);
 
 	/** For the dashboard: how many reviews wait for a decision (PENDING + DISPUTED). */
 	long countByStatusIn(Collection<ReviewStatus> statuses);

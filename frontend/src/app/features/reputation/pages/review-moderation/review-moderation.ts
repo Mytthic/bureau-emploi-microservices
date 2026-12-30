@@ -4,7 +4,7 @@ import { AuthService } from '@core/auth/auth.service';
 import { Role } from '@core/auth/roles';
 import { NotificationService } from '@shared/services/notification.service';
 import { EmptyState, PageHeader } from '@shared/ui';
-import { CompanyReview } from '../../models/review.model';
+import { CompanyReview, WORK_LINK_LABELS } from '../../models/review.model';
 import { ALL, TO_CHECK, matches, withCounts } from '../../services/filters';
 import { Loader } from '../../services/loader';
 import { ReputationApi } from '../../services/reputation.api';
@@ -74,15 +74,20 @@ export class ReviewModerationPage implements OnInit {
   }
 
   protected publish(review: CompanyReview): void {
+    // The backend has the same rule: without a confirmed hire, the note is required.
+    const proofNeeded = review.status === 'PENDING' && review.workLink !== 'HIRE_CONFIRMED';
     this.forms
       .open({
         title: 'Publish this review?',
-        message: 'By publishing, you confirm that you checked that the author worked there.',
+        message:
+          'By publishing, you confirm that the author worked there. ' +
+          (proofNeeded ? WORK_LINK_LABELS[review.workLink!] : ''),
         fields: [
           {
             key: 'note',
-            label: 'Note (optional)',
+            label: proofNeeded ? 'How did you check it?' : 'Note (optional)',
             type: 'textarea',
+            required: proofNeeded,
             maxLength: 1000,
             hint: 'Example: work contract checked',
           },
@@ -102,8 +107,7 @@ export class ReviewModerationPage implements OnInit {
     this.forms
       .open({
         title: 'Reject this review?',
-        message:
-          'It will not be public, and this decision is final. The author can read your note.',
+        message: 'It will not be public. The author reads your note and can correct the review.',
         fields: [
           { key: 'note', label: 'Reason', type: 'textarea', required: true, maxLength: 1000 },
         ],

@@ -6,9 +6,13 @@ export interface Agent {
   lastName: string;
   specialty: string | null;
   active: boolean;
+  /** False when the account was deleted, blocked, or has another role now. */
+  accountActive: boolean;
+  /** Requests, complaints and follow-ups this agent still has to finish. */
+  openCases: number;
 }
 
-/** Body of POST /api/agents/me. */
+/** Body of POST and PUT /api/agents/me. */
 export interface AgentCreate {
   firstName: string;
   lastName: string;

@@ -42,6 +42,18 @@ This is the message described in `application-service/EVENTS.md`.
 rabbitTemplate.convertAndSend("bureau.exchange", "application.accepted", event);
 ```
 
+### `user.updated` — sent by MS0 (user-service)
+
+When a user changes their account, or when the admin blocks it or changes its role. If the user is a mediation agent,
+MS5 copies the new `firstName` and `lastName`, and remembers if the account can still be used (`UserListener`).
+The other users are ignored. Queue: `reputation.user-updated.queue`.
+The JSON is described in `user-service/README.md`.
+
+### `user.deleted` — sent by MS0 (user-service)
+
+If the user was a mediation agent, the agent can't receive cases any more, and the admin can give the open cases to
+another agent. The history keeps the name. Queue: `reputation.user-deleted.queue`.
+
 ## Published by MS5
 
 ### `complaint.opened` — when Nadia opens an official complaint

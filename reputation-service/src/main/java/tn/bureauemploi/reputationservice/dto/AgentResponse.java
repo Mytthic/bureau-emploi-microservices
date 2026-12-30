@@ -12,5 +12,8 @@ public record AgentResponse(
 		String firstName,
 		String lastName,
 		String specialty,
-		boolean active) {
+		boolean active,
+		boolean accountActive,
+		/** Requests, complaints and follow-ups this agent still has to finish. */
+		long openCases) {
 }

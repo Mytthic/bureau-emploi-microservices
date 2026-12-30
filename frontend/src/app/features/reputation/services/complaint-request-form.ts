@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { NotificationService } from '@shared/services/notification.service';
 import { ComplaintRequest, ComplaintRequestCreate } from '../models/complaint.model';
-import { FollowUp } from '../models/follow-up.model';
+import { MyFollowUp } from '../models/follow-up.model';
 import { FormDialogService, FormField } from '../ui';
 import { ReputationApi } from './reputation.api';
 
@@ -16,7 +16,7 @@ export class ComplaintRequestForm {
   private readonly forms = inject(FormDialogService);
   private readonly notify = inject(NotificationService);
 
-  open(followUp?: FollowUp): Observable<ComplaintRequest> {
+  open(followUp?: MyFollowUp): Observable<ComplaintRequest> {
     const company: FormField[] = followUp
       ? []
       : [

@@ -19,6 +19,8 @@ public interface ComplaintRequestRepository extends JpaRepository<ComplaintReque
 
 	List<ComplaintRequest> findAllByOrderByCreatedAtDesc();
 
+	List<ComplaintRequest> findByAgent_IdAndStatus(UUID agentId, ComplaintRequestStatus status);
+
 	long countByStatus(ComplaintRequestStatus status);
 
 	long countByAgent_IdAndStatus(UUID agentId, ComplaintRequestStatus status);

@@ -28,16 +28,24 @@ Owner: ammouna. Decisions taken together on 4 and 7 December 2026. Updated at th
 - An agent must have an **active** agent profile to work (404 with a hint if there is none, 409 if it is deactivated).
 - Only the agent in charge of a case (or ADMIN for reading) can work on it: Nadia sees her own complaints, the admin sees all.
 - A complaint can't be resolved before at least one mediation action (409 with a hint).
+- One recommendation per author and candidate, and one request for help at a time for the same follow-up or problem (409).
+- The candidate reads the name and the company of the author of a recommendation. The author of a review stays hidden for the public: only the agent and the admin see the name.
+- When an agent checks a review, MS5 says if the company hired the author (`workLink`, read in the follow-ups). Without a confirmed hire, a note is required to publish (400).
+- A refused review can be corrected by its author: it goes back to PENDING.
+- A review or a recommendation can be disputed **once**. If the agent keeps it, a second dispute gives 409.
+- "Did not start": the agent closes a follow-up whose hire never happened. `hireConfirmedAt` stays empty.
+- The notes of the agent on a follow-up are private: `/api/follow-ups/me` does not return them.
+- When the account of an agent is blocked or deleted, the agent can't receive cases any more, and the admin gives the open cases to another active agent (a line is added in the mediation log).
 
 ## 2. Tables
 
 `FK` = real foreign key inside `reputation_db`. `ext` = UUID of another service, no SQL foreign key.
 
-**mediation_agent**: id, keycloakUserId (unique), firstName, lastName, specialty, active
+**mediation_agent**: id, keycloakUserId (unique), firstName, lastName, specialty, active, accountActive (copied from MS0)
 
-**company_review**: id, recruiterId (ext MS2 = the company), authorKeycloakId, rating (1–5), comment, authorVerified, status, moderationNote, disputeReason, recruiterResponse, respondedAt, agentId (FK, 0..1), createdAt. Unique (recruiterId, authorKeycloakId).
+**company_review**: id, recruiterId (ext MS2 = the company), authorKeycloakId, authorName (agents and admin only), rating (1–5), comment, authorVerified, status, moderationNote, disputeReason, recruiterResponse, respondedAt, agentId (FK, 0..1), createdAt. Unique (recruiterId, authorKeycloakId).
 
-**candidate_recommendation**: id, candidateId (ext MS1), authorKeycloakId, professionalRelationship, content, status, moderationNote, disputeReason, agentId (FK, 0..1), createdAt
+**candidate_recommendation**: id, candidateId (ext MS1), authorKeycloakId, authorName, authorCompany, professionalRelationship, content, status, moderationNote, disputeReason, agentId (FK, 0..1), createdAt
 
 **employment_follow_up**: id, applicationId (ext MS3, unique), candidateId (ext MS1), recruiterId (ext MS2), status, hireConfirmedAt, notes, agentId (FK, 0..1), createdAt
 
@@ -49,24 +57,27 @@ Owner: ammouna. Decisions taken together on 4 and 7 December 2026. Updated at th
 
 ## 3. Statuses (only these moves are allowed)
 
-- **CompanyReview**: PENDING → PUBLISHED / REJECTED; PUBLISHED → DISPUTED → PUBLISHED / REJECTED
+- **CompanyReview**: PENDING → PUBLISHED / REJECTED; PUBLISHED → DISPUTED → PUBLISHED / REJECTED; REJECTED → PENDING (corrected by the author)
 - **CandidateRecommendation**: PENDING → APPROVED / REJECTED; APPROVED → DISPUTED → APPROVED / REJECTED
 - **ComplaintRequest**: SUBMITTED → UNDER_REVIEW → APPROVED (creates the Complaint) / REJECTED (with reason)
 - **Complaint**: OPEN → IN_MEDIATION (first action) → RESOLVED / ESCALATED (both set closedAt)
-- **EmploymentFollowUp**: PENDING_CONFIRMATION → ACTIVE (sets hireConfirmedAt) → CLOSED
+- **EmploymentFollowUp**: PENDING_CONFIRMATION → ACTIVE (sets hireConfirmedAt) → CLOSED; PENDING_CONFIRMATION → CLOSED (did not start)
 
 ## 4. Endpoints (implemented)
 
-Through the gateway: `http://localhost:8080` + path. Every endpoint needs a Keycloak token.
+Through the gateway: `http://localhost:8080` + path. Every endpoint needs a Keycloak token, except the two marked **public**.
 
 | Method | Path | Who |
 |---|---|---|
-| POST / GET | /api/agents/me | AGENT_MEDIATION (own profile) |
+| POST / GET / PUT | /api/agents/me | AGENT_MEDIATION (own profile) |
 | GET | /api/agents?active= , /api/agents/{id} | AGENT_MEDIATION, ADMIN |
 | PATCH | /api/agents/{id}/active | ADMIN |
+| POST | /api/agents/{id}/transfer | ADMIN (gives the open cases to another agent) |
 | POST | /api/reviews | CANDIDAT |
 | GET | /api/reviews/me | CANDIDAT |
-| GET | /api/reviews/company/{recruiterId} | any logged-in user (PUBLISHED + DISPUTED, no author id) |
+| PUT | /api/reviews/{id} | CANDIDAT (corrects their own review: waiting or refused) |
+| GET | /api/reviews/company/{recruiterId} | **public** (PUBLISHED + DISPUTED, no author id) |
+| GET | /api/reviews/ratings | **public** (average and number of reviews of each company, shown on the job offers) |
 | GET | /api/reviews?status= , /api/reviews/{id} | AGENT_MEDIATION, ADMIN |
 | POST | /api/reviews/{id}/moderate | AGENT_MEDIATION |
 | POST | /api/reviews/{id}/dispute , /api/reviews/{id}/response | RECRUTEUR |
@@ -89,7 +100,7 @@ Through the gateway: `http://localhost:8080` + path. Every endpoint needs a Keyc
 | POST | /api/follow-ups | AGENT_MEDIATION (also created by the application.accepted event) |
 | GET | /api/follow-ups?status= , /{id} | AGENT_MEDIATION, ADMIN |
 | GET | /api/follow-ups/me | CANDIDAT |
-| POST | /api/follow-ups/{id}/confirm-hire , /{id}/close | AGENT_MEDIATION |
+| POST | /api/follow-ups/{id}/confirm-hire , /{id}/not-started , /{id}/close | AGENT_MEDIATION |
 | GET | /api/mediation/dashboard | AGENT_MEDIATION (counts of what is waiting for her) |
 
 Errors always come back as the same JSON (`ApiError`): `timestamp, status, error, message, path, fields`. 400 = bad input, 403 = not your data, 404 = not found, 409 = forbidden status move or duplicate.

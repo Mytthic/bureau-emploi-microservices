@@ -15,5 +15,6 @@ public record FollowUpResponse(
 		LocalDateTime hireConfirmedAt,
 		String notes,
 		UUID agentId,
+		String agentName,
 		LocalDateTime createdAt) {
 }

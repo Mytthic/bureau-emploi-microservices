@@ -17,17 +17,18 @@ Company reviews, recommendations, employment follow-ups, complaints and mediatio
 | URL (after `/reputation`) | Who | What |
 |---|---|---|
 | *(empty)* | everyone logged in | Agent: dashboard with counts. Others: shortcuts |
-| `/company-reviews?company=<id>` | everyone logged in | Public reviews. The recruiter can reply to or contest the ones about their company |
-| `/my-reviews` | CANDIDAT | My reviews, write a review |
+| `/company-reviews` | everyone, visitors too | All the companies with their rating. A recruiter opens their own company, `?company=all` shows them the list |
+| `/company-reviews?company=<id>` | everyone, visitors too | Public reviews of one company. The recruiter can reply to or contest the ones about their company |
+| `/my-reviews` | CANDIDAT | My reviews, write a review, correct a refused one |
 | `/recommendations` | CANDIDAT, RECRUTEUR | Write one, read the ones about me or about a candidate, contest |
 | `/my-complaint-requests` | CANDIDAT | Ask for help, follow the case |
-| `/my-follow-ups` | CANDIDAT | My follow-ups, report a problem |
+| `/my-follow-ups` | CANDIDAT | My follow-ups, report a problem, write a review when the hire is confirmed |
 | `/review-moderation`, `/recommendation-moderation` | AGENT_MEDIATION, ADMIN (read only) | Publish / approve or reject |
 | `/complaint-requests` | AGENT_MEDIATION, ADMIN (read only) | Take a request, then accept or reject it |
 | `/complaints`, `/complaints/<id>` | AGENT_MEDIATION (own cases), ADMIN (read only) | Mediation log, resolve, escalate |
-| `/follow-ups` | AGENT_MEDIATION, ADMIN (read only) | Confirm the hire, close (they open by themselves when an application is accepted) |
+| `/follow-ups` | AGENT_MEDIATION, ADMIN (read only) | Confirm the hire, "Did not start", close (they open by themselves when an application is accepted) |
 | `/agent-profile` | AGENT_MEDIATION | Create the agent profile (needed once, first login) |
-| `/agents` | ADMIN | Activate or deactivate an agent |
+| `/agents` | ADMIN | Activate or deactivate an agent, give their open cases to another agent |
 
 ## What is in this folder
 
@@ -42,6 +43,7 @@ reputation/
 │   ├── reputation.api.ts  ← all the calls to MS5
 │   ├── companies.ts       ← the names of the companies (MS2), so no id is shown
 │   ├── candidates.ts      ← the names of the candidates (MS1), and the search by name
+│   ├── company-ratings.ts ← the ratings of the companies, used by the job offers
 │   ├── loader.ts          ← loading / failed / data signals, used by every page
 │   ├── agent-session.ts   ← the profile of the logged-in agent
 │   └── my-identity.ts     ← my candidateId / recruiterId

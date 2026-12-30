@@ -49,6 +49,9 @@ public class CompanyReview {
 	@Column(name = "author_keycloak_id", nullable = false)
 	private UUID authorKeycloakId;
 
+	/** Copied from the token, for the agents and the admin only: never sent to the public or the company. */
+	private String authorName;
+
 	/** 1 to 5 stars (checked in the request DTO). */
 	@Column(nullable = false)
 	private int rating;

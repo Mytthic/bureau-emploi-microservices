@@ -15,6 +15,8 @@ describe('agentProfileGuard', () => {
     lastName: 'Agent',
     specialty: null,
     active: true,
+  accountActive: true,
+  openCases: 0,
   };
 
   /** Runs the guard for a user with this role, and returns true or the page it redirects to. */

@@ -85,14 +85,16 @@ public class ComplaintRequestService {
 			companies.requireCompany(body.targetRecruiterId());   // asks MS2
 			r.setTargetRecruiterId(body.targetRecruiterId());
 		}
-		return ComplaintMapper.toResponse(requests.save(r), null);
+		requireNotSentTwice(r);
+		return ComplaintMapper.toMine(requests.save(r), null);
 	}
 
 	/** Ahmed follows his requests, and the status of the complaint opened from them. */
 	@Transactional(readOnly = true)
 	public List<ComplaintRequestResponse> myRequests(UUID requesterKeycloakId) {
 		return requests.findByRequesterKeycloakIdOrderByCreatedAtDesc(requesterKeycloakId)
-				.stream().map(this::toResponse).toList();
+				.stream().map(r -> ComplaintMapper.toMine(r,
+						complaints.findByComplaintRequest_Id(r.getId()).orElse(null))).toList();
 	}
 
 	// ---------------------------------------------------------------- agents / admin
@@ -162,6 +164,26 @@ public class ComplaintRequestService {
 	private ComplaintRequestResponse toResponse(ComplaintRequest r) {
 		Complaint complaint = complaints.findByComplaintRequest_Id(r.getId()).orElse(null);
 		return ComplaintMapper.toResponse(r, complaint);
+	}
+
+	/** The same subject about the same company, while the first request is not finished. */
+	private void requireNotSentTwice(ComplaintRequest r) {
+		boolean twice = requests.findByRequesterKeycloakIdOrderByCreatedAtDesc(r.getRequesterKeycloakId()).stream()
+				.filter(old -> old.getTargetRecruiterId().equals(r.getTargetRecruiterId()))
+				.filter(old -> old.getSubject().trim().equalsIgnoreCase(r.getSubject().trim()))
+				.anyMatch(this::isOpen);
+		if (twice) {
+			throw new ConflictException("You have already sent this request, and it is not finished");
+		}
+	}
+
+	private boolean isOpen(ComplaintRequest r) {
+		return switch (r.getStatus()) {
+			case SUBMITTED, UNDER_REVIEW -> true;
+			case REJECTED -> false;
+			case APPROVED -> complaints.findByComplaintRequest_Id(r.getId())
+					.map(c -> !c.getStatus().isClosed()).orElse(false);
+		};
 	}
 
 	private void checkMove(ComplaintRequest r, ComplaintRequestStatus next) {

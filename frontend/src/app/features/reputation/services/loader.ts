@@ -21,7 +21,8 @@ export class Loader<T> {
     this.data = signal(initial);
   }
 
-  load(request: Observable<T>): void {
+  /** `then` is optional: what to do once the data is here. */
+  load(request: Observable<T>, then?: (value: T) => void): void {
     this.current?.unsubscribe(); // a newer request replaces the one still running
     this.loading.set(true);
     this.failed.set(false);
@@ -29,6 +30,7 @@ export class Loader<T> {
       next: (value) => {
         this.data.set(value);
         this.loading.set(false);
+        then?.(value);
       },
       // The error message is already shown by the HTTP error interceptor.
       error: () => {

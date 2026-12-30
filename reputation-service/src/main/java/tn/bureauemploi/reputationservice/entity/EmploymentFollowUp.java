@@ -52,7 +52,8 @@ public class EmploymentFollowUp {
 	@Column(nullable = false, length = 30)
 	private FollowUpStatus status = FollowUpStatus.PENDING_CONFIRMATION;
 
-	/** When Nadia confirmed that the person really started the job. Null = not confirmed yet. */
+	/** When Nadia confirmed that the person really started the job.
+	 *  Null = not confirmed yet, or never started if the follow-up is CLOSED. */
 	private LocalDateTime hireConfirmedAt;
 
 	@Column(length = 2000)

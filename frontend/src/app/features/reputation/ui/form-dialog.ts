@@ -29,6 +29,8 @@ export interface FormField {
   required?: boolean;
   maxLength?: number;
   hint?: string;
+  /** The text must match it (an empty one is accepted). The message is shown under the field. */
+  pattern?: { regex: RegExp; message: string };
   value?: string | number | boolean;
   /** For 'select'. */
   options?: { value: string; label: string }[];
@@ -101,6 +103,7 @@ export class FormDialog {
 
   protected send(): void {
     this.form.markAllAsTouched(); // shows the messages under the wrong fields
+    this.form.markAllAsDirty();
     if (this.form.invalid || this.saving()) return;
 
     this.saving.set(true);
@@ -120,6 +123,7 @@ export class FormDialog {
     if (!errors) return '';
     if (errors['min']) return 'Choose from 1 to 5 stars';
     if (errors['required']) return `${field.label} is required`;
+    if (errors['pattern']) return field.pattern!.message;
     return `Maximum ${field.maxLength} characters`;
   }
 
@@ -136,6 +140,7 @@ export class FormDialog {
     const validators: ValidatorFn[] = [];
     if (field.required) validators.push(notBlank);
     if (field.maxLength) validators.push(Validators.maxLength(field.maxLength));
+    if (field.pattern) validators.push(Validators.pattern(field.pattern.regex));
     if (field.type === 'company') {
       // The value is the id of a company of the list, not the letters typed by the user.
       validators.push((c) =>

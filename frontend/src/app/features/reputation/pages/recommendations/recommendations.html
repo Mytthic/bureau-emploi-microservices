@@ -17,7 +17,9 @@
           <div class="stack">
             @for (item of aboutMe.data(); track item.id) {
               <app-recommendation-card [recommendation]="item" [showCandidate]="false">
-                @if (item.status === 'APPROVED') {
+                @if (item.keptAfterDispute) {
+                  <span class="hint">You contested it, an agent decided to keep it</span>
+                } @else if (item.status === 'APPROVED') {
                   <button matButton (click)="dispute(item)">Contest</button>
                 }
               </app-recommendation-card>
@@ -44,7 +46,11 @@
           @if (found.ready()) {
             <div class="stack">
               @for (item of found.data(); track item.id) {
-                <app-recommendation-card [recommendation]="item" [showCandidate]="false" />
+                <app-recommendation-card
+                  [recommendation]="item"
+                  [showCandidate]="false"
+                  [showStatus]="false"
+                />
               } @empty {
                 <app-empty-state
                   icon="person_search"
@@ -64,7 +70,7 @@
       @if (written.ready()) {
         <div class="stack">
           @for (item of written.data(); track item.id) {
-            <app-recommendation-card [recommendation]="item" />
+            <app-recommendation-card [recommendation]="item" [showAuthor]="false" />
           } @empty {
             <app-empty-state
               icon="edit_note"

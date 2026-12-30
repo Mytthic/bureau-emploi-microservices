@@ -83,6 +83,14 @@ class CompanyDirectoryTest {
 	}
 
 	@Test
+	void givesTheNameButNeverFailsForIt() {
+		assertThat(companies.nameOf(TECH_SOLUTIONS)).isPresent();
+		assertThat(companies.nameOf(UUID.randomUUID())).isEmpty();
+		answer = 503;
+		assertThat(companies.nameOf(TECH_SOLUTIONS)).isEmpty();
+	}
+
+	@Test
 	void refusesAnUnknownCompany() {
 		assertThatThrownBy(() -> companies.requireCompany(UUID.randomUUID())).isInstanceOf(NotFoundException.class);
 	}

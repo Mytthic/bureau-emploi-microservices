@@ -14,11 +14,14 @@
         <mat-card-content>
           <div class="item-head">
             <h2 class="item-title"><app-candidate-name [id]="item.candidateId" /></h2>
-            <app-status-badge class="push-right" [status]="item.status" />
+            <app-status-badge class="push-right" [status]="statusOf(item)" />
           </div>
           <div class="meta">
             <span>Company: <app-company-name [id]="item.recruiterId" /></span>
             <span>Opened on {{ item.createdAt | date: 'mediumDate' }}</span>
+            @if (item.agentName) {
+              <span>In charge: {{ item.agentName }}</span>
+            }
             @if (item.hireConfirmedAt) {
               <span>Hire confirmed on {{ item.hireConfirmedAt | date: 'mediumDate' }}</span>
             }
@@ -30,12 +33,13 @@
             <div class="item-actions">
               @if (canWork(item)) {
                 @if (item.status === 'PENDING_CONFIRMATION') {
+                  <button matButton (click)="notStarted(item)">Did not start</button>
                   <button matButton="filled" (click)="confirmHire(item)">Confirm the hire</button>
                 } @else {
                   <button matButton="tonal" (click)="close(item)">Close</button>
                 }
               } @else if (isAgent) {
-                <span class="hint">Handled by another agent</span>
+                <span class="hint">Only the agent in charge can work on it</span>
               }
             </div>
           }

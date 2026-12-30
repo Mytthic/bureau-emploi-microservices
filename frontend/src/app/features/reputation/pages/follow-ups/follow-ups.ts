@@ -6,7 +6,7 @@ import { AuthService } from '@core/auth/auth.service';
 import { Role } from '@core/auth/roles';
 import { NotificationService } from '@shared/services/notification.service';
 import { EmptyState, PageHeader, StatusBadge } from '@shared/ui';
-import { FollowUp } from '../../models/follow-up.model';
+import { FollowUp, followUpStatus } from '../../models/follow-up.model';
 import { AgentSession } from '../../services/agent-session';
 import { ALL, matches, withCounts } from '../../services/filters';
 import { Loader } from '../../services/loader';
@@ -16,6 +16,7 @@ import { CandidateName, CompanyName, FormDialogService, LoadArea, StatusFilter }
 /**
  * AGENT_MEDIATION: the people followed after being hired. ADMIN: read only.
  * A follow-up opens by itself when a company accepts an application (RabbitMQ event of MS3).
+ *   PENDING_CONFIRMATION -> "Did not start" -> CLOSED
  *   PENDING_CONFIRMATION -> "Confirm the hire" -> ACTIVE -> "Close" -> CLOSED
  */
 @Component({
@@ -46,6 +47,7 @@ export class FollowUps implements OnInit {
   protected readonly selected = linkedSignal(() => this.filter() ?? ALL);
 
   protected readonly isAgent = inject(AuthService).hasRole(Role.AGENT_MEDIATION);
+  protected readonly statusOf = followUpStatus;
   protected readonly followUps = new Loader<FollowUp[]>([]);
 
   protected readonly visible = computed(() =>
@@ -86,6 +88,19 @@ export class FollowUps implements OnInit {
         submit: (v) => this.api.confirmHire(item.id, v['notes'] as string | undefined),
       })
       .subscribe(() => this.done('Hire confirmed, the follow-up is active'));
+  }
+
+  protected notStarted(item: FollowUp): void {
+    this.forms
+      .open({
+        title: 'This person did not start?',
+        message: 'The follow-up is closed because the person never came to work. This is final.',
+        fields: [{ key: 'notes', label: 'Notes (optional)', type: 'textarea', maxLength: 2000 }],
+        confirmText: 'Did not start',
+        danger: true,
+        submit: (v) => this.api.notStarted(item.id, v['notes'] as string | undefined),
+      })
+      .subscribe(() => this.done('Follow-up closed: the person did not start'));
   }
 
   protected close(item: FollowUp): void {

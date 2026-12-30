@@ -16,23 +16,30 @@
   }
 </app-page-header>
 
-<div class="search-row">
-  <app-company-picker [control]="picker" (picked)="open($event)" />
-</div>
+<p class="privacy">
+  <mat-icon aria-hidden="true">{{ isStaff ? 'visibility' : 'shield_person' }}</mat-icon>
+  {{
+    isStaff
+      ? 'Only agents and administrators see the names. Everybody else reads "Anonymous".'
+      : 'Names are hidden to protect the employees.'
+  }}
+</p>
+
+@if (companyId()) {
+  <a class="back" matButton routerLink="." [queryParams]="{ company: 'all' }">
+    <mat-icon>arrow_back</mat-icon> All companies
+  </a>
+}
 
 @if (isMyCompany() && !companies.loading() && !companies.nameOf(companyId())) {
   <p class="note">
-    Candidates cannot find your company yet. Complete your profile on the
-    <a routerLink="/jobs">jobs page</a>, then an administrator verifies it.
+    Candidates cannot find your company yet. Fill in your company in
+    <a routerLink="/account/profile">My profile</a>, then an administrator verifies it.
   </p>
 }
 
 @if (!companyId()) {
-  <app-empty-state
-    icon="apartment"
-    title="Choose a company"
-    message="Type the name of a company to read its reviews."
-  />
+  <app-company-list />
 } @else {
   <app-load-area [loader]="reviews" (retry)="load()" />
   @if (reviews.ready()) {
@@ -52,9 +59,16 @@
       </div>
       <div class="stack">
         @for (review of reviews.data(); track review.id) {
-          <app-review-card [review]="review" [showCompany]="false">
+          <app-review-card
+            [review]="review"
+            [showCompany]="false"
+            [showStatus]="false"
+            [showDetails]="false"
+          >
             @if (isMyCompany()) {
-              @if (review.status === 'PUBLISHED') {
+              @if (review.keptAfterDispute) {
+                <span class="hint">You contested it, an agent decided to keep it</span>
+              } @else if (review.status === 'PUBLISHED') {
                 <button matButton (click)="dispute(review)">Contest</button>
               }
               <button matButton="tonal" (click)="reply(review)">

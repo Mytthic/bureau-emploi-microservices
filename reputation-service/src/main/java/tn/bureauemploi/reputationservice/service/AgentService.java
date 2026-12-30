@@ -23,9 +23,11 @@ import tn.bureauemploi.reputationservice.repository.MediationAgentRepository;
 public class AgentService {
 
 	private final MediationAgentRepository agents;
+	private final OpenCases openCases;
 
-	public AgentService(MediationAgentRepository agents) {   // dependency injection by constructor
+	public AgentService(MediationAgentRepository agents, OpenCases openCases) {   // dependency injection by constructor
 		this.agents = agents;
+		this.openCases = openCases;
 	}
 
 	/** The logged-in agent creates her own profile. Only one profile per Keycloak account. */
@@ -35,37 +37,57 @@ public class AgentService {
 		}
 		MediationAgent agent = new MediationAgent();
 		agent.setKeycloakUserId(keycloakUserId);
-		agent.setFirstName(request.firstName());
-		agent.setLastName(request.lastName());
-		agent.setSpecialty(request.specialty());
-		return AgentMapper.toResponse(agents.save(agent));
+		copy(request, agent);
+		return response(agents.save(agent));
+	}
+
+	/** The logged-in agent changes her own profile. "active" does not change: only the admin decides it. */
+	public AgentResponse updateMyProfile(UUID keycloakUserId, AgentRequest request) {
+		MediationAgent agent = findByKeycloakUserId(keycloakUserId);
+		copy(request, agent);
+		return response(agent);   // no save(): JPA saves the changes of a loaded entity
 	}
 
 	@Transactional(readOnly = true)
 	public AgentResponse getMyProfile(UUID keycloakUserId) {
-		return AgentMapper.toResponse(findByKeycloakUserId(keycloakUserId));
+		return response(findByKeycloakUserId(keycloakUserId));
 	}
 
 	/** All agents, or only active / inactive ones if "active" is given. */
 	@Transactional(readOnly = true)
 	public List<AgentResponse> findAll(Boolean active) {
 		List<MediationAgent> list = (active == null) ? agents.findAll() : agents.findByActive(active);
-		return list.stream().map(AgentMapper::toResponse).toList();
+		return list.stream().map(this::response).toList();
 	}
 
 	@Transactional(readOnly = true)
 	public AgentResponse findById(UUID id) {
-		return AgentMapper.toResponse(agents.findById(id)
-				.orElseThrow(() -> new NotFoundException("Agent " + id + " not found")));
+		return response(get(id));
 	}
 
 	/** ADMIN activates or deactivates an agent. */
 	public AgentResponse setActive(UUID id, boolean active) {
-		MediationAgent agent = agents.findById(id)
-				.orElseThrow(() -> new NotFoundException("Agent " + id + " not found"));
+		MediationAgent agent = get(id);
+		if (active && !agent.isAccountActive()) {
+			throw new ConflictException("The account of this agent is closed or blocked");
+		}
 		agent.setActive(active);
 		// no save() needed: inside a transaction, JPA saves the changes of a loaded entity automatically
-		return AgentMapper.toResponse(agent);
+		return response(agent);
+	}
+
+	/** ADMIN gives all the open cases of an agent to another one. */
+	public AgentResponse transfer(UUID adminKeycloakId, UUID fromId, UUID toId) {
+		MediationAgent from = get(fromId);
+		MediationAgent to = get(toId);
+		if (from.getId().equals(to.getId())) {
+			throw new ConflictException("Choose another agent");
+		}
+		if (!to.isActive() || !to.isAccountActive()) {
+			throw new ConflictException("This agent is not active");
+		}
+		openCases.move(from, to, adminKeycloakId);
+		return response(from);
 	}
 
 	/**
@@ -79,6 +101,20 @@ public class AgentService {
 			throw new ConflictException("Your agent profile is deactivated");
 		}
 		return agent;
+	}
+
+	private MediationAgent get(UUID id) {
+		return agents.findById(id).orElseThrow(() -> new NotFoundException("Agent " + id + " not found"));
+	}
+
+	private AgentResponse response(MediationAgent agent) {
+		return AgentMapper.toResponse(agent, openCases.count(agent.getId()));
+	}
+
+	private static void copy(AgentRequest request, MediationAgent agent) {
+		agent.setFirstName(request.firstName().trim());
+		agent.setLastName(request.lastName().trim());
+		agent.setSpecialty(request.specialty());
 	}
 
 	private MediationAgent findByKeycloakUserId(UUID keycloakUserId) {

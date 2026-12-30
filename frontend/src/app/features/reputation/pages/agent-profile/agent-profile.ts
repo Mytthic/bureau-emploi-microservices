@@ -1,21 +1,19 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { NotificationService } from '@shared/services/notification.service';
 import { EmptyState, PageHeader } from '@shared/ui';
-import { Agent, AgentCreate } from '../../models/agent.model';
+import { Agent } from '../../models/agent.model';
 import { AgentSession } from '../../services/agent-session';
 import { Loader } from '../../services/loader';
-import { ReputationApi } from '../../services/reputation.api';
-import { FormDialogService, LoadArea } from '../../ui';
+import { LoadArea } from '../../ui';
 
 /**
  * AGENT_MEDIATION without an active profile arrives here (see agentProfileGuard):
- * either to create the profile the first time, or because the admin deactivated it.
+ * either to go and create it in "My profile" the first time, or because the admin deactivated it.
  */
 @Component({
   selector: 'app-agent-profile',
-  imports: [MatButtonModule, PageHeader, EmptyState, LoadArea],
+  imports: [RouterLink, MatButtonModule, PageHeader, EmptyState, LoadArea],
   template: `
     <app-page-header title="My agent profile" icon="badge" />
     <app-load-area [loader]="loader" (retry)="load()" />
@@ -41,16 +39,12 @@ import { FormDialogService, LoadArea } from '../../ui';
         title="Welcome! Create your agent profile first"
         message="You need it once, before you can work on reviews and complaints."
       >
-        <button matButton="filled" (click)="create()">Create my profile</button>
+        <a matButton="filled" routerLink="/account/profile">Create my profile</a>
       </app-empty-state>
     }
   `,
 })
 export class AgentProfile implements OnInit {
-  private readonly api = inject(ReputationApi);
-  private readonly forms = inject(FormDialogService);
-  private readonly notify = inject(NotificationService);
-  private readonly router = inject(Router);
   protected readonly session = inject(AgentSession);
 
   protected readonly loader = new Loader<Agent | null>(null);
@@ -61,30 +55,5 @@ export class AgentProfile implements OnInit {
 
   protected load(): void {
     this.loader.load(this.session.load());
-  }
-
-  protected create(): void {
-    this.forms
-      .open<Agent>({
-        title: 'Create my profile',
-        fields: [
-          { key: 'firstName', label: 'First name', type: 'text', required: true, maxLength: 100 },
-          { key: 'lastName', label: 'Last name', type: 'text', required: true, maxLength: 100 },
-          {
-            key: 'specialty',
-            label: 'Specialty (optional)',
-            type: 'text',
-            maxLength: 150,
-            hint: 'Example: working conditions',
-          },
-        ],
-        confirmText: 'Create',
-        submit: (v) => this.api.createMyAgentProfile(v as unknown as AgentCreate),
-      })
-      .subscribe((agent) => {
-        this.session.profile.set(agent);
-        this.notify.success('Profile created');
-        this.router.navigateByUrl('/reputation');
-      });
   }
 }

@@ -11,11 +11,12 @@ import {
   MediationAction,
   MediationActionCreate,
 } from '../models/complaint.model';
-import { FollowUp, FollowUpStatus } from '../models/follow-up.model';
+import { FollowUp, FollowUpStatus, MyFollowUp } from '../models/follow-up.model';
 import {
   Recommendation,
   RecommendationCreate,
   RecommendationView,
+  SignedRecommendation,
 } from '../models/recommendation.model';
 import {
   CompanyReview,
@@ -23,6 +24,7 @@ import {
   PublicReview,
   ReviewCreate,
   ReviewModeration,
+  VisibleReview,
 } from '../models/review.model';
 
 /**
@@ -46,8 +48,13 @@ export class ReputationApi {
     return this.api.post('/api/reviews', body);
   }
 
-  /** Any logged-in user: the visible reviews of one company. */
-  companyReviews(recruiterId: string): Observable<PublicReview[]> {
+  /** CANDIDAT: correct my review while it is waiting, or after a refusal. */
+  updateReview(id: string, body: Omit<ReviewCreate, 'recruiterId'>): Observable<CompanyReview> {
+    return this.api.put(`/api/reviews/${id}`, body);
+  }
+
+  /** Public: the visible reviews of one company. */
+  companyReviews(recruiterId: string): Observable<VisibleReview[]> {
     return this.list(`/api/reviews/company/${recruiterId}`);
   }
 
@@ -74,7 +81,7 @@ export class ReputationApi {
   // ---------------------------------------------------------------- recommendations
 
   /** CANDIDAT: the recommendations about me. */
-  recommendationsAboutMe(): Observable<RecommendationView[]> {
+  recommendationsAboutMe(): Observable<SignedRecommendation[]> {
     return this.list('/api/recommendations/me');
   }
 
@@ -84,7 +91,7 @@ export class ReputationApi {
   }
 
   /** RECRUTEUR, AGENT_MEDIATION, ADMIN: the approved recommendations of a candidate. */
-  recommendationsOf(candidateId: string): Observable<RecommendationView[]> {
+  recommendationsOf(candidateId: string): Observable<SignedRecommendation[]> {
     return this.list(`/api/recommendations/candidate/${candidateId}`);
   }
 
@@ -176,7 +183,7 @@ export class ReputationApi {
   // ---------------------------------------------------------------- follow-ups after hiring
 
   /** CANDIDAT: my follow-ups. */
-  myFollowUps(): Observable<FollowUp[]> {
+  myFollowUps(): Observable<MyFollowUp[]> {
     return this.list('/api/follow-ups/me');
   }
 
@@ -187,6 +194,11 @@ export class ReputationApi {
 
   confirmHire(id: string, notes?: string): Observable<FollowUp> {
     return this.api.post(`/api/follow-ups/${id}/confirm-hire`, { notes });
+  }
+
+  /** The person never started the job: the follow-up is closed. */
+  notStarted(id: string, notes?: string): Observable<FollowUp> {
+    return this.api.post(`/api/follow-ups/${id}/not-started`, { notes });
   }
 
   closeFollowUp(id: string, notes?: string): Observable<FollowUp> {
@@ -205,9 +217,19 @@ export class ReputationApi {
     return this.api.post('/api/agents/me', body);
   }
 
+  /** AGENT_MEDIATION: change my own profile. */
+  updateMyAgentProfile(body: AgentCreate): Observable<Agent> {
+    return this.api.put('/api/agents/me', body);
+  }
+
   /** ADMIN. */
   setAgentActive(id: string, active: boolean): Observable<Agent> {
     return this.api.patch(`/api/agents/${id}/active`, { active });
+  }
+
+  /** ADMIN: give all the open cases of an agent to another one. */
+  transferCases(fromAgentId: string, agentId: string): Observable<Agent> {
+    return this.api.post(`/api/agents/${fromAgentId}/transfer`, { agentId });
   }
 
   /** AGENT_MEDIATION: what is waiting for me. */

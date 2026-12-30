@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -50,9 +51,10 @@ public class RecommendationController {
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	@PreAuthorize("hasAnyRole('CANDIDAT','RECRUTEUR')")
-	public RecommendationResponse create(@AuthenticationPrincipal Jwt jwt,
+	public RecommendationResponse create(@AuthenticationPrincipal Jwt jwt, Authentication auth,
 			@Valid @RequestBody RecommendationRequest request) {
-		return service.create(CurrentUser.id(jwt), request);
+		return service.create(CurrentUser.id(jwt), CurrentUser.fullName(jwt),
+				CurrentUser.hasRole(auth, "RECRUTEUR"), request);
 	}
 
 	@GetMapping("/written")

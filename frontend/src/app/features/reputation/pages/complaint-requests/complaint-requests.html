@@ -20,6 +20,9 @@
             <span>Candidate: <app-candidate-name [id]="request.requesterKeycloakId" /></span>
             <span>Company: <app-company-name [id]="request.targetRecruiterId" /></span>
             <span>{{ request.createdAt | date: 'mediumDate' }}</span>
+            @if (request.agentName) {
+              <span>In charge: {{ request.agentName }}</span>
+            }
             @if (request.followUpId) {
               <span>Linked to a follow-up after hiring</span>
             }
@@ -40,7 +43,7 @@
                 <button matButton (click)="refuse(request)">Refuse</button>
                 <button matButton="filled" (click)="accept(request)">Accept</button>
               } @else if (isAgent) {
-                <span class="hint">Handled by another agent</span>
+                <span class="hint">Only the agent in charge can decide</span>
               }
             }
             @if (request.complaintId && (isAdmin || session.isInCharge(request))) {

@@ -23,7 +23,7 @@ public enum ReviewStatus {
 			case PENDING   -> Set.of(PUBLISHED, REJECTED).contains(next);
 			case PUBLISHED -> next == DISPUTED;
 			case DISPUTED  -> Set.of(PUBLISHED, REJECTED).contains(next);
-			case REJECTED  -> false;   // final status
+			case REJECTED  -> next == PENDING;   // the author corrected it
 		};
 	}
 }

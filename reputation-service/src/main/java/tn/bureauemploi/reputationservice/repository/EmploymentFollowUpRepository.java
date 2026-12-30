@@ -1,5 +1,6 @@
 package tn.bureauemploi.reputationservice.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -20,6 +21,14 @@ public interface EmploymentFollowUpRepository extends JpaRepository<EmploymentFo
 	List<EmploymentFollowUp> findByStatusOrderByCreatedAtAsc(FollowUpStatus status);
 
 	List<EmploymentFollowUp> findAllByOrderByCreatedAtDesc();
+
+	/** The follow-ups of several candidates, in one query (who really worked where?). */
+	List<EmploymentFollowUp> findByCandidateIdIn(Collection<UUID> candidateIds);
+
+	/** The follow-ups an agent still has to finish. */
+	List<EmploymentFollowUp> findByAgent_IdAndStatusNot(UUID agentId, FollowUpStatus status);
+
+	long countByAgent_IdAndStatusNot(UUID agentId, FollowUpStatus status);
 
 	long countByStatus(FollowUpStatus status);
 

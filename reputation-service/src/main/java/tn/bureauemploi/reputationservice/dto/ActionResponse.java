@@ -13,5 +13,7 @@ public record ActionResponse(
 		String description,
 		LocalDateTime actionDate,
 		String outcome,
-		UUID agentKeycloakId) {
+		UUID agentKeycloakId,
+		/** Null: the action was written by the administrator. */
+		String agentName) {
 }

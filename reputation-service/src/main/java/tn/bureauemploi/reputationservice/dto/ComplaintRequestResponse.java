@@ -21,7 +21,11 @@ public record ComplaintRequestResponse(
 		String rejectionReason,
 		UUID followUpId,
 		UUID agentId,
+		String agentName,
 		LocalDateTime createdAt,
 		UUID complaintId,
-		ComplaintStatus complaintStatus) {
+		ComplaintStatus complaintStatus,
+		/** How it ended (or why it was escalated). Only for the candidate, null in the list of the agents. */
+		String resolution,
+		String escalatedTo) {
 }

@@ -20,5 +20,6 @@ public record ComplaintResponse(
 		UUID targetRecruiterId,
 		String subject,
 		UUID agentId,
+		String agentName,
 		UUID followUpId) {
 }

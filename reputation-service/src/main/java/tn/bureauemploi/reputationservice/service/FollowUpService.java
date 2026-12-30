@@ -3,7 +3,9 @@ package tn.bureauemploi.reputationservice.service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,7 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.bureauemploi.reputationservice.client.IdentityLookup;
 import tn.bureauemploi.reputationservice.dto.FollowUpRequest;
 import tn.bureauemploi.reputationservice.dto.FollowUpResponse;
+import tn.bureauemploi.reputationservice.dto.MyFollowUpResponse;
 import tn.bureauemploi.reputationservice.dto.NotesRequest;
+import tn.bureauemploi.reputationservice.entity.CompanyReview;
 import tn.bureauemploi.reputationservice.entity.EmploymentFollowUp;
 import tn.bureauemploi.reputationservice.entity.MediationAgent;
 import tn.bureauemploi.reputationservice.enums.FollowUpStatus;
@@ -19,6 +23,7 @@ import tn.bureauemploi.reputationservice.exception.ConflictException;
 import tn.bureauemploi.reputationservice.exception.ForbiddenException;
 import tn.bureauemploi.reputationservice.exception.NotFoundException;
 import tn.bureauemploi.reputationservice.mapper.FollowUpMapper;
+import tn.bureauemploi.reputationservice.repository.CompanyReviewRepository;
 import tn.bureauemploi.reputationservice.repository.EmploymentFollowUpRepository;
 
 /**
@@ -27,6 +32,7 @@ import tn.bureauemploi.reputationservice.repository.EmploymentFollowUpRepository
  *   PENDING_CONFIRMATION  (application ACCEPTED in MS3, but that does NOT prove the real hire)
  *        -> confirm-hire -> ACTIVE (hireConfirmedAt is set, Nadia follows the person)
  *        -> close        -> CLOSED
+ *   PENDING_CONFIRMATION -> not-started -> CLOSED without hireConfirmedAt (the person never started)
  *
  * Rule from the spec: "Application ACCEPTED n'atteste pas l'embauche effective;
  * vérifier hireConfirmedAt avant suivi actif."
@@ -38,12 +44,14 @@ public class FollowUpService {
 	private final EmploymentFollowUpRepository followUps;
 	private final AgentService agentService;
 	private final IdentityLookup identity;
+	private final CompanyReviewRepository reviews;
 
 	public FollowUpService(EmploymentFollowUpRepository followUps, AgentService agentService,
-			IdentityLookup identity) {
+			IdentityLookup identity, CompanyReviewRepository reviews) {
 		this.followUps = followUps;
 		this.agentService = agentService;
 		this.identity = identity;
+		this.reviews = reviews;
 	}
 
 	/** Nadia opens a follow-up by hand; she is the agent in charge. */
@@ -87,9 +95,11 @@ public class FollowUpService {
 
 	/** The candidate sees his own follow-ups (to link a complaint request to one). */
 	@Transactional(readOnly = true)
-	public List<FollowUpResponse> mine(UUID keycloakUserId) {
+	public List<MyFollowUpResponse> mine(UUID keycloakUserId) {
+		Set<UUID> reviewed = reviews.findByAuthorKeycloakIdOrderByCreatedAtDesc(keycloakUserId).stream()
+				.map(CompanyReview::getRecruiterId).collect(Collectors.toSet());
 		return followUps.findByCandidateIdOrderByCreatedAtDesc(identity.candidateIdOf(keycloakUserId))
-				.stream().map(FollowUpMapper::toResponse).toList();
+				.stream().map(f -> FollowUpMapper.toMine(f, reviewed.contains(f.getRecruiterId()))).toList();
 	}
 
 	/** Nadia checked that the person really started the job: the follow-up becomes ACTIVE. */
@@ -102,6 +112,22 @@ public class FollowUpService {
 		requireInCharge(f, agent);
 		moveTo(f, FollowUpStatus.ACTIVE);
 		f.setHireConfirmedAt(LocalDateTime.now());
+		addNotes(f, body);
+		return FollowUpMapper.toResponse(f);
+	}
+
+	/** The company accepted, but the person never came to work: nothing to follow. */
+	public FollowUpResponse notStarted(UUID agentKeycloakId, UUID id, NotesRequest body) {
+		MediationAgent agent = agentService.requireActiveAgent(agentKeycloakId);
+		EmploymentFollowUp f = get(id);
+		if (f.getAgent() == null) {
+			f.setAgent(agent);
+		}
+		requireInCharge(f, agent);
+		if (f.getStatus() != FollowUpStatus.PENDING_CONFIRMATION) {
+			throw new ConflictException("The hire is already confirmed, or this follow-up is closed");
+		}
+		f.setStatus(FollowUpStatus.CLOSED);
 		addNotes(f, body);
 		return FollowUpMapper.toResponse(f);
 	}

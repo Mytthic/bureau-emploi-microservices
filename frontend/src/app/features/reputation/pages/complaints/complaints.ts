@@ -34,7 +34,9 @@ export class Complaints implements OnInit {
   private readonly api = inject(ReputationApi);
 
   protected readonly isAdmin = inject(AuthService).hasRole(Role.ADMIN);
-  protected readonly columns = ['subject', 'type', 'status', 'openedAt', 'open'];
+  protected readonly columns = this.isAdmin
+    ? ['subject', 'type', 'agent', 'status', 'openedAt', 'open']
+    : ['subject', 'type', 'status', 'openedAt', 'open'];
 
   protected readonly complaints = new Loader<Complaint[]>([]);
   protected readonly filter = signal(ALL);

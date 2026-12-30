@@ -16,7 +16,7 @@ Manages **reviews**, **recommendations**, **follow-ups**, **complaint requests**
 | Nadia's dashboard (what is waiting for her) | `GET /api/mediation/dashboard` | AGENT_MEDIATION |
 | OpenFeign | calls job-service (`GET /api/recruiters/companies`) to check that a company exists before saving a review or a request for help. job-service stopped: answer 503 | see `client/CompanyDirectory.java` |
 | OpenFeign | calls candidate-service (`GET /api/candidates/names`) to check that a candidate exists before saving a recommendation. candidate-service stopped: answer 503 | see `client/CandidateDirectory.java` |
-| RabbitMQ | listens `application.accepted`, publishes `complaint.opened` | see [EVENTS.md](EVENTS.md) |
+| RabbitMQ | listens `application.accepted`, `user.updated` and `user.deleted`, publishes `complaint.opened` | see [EVENTS.md](EVENTS.md) |
 
 - Design decisions, tables, statuses and the full endpoint list: [DESIGN.md](DESIGN.md)
 - Events contract (RabbitMQ): [EVENTS.md](EVENTS.md)
@@ -50,7 +50,8 @@ Paths the gateway sends to your service (`config-repo/api-gateway.yml`):
 
 Public without a token (rule in the gateway `SecurityConfig`):
 
-- none: every endpoint needs a token
+- `GET /api/reviews/company/{recruiterId}`: the published reviews of a company, without the author
+- `GET /api/reviews/ratings`: the average rating of each company, shown on the job offers
 
 Public only when you call the service directly on 8085 (not through the gateway): `/actuator/health`, `/swagger-ui.html`, `/v3/api-docs`.
 

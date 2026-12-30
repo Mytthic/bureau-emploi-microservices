@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import tn.bureauemploi.reputationservice.client.CandidateDirectory;
+import tn.bureauemploi.reputationservice.client.CompanyDirectory;
 import tn.bureauemploi.reputationservice.client.IdentityLookup;
 import tn.bureauemploi.reputationservice.dto.DisputeRequest;
 import tn.bureauemploi.reputationservice.dto.ModerationRequest;
@@ -40,24 +41,37 @@ public class RecommendationService {
 	private final AgentService agentService;
 	private final IdentityLookup identity;
 	private final CandidateDirectory candidates;
+	private final CompanyDirectory companies;
 
 	public RecommendationService(CandidateRecommendationRepository recommendations,
-			AgentService agentService, IdentityLookup identity, CandidateDirectory candidates) {
+			AgentService agentService, IdentityLookup identity, CandidateDirectory candidates,
+			CompanyDirectory companies) {
 		this.recommendations = recommendations;
 		this.agentService = agentService;
 		this.identity = identity;
 		this.candidates = candidates;
+		this.companies = companies;
 	}
 
-	/** CANDIDAT or RECRUTEUR writes a recommendation about a candidate. */
-	public RecommendationResponse create(UUID authorKeycloakId, RecommendationRequest request) {
+	/**
+	 * CANDIDAT or RECRUTEUR writes a recommendation about a candidate: one per person, except if the
+	 * first one was rejected. It is signed: the name (and the company of a recruiter) are saved with it.
+	 */
+	public RecommendationResponse create(UUID authorKeycloakId, String authorName, boolean recruiter,
+			RecommendationRequest request) {
 		if (request.candidateId().equals(identity.candidateIdOf(authorKeycloakId))) {
 			throw new ConflictException("You cannot recommend yourself");
+		}
+		if (recommendations.existsByAuthorKeycloakIdAndCandidateIdAndStatusNot(authorKeycloakId,
+				request.candidateId(), RecommendationStatus.REJECTED)) {
+			throw new ConflictException("You have already recommended this person");
 		}
 		candidates.requireCandidate(request.candidateId());   // asks MS1
 		CandidateRecommendation r = new CandidateRecommendation();
 		r.setCandidateId(request.candidateId());
 		r.setAuthorKeycloakId(authorKeycloakId);
+		r.setAuthorName(authorName);
+		r.setAuthorCompany(recruiter ? companies.nameOf(authorKeycloakId).orElse(null) : null);
 		r.setProfessionalRelationship(request.professionalRelationship());
 		r.setContent(request.content());
 		return RecommendationMapper.toFull(recommendations.save(r));
@@ -117,6 +131,9 @@ public class RecommendationService {
 		CandidateRecommendation r = get(id);
 		if (!r.getCandidateId().equals(identity.candidateIdOf(keycloakUserId))) {
 			throw new ForbiddenException("You can only dispute a recommendation about yourself");
+		}
+		if (r.getStatus() == RecommendationStatus.APPROVED && r.getDisputeReason() != null) {
+			throw new ConflictException("An agent already checked this recommendation again and decided to keep it");
 		}
 		moveTo(r, RecommendationStatus.DISPUTED);
 		r.setDisputeReason(request.reason());

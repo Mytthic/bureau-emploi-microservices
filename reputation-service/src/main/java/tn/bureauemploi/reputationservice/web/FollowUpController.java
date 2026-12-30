@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import jakarta.validation.Valid;
 import tn.bureauemploi.reputationservice.dto.FollowUpRequest;
 import tn.bureauemploi.reputationservice.dto.FollowUpResponse;
+import tn.bureauemploi.reputationservice.dto.MyFollowUpResponse;
 import tn.bureauemploi.reputationservice.dto.NotesRequest;
 import tn.bureauemploi.reputationservice.enums.FollowUpStatus;
 import tn.bureauemploi.reputationservice.security.CurrentUser;
@@ -31,8 +32,9 @@ import tn.bureauemploi.reputationservice.service.FollowUpService;
  *   POST /api/follow-ups                     AGENT_MEDIATION   open a follow-up (PENDING_CONFIRMATION)
  *   GET  /api/follow-ups?status=ACTIVE       AGENT_MEDIATION, ADMIN
  *   GET  /api/follow-ups/{id}                AGENT_MEDIATION, ADMIN
- *   GET  /api/follow-ups/me                  CANDIDAT          my follow-ups
+ *   GET  /api/follow-ups/me                  CANDIDAT          my follow-ups (without the notes of the agents)
  *   POST /api/follow-ups/{id}/confirm-hire   AGENT_MEDIATION   real hire checked -> ACTIVE
+ *   POST /api/follow-ups/{id}/not-started    AGENT_MEDIATION   the person never started -> CLOSED
  *   POST /api/follow-ups/{id}/close          AGENT_MEDIATION   -> CLOSED
  */
 @RestController
@@ -60,7 +62,7 @@ public class FollowUpController {
 
 	@GetMapping("/me")
 	@PreAuthorize("hasRole('CANDIDAT')")
-	public List<FollowUpResponse> mine(@AuthenticationPrincipal Jwt jwt) {
+	public List<MyFollowUpResponse> mine(@AuthenticationPrincipal Jwt jwt) {
 		return service.mine(CurrentUser.id(jwt));
 	}
 
@@ -75,6 +77,13 @@ public class FollowUpController {
 	public FollowUpResponse confirmHire(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
 			@Valid @RequestBody(required = false) NotesRequest body) {   // the body is optional
 		return service.confirmHire(CurrentUser.id(jwt), id, body);
+	}
+
+	@PostMapping("/{id}/not-started")
+	@PreAuthorize("hasRole('AGENT_MEDIATION')")
+	public FollowUpResponse notStarted(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+			@Valid @RequestBody(required = false) NotesRequest body) {
+		return service.notStarted(CurrentUser.id(jwt), id, body);
 	}
 
 	@PostMapping("/{id}/close")

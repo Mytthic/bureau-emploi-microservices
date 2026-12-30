@@ -27,5 +27,9 @@ public interface CandidateRecommendationRepository extends JpaRepository<Candida
 
 	List<CandidateRecommendation> findAllByOrderByCreatedAtDesc();
 
+	/** Has this author already a recommendation about this candidate, except a rejected one? */
+	boolean existsByAuthorKeycloakIdAndCandidateIdAndStatusNot(UUID authorKeycloakId, UUID candidateId,
+			RecommendationStatus status);
+
 	long countByStatusIn(Collection<RecommendationStatus> statuses);
 }

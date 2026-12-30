@@ -23,9 +23,19 @@
           <div class="meta">
             <span>Company: <app-company-name [id]="request.targetRecruiterId" /></span>
             <span>{{ request.createdAt | date: 'mediumDate' }}</span>
+            @if (request.agentName) {
+              <span>Your agent: {{ request.agentName }}</span>
+            }
           </div>
           <p class="user-text">{{ request.description }}</p>
           <div class="note"><strong>Where is my case?</strong>{{ nextStep(request) }}</div>
+          @if (request.resolution) {
+            <div class="note">
+              <strong>{{
+                request.escalatedTo ? 'Sent to: ' + request.escalatedTo : 'How it was resolved'
+              }}</strong>{{ request.resolution }}
+            </div>
+          }
           @if (request.rejectionReason) {
             <div class="note note--problem">
               <strong>Reason of the refusal</strong>{{ request.rejectionReason }}

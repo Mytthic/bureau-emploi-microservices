@@ -10,7 +10,7 @@ import { EmptyState, PageHeader } from '@shared/ui';
 import {
   Recommendation,
   RecommendationCreate,
-  RecommendationView,
+  SignedRecommendation,
 } from '../../models/recommendation.model';
 import { Loader } from '../../services/loader';
 import { ReputationApi } from '../../services/reputation.api';
@@ -44,9 +44,9 @@ export class Recommendations implements OnInit {
   protected readonly isCandidate = this.auth.hasRole(Role.CANDIDAT);
   protected readonly isRecruiter = this.auth.hasRole(Role.RECRUTEUR);
 
-  protected readonly aboutMe = new Loader<RecommendationView[]>([]);
+  protected readonly aboutMe = new Loader<SignedRecommendation[]>([]);
   protected readonly written = new Loader<Recommendation[]>([]);
-  protected readonly found = new Loader<RecommendationView[]>([]);
+  protected readonly found = new Loader<SignedRecommendation[]>([]);
 
   protected readonly search = new FormControl('', { nonNullable: true });
   /** The candidate shown in the "Find a candidate" tab. */
@@ -78,7 +78,8 @@ export class Recommendations implements OnInit {
     this.forms
       .open({
         title: 'Recommend a candidate',
-        message: 'A mediation agent checks it before recruiters can read it.',
+        message:
+          'A mediation agent checks it before recruiters can read it. Your name is shown with it.',
         fields: [
           {
             key: 'candidateId',
@@ -112,11 +113,12 @@ export class Recommendations implements OnInit {
       });
   }
 
-  protected dispute(recommendation: RecommendationView): void {
+  protected dispute(recommendation: SignedRecommendation): void {
     this.forms
       .open({
         title: 'Contest this recommendation',
-        message: 'It is hidden from recruiters until a mediation agent decides.',
+        message:
+          'It is hidden from recruiters until a mediation agent decides. You can contest it only once.',
         fields: [
           { key: 'reason', label: 'Reason', type: 'textarea', required: true, maxLength: 1000 },
         ],

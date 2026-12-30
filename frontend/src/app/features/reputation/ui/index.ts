@@ -4,6 +4,7 @@ export * from './candidate-name';
 export * from './candidate-picker';
 export * from './company-name';
 export * from './company-picker';
+export * from './company-rating';
 export * from './status-filter';
 export * from './form-dialog';
 export * from './form-dialog.service';

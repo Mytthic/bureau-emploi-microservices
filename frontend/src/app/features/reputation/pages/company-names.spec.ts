@@ -89,6 +89,18 @@ describe('the pages show names, not ids', () => {
     expect(page.text()).not.toContain('cannot find your company');
   });
 
+  it('company reviews: a visitor sees all the companies, the best rated first', () => {
+    const page = open(CompanyReviews, '');
+    page.answer('/api/recruiters/companies', [
+      { recruiterId: AHMED, companyName: 'Atlas', companySector: 'Food' },
+      TECH_SOLUTIONS,
+    ]);
+    page.answer('/api/reviews/ratings', [{ recruiterId: SARAH, average: 4, reviews: 2 }]);
+    expect(page.text()).toContain('2 reviews');
+    expect(page.text()).toContain('No reviews yet');
+    expect(page.text().indexOf('TechSolutions')).toBeLessThan(page.text().indexOf('Atlas'));
+  });
+
   it('company reviews: a recruiter without a verified company is told what to do', () => {
     const page = open(CompanyReviews, 'RECRUTEUR');
     page.answer(`/api/reviews/company/${SARAH}`, []);

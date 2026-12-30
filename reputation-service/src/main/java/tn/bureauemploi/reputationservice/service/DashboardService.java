@@ -13,7 +13,6 @@ import tn.bureauemploi.reputationservice.enums.ComplaintStatus;
 import tn.bureauemploi.reputationservice.enums.FollowUpStatus;
 import tn.bureauemploi.reputationservice.enums.RecommendationStatus;
 import tn.bureauemploi.reputationservice.enums.ReviewStatus;
-import tn.bureauemploi.reputationservice.mapper.AgentMapper;
 import tn.bureauemploi.reputationservice.repository.CandidateRecommendationRepository;
 import tn.bureauemploi.reputationservice.repository.CompanyReviewRepository;
 import tn.bureauemploi.reputationservice.repository.ComplaintRepository;
@@ -47,7 +46,7 @@ public class DashboardService {
 		MediationAgent agent = agentService.requireActiveAgent(agentKeycloakId);
 		UUID agentId = agent.getId();
 		return new DashboardResponse(
-				AgentMapper.toResponse(agent),
+				agentService.getMyProfile(agentKeycloakId),
 				reviews.countByStatusIn(List.of(ReviewStatus.PENDING, ReviewStatus.DISPUTED)),
 				recommendations.countByStatusIn(List.of(RecommendationStatus.PENDING, RecommendationStatus.DISPUTED)),
 				requests.countByStatus(ComplaintRequestStatus.SUBMITTED),

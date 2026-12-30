@@ -94,7 +94,7 @@ export class RecommendationModerationPage implements OnInit {
     this.forms
       .open({
         title: 'Reject this recommendation?',
-        message: 'This decision is final. The author can read your note.',
+        message: 'This decision is final. The author reads your note and can write a new one.',
         fields: [
           { key: 'note', label: 'Reason', type: 'textarea', required: true, maxLength: 1000 },
         ],

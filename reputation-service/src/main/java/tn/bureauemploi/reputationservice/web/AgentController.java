@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -21,6 +22,7 @@ import jakarta.validation.Valid;
 import tn.bureauemploi.reputationservice.dto.ActiveRequest;
 import tn.bureauemploi.reputationservice.dto.AgentRequest;
 import tn.bureauemploi.reputationservice.dto.AgentResponse;
+import tn.bureauemploi.reputationservice.dto.TransferRequest;
 import tn.bureauemploi.reputationservice.security.CurrentUser;
 import tn.bureauemploi.reputationservice.service.AgentService;
 
@@ -29,9 +31,11 @@ import tn.bureauemploi.reputationservice.service.AgentService;
  *
  *   POST  /api/agents/me            AGENT_MEDIATION  create my profile
  *   GET   /api/agents/me            AGENT_MEDIATION  see my profile
+ *   PUT   /api/agents/me            AGENT_MEDIATION  change my profile
  *   GET   /api/agents?active=true   AGENT_MEDIATION, ADMIN  list agents
  *   GET   /api/agents/{id}          AGENT_MEDIATION, ADMIN  one agent
  *   PATCH /api/agents/{id}/active   ADMIN            activate / deactivate
+ *   POST  /api/agents/{id}/transfer ADMIN            give the open cases to another agent
  */
 @RestController
 @RequestMapping("/api/agents")
@@ -57,6 +61,13 @@ public class AgentController {
 		return service.getMyProfile(CurrentUser.id(jwt));
 	}
 
+	@PutMapping("/me")
+	@PreAuthorize("hasRole('AGENT_MEDIATION')")
+	public AgentResponse updateMyProfile(@AuthenticationPrincipal Jwt jwt,
+			@Valid @RequestBody AgentRequest request) {
+		return service.updateMyProfile(CurrentUser.id(jwt), request);
+	}
+
 	@GetMapping
 	@PreAuthorize("hasAnyRole('AGENT_MEDIATION','ADMIN')")
 	public List<AgentResponse> findAll(@RequestParam(required = false) Boolean active) {
@@ -73,5 +84,12 @@ public class AgentController {
 	@PreAuthorize("hasRole('ADMIN')")
 	public AgentResponse setActive(@PathVariable UUID id, @Valid @RequestBody ActiveRequest request) {
 		return service.setActive(id, request.active());
+	}
+
+	@PostMapping("/{id}/transfer")
+	@PreAuthorize("hasRole('ADMIN')")
+	public AgentResponse transfer(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+			@Valid @RequestBody TransferRequest request) {
+		return service.transfer(CurrentUser.id(jwt), id, request.agentId());
 	}
 }

@@ -26,14 +26,11 @@ const CANDIDATE = { canActivate: [authGuard], data: { roles: [Role.CANDIDAT] } }
 
 /** MS5 reputation-service: the pages of this feature (all under /reputation). */
 export const REPUTATION_ROUTES: Routes = [
+  // ---- everybody, even a visitor
+  { path: 'company-reviews', component: CompanyReviews, title: 'Company reviews' },
+
   // ---- any logged-in user
   { path: '', component: ReputationHome, canActivate: [authGuard, agentProfileGuard] },
-  {
-    path: 'company-reviews',
-    component: CompanyReviews,
-    canActivate: [authGuard],
-    title: 'Company reviews',
-  },
 
   // ---- candidate and recruiter
   { path: 'my-reviews', component: MyReviews, ...CANDIDATE, title: 'My reviews' },

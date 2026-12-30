@@ -4,6 +4,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -56,6 +57,31 @@ class AgentControllerTest {
 		mvc.perform(post("/api/agents/me").with(user(nadia, "AGENT_MEDIATION"))
 				.contentType(MediaType.APPLICATION_JSON).content(NADIA_BODY))
 			.andExpect(status().isConflict());
+	}
+
+	@Test
+	void agentChangesHerProfileButNotTheActiveFlag() throws Exception {
+		UUID nadia = UUID.randomUUID();
+		String body = "{\"firstName\":\" Nadia \",\"lastName\":\"Trabelsi\",\"specialty\":\"Salaries\",\"active\":false}";
+
+		// no profile yet -> 404
+		mvc.perform(put("/api/agents/me").with(user(nadia, "AGENT_MEDIATION"))
+				.contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isNotFound());
+
+		mvc.perform(post("/api/agents/me").with(user(nadia, "AGENT_MEDIATION"))
+				.contentType(MediaType.APPLICATION_JSON).content(NADIA_BODY));
+		mvc.perform(put("/api/agents/me").with(user(nadia, "AGENT_MEDIATION"))
+				.contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.firstName").value("Nadia"))
+			.andExpect(jsonPath("$.lastName").value("Trabelsi"))
+			.andExpect(jsonPath("$.specialty").value("Salaries"))
+			.andExpect(jsonPath("$.active").value(true));
+
+		mvc.perform(put("/api/agents/me").with(user(nadia, "CANDIDAT"))
+				.contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isForbidden());
 	}
 
 	@Test

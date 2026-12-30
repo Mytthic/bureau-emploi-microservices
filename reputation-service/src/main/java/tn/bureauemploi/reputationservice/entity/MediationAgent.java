@@ -40,6 +40,10 @@ public class MediationAgent {
 	/** e.g. "Working conditions", "Discrimination"... */
 	private String specialty;
 
+	/** False when the account was deleted, blocked, or is no longer a mediation agent (event of MS0). */
+	@Column(nullable = false, columnDefinition = "boolean default true not null")
+	private boolean accountActive = true;
+
 	/** An inactive agent can no longer be assigned new cases (ADMIN can switch it). */
 	@Column(nullable = false)
 	private boolean active = true;

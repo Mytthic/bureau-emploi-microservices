@@ -549,8 +549,8 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gateway_url}}/api/reviews/company/{{$guid}}",
-            "description": "Security check: every MS5 endpoint needs a token.",
+            "url": "{{gateway_url}}/api/reviews/me",
+            "description": "Security check: the private MS5 endpoints need a token.",
             "auth": {
               "type": "noauth"
             }

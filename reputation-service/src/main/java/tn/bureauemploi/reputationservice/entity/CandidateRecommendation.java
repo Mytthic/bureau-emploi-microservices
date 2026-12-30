@@ -45,6 +45,12 @@ public class CandidateRecommendation {
 	@Column(nullable = false)
 	private UUID authorKeycloakId;
 
+	/** Name of the author, copied from their token when they write (and when they change it). */
+	private String authorName;
+
+	/** Company of the author, if they are a recruiter. */
+	private String authorCompany;
+
 	/** e.g. "Former manager at TechSolutions (2023-2025)". */
 	@Column(nullable = false)
 	private String professionalRelationship;

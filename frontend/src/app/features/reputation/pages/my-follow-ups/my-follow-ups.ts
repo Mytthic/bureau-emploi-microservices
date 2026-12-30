@@ -1,10 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { EmptyState, PageHeader, StatusBadge } from '@shared/ui';
-import { FollowUp } from '../../models/follow-up.model';
+import { MyFollowUp, followUpStatus } from '../../models/follow-up.model';
 import { ComplaintRequestForm } from '../../services/complaint-request-form';
 import { Loader } from '../../services/loader';
 import { ReputationApi } from '../../services/reputation.api';
@@ -15,6 +15,7 @@ import { CompanyName, LoadArea } from '../../ui';
   selector: 'app-my-follow-ups',
   imports: [
     DatePipe,
+    RouterLink,
     MatButtonModule,
     MatCardModule,
     PageHeader,
@@ -37,10 +38,13 @@ import { CompanyName, LoadArea } from '../../ui';
             <mat-card-content>
               <div class="item-head">
                 <h2 class="item-title">Job at <app-company-name [id]="item.recruiterId" /></h2>
-                <app-status-badge class="push-right" [status]="item.status" />
+                <app-status-badge class="push-right" [status]="statusOf(item)" />
               </div>
               <div class="meta">
                 <span>Opened on {{ item.createdAt | date: 'mediumDate' }}</span>
+                @if (item.agentName) {
+                  <span>Your agent: {{ item.agentName }}</span>
+                }
                 @if (item.hireConfirmedAt) {
                   <span>Hire confirmed on {{ item.hireConfirmedAt | date: 'mediumDate' }}</span>
                 }
@@ -48,9 +52,19 @@ import { CompanyName, LoadArea } from '../../ui';
               @if (item.status === 'PENDING_CONFIRMATION') {
                 <p class="user-text">An agent will check that you have really started this job.</p>
               }
-              @if (item.status === 'ACTIVE') {
+              @if (item.hireConfirmedAt && (!item.reviewed || item.status === 'ACTIVE')) {
                 <div class="item-actions">
-                  <button matButton="tonal" (click)="askForHelp(item)">Report a problem</button>
+                  @if (!item.reviewed) {
+                    <a
+                      matButton
+                      routerLink="/reputation/my-reviews"
+                      [queryParams]="{ reviewCompany: item.recruiterId }"
+                      >Write a review</a
+                    >
+                  }
+                  @if (item.status === 'ACTIVE') {
+                    <button matButton="tonal" (click)="askForHelp(item)">Report a problem</button>
+                  }
                 </div>
               }
             </mat-card-content>
@@ -72,7 +86,8 @@ export class MyFollowUps implements OnInit {
   private readonly form = inject(ComplaintRequestForm);
   private readonly router = inject(Router);
 
-  protected readonly followUps = new Loader<FollowUp[]>([]);
+  protected readonly followUps = new Loader<MyFollowUp[]>([]);
+  protected readonly statusOf = followUpStatus;
 
   ngOnInit(): void {
     this.load();
@@ -82,7 +97,7 @@ export class MyFollowUps implements OnInit {
     this.followUps.load(this.api.myFollowUps());
   }
 
-  protected askForHelp(followUp: FollowUp): void {
+  protected askForHelp(followUp: MyFollowUp): void {
     this.form
       .open(followUp)
       .subscribe(() => this.router.navigateByUrl('/reputation/my-complaint-requests'));

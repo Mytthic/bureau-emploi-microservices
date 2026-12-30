@@ -8,7 +8,12 @@ export const REPUTATION_NAV: NavSection = {
   title: 'Reputation',
   items: [
     { label: 'Reviews & mediation', icon: 'handshake', route: '/reputation' },
-    { label: 'Company reviews', icon: 'apartment', route: '/reputation/company-reviews' },
+    {
+      label: 'Company reviews',
+      icon: 'apartment',
+      route: '/reputation/company-reviews',
+      public: true,
+    },
 
     // Candidates and recruiters
     {

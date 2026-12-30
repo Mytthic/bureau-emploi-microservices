@@ -29,10 +29,14 @@ export interface ComplaintRequest {
   rejectionReason: string | null;
   followUpId: string | null;
   agentId: string | null;
+  agentName: string | null;
   createdAt: string;
   /** Filled once an agent opened the official complaint. */
   complaintId: string | null;
   complaintStatus: ComplaintStatus | null;
+  /** How it ended, or why it was escalated. Only in the list of the candidate. */
+  resolution: string | null;
+  escalatedTo: string | null;
 }
 
 /** Body of POST /api/complaint-requests. */
@@ -57,6 +61,7 @@ export interface Complaint {
   targetRecruiterId: string;
   subject: string;
   agentId: string;
+  agentName: string;
   followUpId: string | null;
 }
 
@@ -69,6 +74,8 @@ export interface MediationAction {
   actionDate: string;
   outcome: string | null;
   agentKeycloakId: string;
+  /** null: written by the administrator. */
+  agentName: string | null;
 }
 
 /** Body of POST /api/complaints/{id}/actions. */

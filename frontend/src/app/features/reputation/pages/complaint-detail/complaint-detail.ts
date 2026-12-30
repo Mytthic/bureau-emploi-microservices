@@ -112,7 +112,7 @@ export class ComplaintDetail implements OnInit {
     this.forms
       .open({
         title: 'Resolve this complaint?',
-        message: 'The complaint will be closed. This is final.',
+        message: 'The complaint will be closed. This is final. The candidate reads your text.',
         fields: [
           {
             key: 'resolution',
@@ -132,7 +132,8 @@ export class ComplaintDetail implements OnInit {
     this.forms
       .open({
         title: 'Escalate this complaint?',
-        message: 'The case goes to a competent authority and is closed here. This is final.',
+        message:
+          'The case goes to a competent authority and is closed here. This is final. The candidate reads your reason.',
         fields: [
           {
             key: 'escalatedTo',

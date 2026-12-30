@@ -1,12 +1,14 @@
 package tn.bureauemploi.reputationservice.web;
 
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.jayway.jsonpath.JsonPath;
 
 import tn.bureauemploi.reputationservice.client.CandidateDirectory;
+import tn.bureauemploi.reputationservice.client.CompanyDirectory;
 import tn.bureauemploi.reputationservice.exception.NotFoundException;
 
 /** Recommendation life cycle: write -> moderate -> read -> dispute. */
@@ -34,6 +37,7 @@ import tn.bureauemploi.reputationservice.exception.NotFoundException;
 class RecommendationControllerTest {
 
 	@Autowired MockMvc mvc;
+	@MockitoBean CompanyDirectory companies;
 	@MockitoBean CandidateDirectory candidates;   // no real call to MS1: every candidate exists
 
 	private final UUID ahmed = UUID.randomUUID();   // candidateId = Keycloak id
@@ -90,6 +94,27 @@ class RecommendationControllerTest {
 		postJson("/api/recommendations/" + id + "/moderate", as(nadia, "AGENT_MEDIATION"),
 				"{\"decision\":\"REJECT\",\"note\":\"Inaccurate\"}")
 			.andExpect(jsonPath("$.status").value("REJECTED"));
+	}
+
+	@Test
+	void oneSignedRecommendationPerPersonAndOneDispute() throws Exception {
+		when(companies.nameOf(sarah)).thenReturn(Optional.of("TechCorp"));
+		String body = "{\"candidateId\":\"" + ahmed + "\",\"professionalRelationship\":\"Manager\",\"content\":\"Reliable\"}";
+		JwtRequestPostProcessor sarahR = jwt().jwt(j -> j.subject(sarah.toString()).claim("name", "Sarah R"))
+				.authorities(new SimpleGrantedAuthority("ROLE_RECRUTEUR"));
+		String id = JsonPath.read(postJson("/api/recommendations", sarahR, body)
+			.andExpect(status().isCreated())
+			.andReturn().getResponse().getContentAsString(), "$.id");
+		postJson("/api/recommendations", sarahR, body).andExpect(status().isConflict());   // twice
+
+		String url = "/api/recommendations/" + id;
+		postJson(url + "/moderate", as(nadia, "AGENT_MEDIATION"), "{\"decision\":\"APPROVE\"}");
+		mvc.perform(get("/api/recommendations/me").with(as(ahmed, "CANDIDAT")))
+			.andExpect(jsonPath("$[0].authorName").value("Sarah R"))
+			.andExpect(jsonPath("$[0].authorCompany").value("TechCorp"));
+		postJson(url + "/dispute", as(ahmed, "CANDIDAT"), "{\"reason\":\"x\"}").andExpect(status().isOk());
+		postJson(url + "/moderate", as(nadia, "AGENT_MEDIATION"), "{\"decision\":\"APPROVE\"}");
+		postJson(url + "/dispute", as(ahmed, "CANDIDAT"), "{\"reason\":\"x\"}").andExpect(status().isConflict());
 	}
 
 	@Test

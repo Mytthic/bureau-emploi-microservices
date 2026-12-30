@@ -1,5 +1,6 @@
 package tn.bureauemploi.reputationservice.client;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Component;
@@ -16,6 +17,17 @@ public class CompanyDirectory {
 
 	public CompanyDirectory(CompanyClient client) {
 		this.client = client;
+	}
+
+	/** The name of the company of this recruiter. Empty if it is unknown or if MS2 does not answer:
+	 *  a recommendation is not refused for that. */
+	public Optional<String> nameOf(UUID recruiterId) {
+		try {
+			return client.companies().stream().filter(c -> recruiterId.equals(c.recruiterId()))
+					.map(CompanyClient.Company::companyName).findFirst();
+		} catch (FeignException e) {
+			return Optional.empty();
+		}
 	}
 
 	/** 404 if the company is unknown or not verified, 503 if MS2 does not answer. */

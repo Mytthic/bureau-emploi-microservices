@@ -6,7 +6,7 @@ import { EmptyState, PageHeader } from '@shared/ui';
 import { CompanyReview, ReviewCreate } from '../../models/review.model';
 import { Loader } from '../../services/loader';
 import { ReputationApi } from '../../services/reputation.api';
-import { FormDialogService, LoadArea, ReviewCard } from '../../ui';
+import { FormDialogService, FormField, LoadArea, ReviewCard } from '../../ui';
 
 /** CANDIDAT: the reviews I wrote, and the form to write a new one. */
 @Component({
@@ -48,14 +48,7 @@ export class MyReviews implements OnInit {
             required: true,
             value: this.reviewCompany() ?? '',
           },
-          { key: 'rating', label: 'Rating', type: 'rating', required: true },
-          {
-            key: 'comment',
-            label: 'Your experience',
-            type: 'textarea',
-            required: true,
-            maxLength: 2000,
-          },
+          ...this.textFields(),
         ],
         confirmText: 'Send the review',
         submit: (v) => this.api.createReview(v as unknown as ReviewCreate),
@@ -64,5 +57,35 @@ export class MyReviews implements OnInit {
         this.notify.success('Review sent. An agent will check it.');
         this.load();
       });
+  }
+
+  protected correct(review: CompanyReview): void {
+    this.forms
+      .open({
+        title: review.status === 'REJECTED' ? 'Correct your review' : 'Edit your review',
+        message: 'A mediation agent checks the new text before publishing it.',
+        fields: this.textFields(review),
+        confirmText: 'Send the review',
+        submit: (v) =>
+          this.api.updateReview(review.id, v as unknown as Omit<ReviewCreate, 'recruiterId'>),
+      })
+      .subscribe(() => {
+        this.notify.success('Review sent. An agent will check it.');
+        this.load();
+      });
+  }
+
+  private textFields(review?: CompanyReview): FormField[] {
+    return [
+      { key: 'rating', label: 'Rating', type: 'rating', required: true, value: review?.rating },
+      {
+        key: 'comment',
+        label: 'Your experience',
+        type: 'textarea',
+        required: true,
+        maxLength: 2000,
+        value: review?.comment,
+      },
+    ];
   }
 }

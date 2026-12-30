@@ -16,5 +16,7 @@ public record RecommendationResponse(
 		String moderationNote,
 		String disputeReason,
 		UUID agentId,
-		LocalDateTime createdAt) {
+		LocalDateTime createdAt,
+		String authorName,
+		String authorCompany) {
 }

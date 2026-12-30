@@ -11,7 +11,13 @@
 @if (reviews.ready()) {
   <div class="stack">
     @for (review of reviews.data(); track review.id) {
-      <app-review-card [review]="review" />
+      <app-review-card [review]="review">
+        @if (review.status === 'PENDING' || review.status === 'REJECTED') {
+          <button matButton="tonal" (click)="correct(review)">
+            {{ review.status === 'REJECTED' ? 'Correct and send again' : 'Edit' }}
+          </button>
+        }
+      </app-review-card>
     } @empty {
       <app-empty-state
         icon="rate_review"

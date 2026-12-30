@@ -2,7 +2,9 @@ package tn.bureauemploi.reputationservice.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,9 +21,11 @@ import tn.bureauemploi.reputationservice.enums.ComplaintStatus;
 import tn.bureauemploi.reputationservice.exception.ConflictException;
 import tn.bureauemploi.reputationservice.exception.ForbiddenException;
 import tn.bureauemploi.reputationservice.exception.NotFoundException;
+import tn.bureauemploi.reputationservice.mapper.AgentMapper;
 import tn.bureauemploi.reputationservice.mapper.ComplaintMapper;
 import tn.bureauemploi.reputationservice.repository.ComplaintRepository;
 import tn.bureauemploi.reputationservice.repository.MediationActionRepository;
+import tn.bureauemploi.reputationservice.repository.MediationAgentRepository;
 
 /**
  * OFFICIAL complaints and the mediation.
@@ -38,12 +42,14 @@ public class ComplaintService {
 	private final ComplaintRepository complaints;
 	private final MediationActionRepository actions;
 	private final AgentService agentService;
+	private final MediationAgentRepository agents;
 
 	public ComplaintService(ComplaintRepository complaints, MediationActionRepository actions,
-			AgentService agentService) {
+			AgentService agentService, MediationAgentRepository agents) {
 		this.complaints = complaints;
 		this.actions = actions;
 		this.agentService = agentService;
+		this.agents = agents;
 	}
 
 	// ---------------------------------------------------------------- read
@@ -78,8 +84,10 @@ public class ComplaintService {
 		if (!admin) {
 			requireInCharge(c, agentService.requireActiveAgent(callerKeycloakId));
 		}
-		return actions.findByComplaint_IdOrderByActionDateAsc(c.getId())
-				.stream().map(ComplaintMapper::toResponse).toList();
+		Map<UUID, String> names = agents.findAll().stream()
+				.collect(Collectors.toMap(MediationAgent::getKeycloakUserId, AgentMapper::nameOf));
+		return actions.findByComplaint_IdOrderByActionDateAsc(c.getId()).stream()
+				.map(a -> ComplaintMapper.toResponse(a, names.get(a.getAgentKeycloakId()))).toList();
 	}
 
 	// ---------------------------------------------------------------- mediation
@@ -101,7 +109,7 @@ public class ComplaintService {
 		a.setDescription(body.description());
 		a.setOutcome(body.outcome());
 		a.setAgentKeycloakId(agentKeycloakId);   // who did it (audit log)
-		return ComplaintMapper.toResponse(actions.save(a));
+		return ComplaintMapper.toResponse(actions.save(a), AgentMapper.nameOf(agent));
 	}
 
 	/** Nadia documents how the problem was solved. */

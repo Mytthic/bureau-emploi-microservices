@@ -1,23 +1,25 @@
 import { Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { FormControl } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
+import { Observable, map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '@core/auth/auth.service';
 import { Role } from '@core/auth/roles';
 import { NotificationService } from '@shared/services/notification.service';
 import { EmptyState, PageHeader } from '@shared/ui';
-import { PublicReview } from '../../models/review.model';
+import { VisibleReview } from '../../models/review.model';
 import { Companies } from '../../services/companies';
 import { Loader } from '../../services/loader';
 import { MyIdentity } from '../../services/my-identity';
 import { ReputationApi } from '../../services/reputation.api';
-import { CompanyPicker, FormDialogService, LoadArea, ReviewCard, StarRating } from '../../ui';
+import { FormDialogService, LoadArea, ReviewCard, StarRating } from '../../ui';
+import { CompanyList } from './company-list';
 
 /**
- * The public reviews of one company: /reputation/company-reviews?company=<id>.
- * A recruiter opens their own company by default, and can reply to its reviews or contest them.
+ * All the companies with their rating, or the reviews of one company (?company=<id>).
+ * A recruiter opens their own company by default (?company=all shows the list), and can reply to
+ * its reviews or contest them.
  */
 @Component({
   selector: 'app-company-reviews',
@@ -29,13 +31,34 @@ import { CompanyPicker, FormDialogService, LoadArea, ReviewCard, StarRating } fr
     PageHeader,
     EmptyState,
     LoadArea,
-    CompanyPicker,
+    CompanyList,
     ReviewCard,
     StarRating,
   ],
   templateUrl: './company-reviews.html',
   styleUrl: '../../reputation.scss',
   styles: `
+    .privacy {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 16px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--mat-sys-surface-container-low);
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-medium);
+    }
+    .privacy mat-icon {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      font-size: 20px;
+      color: var(--mat-sys-primary);
+    }
+    .back {
+      margin-bottom: 12px;
+    }
     .average {
       display: flex;
       align-items: center;
@@ -51,7 +74,6 @@ export class CompanyReviews {
   private readonly api = inject(ReputationApi);
   private readonly auth = inject(AuthService);
   private readonly identity = inject(MyIdentity);
-  private readonly router = inject(Router);
   private readonly notify = inject(NotificationService);
   private readonly forms = inject(FormDialogService);
 
@@ -61,42 +83,55 @@ export class CompanyReviews {
   readonly company = input<string>();
 
   protected readonly isCandidate = this.auth.hasRole(Role.CANDIDAT);
+  protected readonly isStaff =
+    this.auth.hasRole(Role.AGENT_MEDIATION) || this.auth.hasRole(Role.ADMIN);
   private readonly isRecruiter = this.auth.hasRole(Role.RECRUTEUR);
 
-  protected readonly companyId = computed(
-    () => this.company() ?? (this.isRecruiter ? this.identity.companyId() : ''),
-  );
+  /** Empty: show the list of the companies. */
+  protected readonly companyId = computed(() => {
+    const company = this.company() ?? (this.isRecruiter ? this.identity.companyId() : '');
+    return company === 'all' ? '' : company;
+  });
   protected readonly isMyCompany = computed(
-    () => this.isRecruiter && this.companyId() === this.identity.companyId(),
+    () => this.isRecruiter && !!this.companyId() && this.companyId() === this.identity.companyId(),
   );
 
-  protected readonly picker = new FormControl('', { nonNullable: true });
-  protected readonly reviews = new Loader<PublicReview[]>([]);
+  protected readonly reviews = new Loader<VisibleReview[]>([]);
   protected readonly average = computed(() => {
     const list = this.reviews.data();
     return list.length ? list.reduce((sum, r) => sum + r.rating, 0) / list.length : 0;
   });
 
   constructor() {
+    this.companies.load();
     // Loads again each time the company in the URL changes.
     effect(() => {
-      const id = this.companyId();
-      untracked(() => {
-        this.picker.setValue(id);
-        this.load();
-      });
+      this.companyId();
+      untracked(() => this.load());
     });
   }
 
   protected load(): void {
-    if (this.companyId()) this.reviews.load(this.api.companyReviews(this.companyId()));
+    const id = this.companyId();
+    if (!id) return;
+    this.reviews.load(this.isStaff ? this.withNames(id) : this.api.companyReviews(id));
   }
 
-  protected open(company: string): void {
-    this.router.navigate([], { queryParams: { company } });
+  /** The agents and the admin may read the full reviews: the same list, with the authors. */
+  private withNames(id: string): Observable<VisibleReview[]> {
+    const visible = ['PUBLISHED', 'DISPUTED'];
+    return this.api
+      .allReviews()
+      .pipe(
+        map((all) =>
+          all
+            .filter((r) => r.recruiterId === id && visible.includes(r.status))
+            .map((r) => ({ ...r, keptAfterDispute: false })),
+        ),
+      );
   }
 
-  protected reply(review: PublicReview): void {
+  protected reply(review: VisibleReview): void {
     this.forms
       .open({
         title: review.recruiterResponse ? 'Edit your reply' : 'Reply to this review',
@@ -117,12 +152,12 @@ export class CompanyReviews {
       .subscribe(() => this.done('Reply published'));
   }
 
-  protected dispute(review: PublicReview): void {
+  protected dispute(review: VisibleReview): void {
     this.forms
       .open({
         title: 'Contest this review',
         message:
-          'A mediation agent will check it again. The review stays visible until the decision.',
+          'A mediation agent will check it again. The review stays visible until the decision. You can contest it only once.',
         fields: [
           { key: 'reason', label: 'Reason', type: 'textarea', required: true, maxLength: 1000 },
         ],

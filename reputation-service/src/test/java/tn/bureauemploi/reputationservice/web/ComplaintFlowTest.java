@@ -168,4 +168,65 @@ class ComplaintFlowTest {
 						+ UUID.randomUUID() + "\"}")
 			.andExpect(status().isNotFound());
 	}
+
+	@Test
+	void theSameRequestIsNotSentTwice() throws Exception {
+		String body = "{\"targetRecruiterId\":\"" + UUID.randomUUID() + "\",\"subject\":\"%s\",\"description\":\"x\"}";
+		String id = id(postJson("/api/complaint-requests", as(ahmed, "CANDIDAT"), body.formatted("Salary")));
+		postJson("/api/complaint-requests", as(ahmed, "CANDIDAT"), body.formatted(" salary ")).andExpect(status().isConflict());
+		postJson("/api/complaint-requests", as(ahmed, "CANDIDAT"), body.formatted("Holidays")).andExpect(status().isCreated());
+		// refused: a new, better request is possible
+		agent(nadia, "Nadia");
+		postJson("/api/complaint-requests/" + id + "/review", as(nadia, "AGENT_MEDIATION"), "");
+		postJson("/api/complaint-requests/" + id + "/reject", as(nadia, "AGENT_MEDIATION"), "{\"reason\":\"No dates\"}");
+		postJson("/api/complaint-requests", as(ahmed, "CANDIDAT"), body.formatted("Salary")).andExpect(status().isCreated());
+	}
+
+	/** Nadia leaves: the admin gives her open cases to another agent, who finishes them. The candidate reads the end. */
+	@Test
+	void theAdminTransfersTheOpenCases() throws Exception {
+		String from = agent(nadia, "Nadia");
+		String to = agent(otherAgent, "Other");
+		String request = newRequest();
+		postJson("/api/complaint-requests/" + request + "/review", as(nadia, "AGENT_MEDIATION"), "");
+		String complaint = id(postJson("/api/complaint-requests/" + request + "/approve", as(nadia, "AGENT_MEDIATION"),
+				"{\"type\":\"SALARY\"}"));
+		String waiting = newRequest();
+		postJson("/api/complaint-requests/" + waiting + "/review", as(nadia, "AGENT_MEDIATION"), "");
+
+		String transfer = "/api/agents/" + from + "/transfer";
+		String body = "{\"agentId\":\"" + to + "\"}";
+		postJson(transfer, as(nadia, "AGENT_MEDIATION"), body).andExpect(status().isForbidden());
+		postJson(transfer, as(admin, "ADMIN"), "{\"agentId\":\"" + from + "\"}").andExpect(status().isConflict());
+		mvc.perform(get("/api/agents/" + from).with(as(admin, "ADMIN"))).andExpect(jsonPath("$.openCases").value(2));
+		postJson(transfer, as(admin, "ADMIN"), body)
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.openCases").value(0));
+		mvc.perform(get("/api/agents/" + to).with(as(admin, "ADMIN"))).andExpect(jsonPath("$.openCases").value(2));
+
+		String url = "/api/complaints/" + complaint;
+		mvc.perform(get(url).with(as(nadia, "AGENT_MEDIATION"))).andExpect(status().isForbidden());
+		mvc.perform(get(url).with(as(otherAgent, "AGENT_MEDIATION")))
+			.andExpect(jsonPath("$.agentName").value("Other A"))
+			.andExpect(jsonPath("$.status").value("OPEN"));
+		mvc.perform(get(url + "/actions").with(as(otherAgent, "AGENT_MEDIATION")))
+			.andExpect(jsonPath("$[0].description").value("Case transferred from Nadia B to Other A"))
+			.andExpect(jsonPath("$[0].agentName").isEmpty());
+		postJson(url + "/actions", as(otherAgent, "AGENT_MEDIATION"), "{\"actionType\":\"OTHER\",\"description\":\"x\"}")
+			.andExpect(jsonPath("$.agentName").value("Other A"));
+		postJson(url + "/resolve", as(otherAgent, "AGENT_MEDIATION"), "{\"resolution\":\"Salary paid\"}");
+
+		mvc.perform(get("/api/complaint-requests/me").with(as(ahmed, "CANDIDAT")))
+			.andExpect(jsonPath("$[?(@.id=='" + request + "')].resolution").value("Salary paid"))
+			.andExpect(jsonPath("$[?(@.id=='" + request + "')].agentName").value("Other A"));
+		// confidential: the list that all the agents read does not say how it ended
+		mvc.perform(get("/api/complaint-requests/" + request).with(as(nadia, "AGENT_MEDIATION")))
+			.andExpect(jsonPath("$.resolution").isEmpty());
+	}
+
+	private String agent(UUID user, String firstName) throws Exception {
+		mvc.perform(post("/api/agents/me").with(as(user, "AGENT_MEDIATION")).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"firstName\":\"" + firstName + "\",\"lastName\":\"B\"}"));
+		return id(mvc.perform(get("/api/agents/me").with(as(user, "AGENT_MEDIATION"))));
+	}
 }

@@ -18,5 +18,7 @@ public record ReviewPublicResponse(
 		ReviewStatus status,
 		String recruiterResponse,
 		LocalDateTime respondedAt,
-		LocalDateTime createdAt) {
+		LocalDateTime createdAt,
+		/** The company contested it and an agent decided to keep it: it cannot be contested again. */
+		boolean keptAfterDispute) {
 }

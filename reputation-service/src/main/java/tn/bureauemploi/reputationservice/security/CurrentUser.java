@@ -23,8 +23,17 @@ public final class CurrentUser {
 		return UUID.fromString(sub);
 	}
 
+	/** "Sarah Recruteur", or null if the token has no name. */
+	public static String fullName(Jwt jwt) {
+		return jwt.getClaimAsString("name");
+	}
+
 	/** True if the caller has the Keycloak role ADMIN (Spring role ROLE_ADMIN). */
 	public static boolean isAdmin(Authentication auth) {
-		return auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+		return hasRole(auth, "ADMIN");
+	}
+
+	public static boolean hasRole(Authentication auth, String role) {
+		return auth.getAuthorities().stream().anyMatch(a -> ("ROLE_" + role).equals(a.getAuthority()));
 	}
 }

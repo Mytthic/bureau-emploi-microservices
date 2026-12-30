@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { StatusBadge } from '@shared/ui';
@@ -15,9 +15,14 @@ import { CandidateName } from './candidate-name';
       <mat-card-content>
         <div class="item-head">
           <h2 class="item-title">{{ r.professionalRelationship }}</h2>
-          <app-status-badge class="push-right" [status]="r.status" />
+          @if (showStatus()) {
+            <app-status-badge class="push-right" [status]="r.status" />
+          }
         </div>
         <div class="meta">
+          @if (showAuthor()) {
+            <span>Written by {{ author() }}</span>
+          }
           @if (showCandidate()) {
             <span>Candidate: <app-candidate-name [id]="r.candidateId" /></span>
           }
@@ -47,4 +52,14 @@ import { CandidateName } from './candidate-name';
 export class RecommendationCard {
   readonly recommendation = input.required<RecommendationView & Partial<Recommendation>>();
   readonly showCandidate = input(true);
+  /** Not needed on the ones I wrote. */
+  readonly showAuthor = input(true);
+  /** Not needed where only the approved ones are shown. */
+  readonly showStatus = input(true);
+
+  /** "Sarah Ben Ali, TechCorp" */
+  protected readonly author = computed(() => {
+    const { authorName, authorCompany } = this.recommendation();
+    return [authorName ?? 'Name not available', authorCompany].filter(Boolean).join(', ');
+  });
 }

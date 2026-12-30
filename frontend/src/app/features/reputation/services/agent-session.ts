@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, map, of, tap } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
-import { Agent } from '../models/agent.model';
+import { Agent, AgentCreate } from '../models/agent.model';
 import { ReputationApi } from './reputation.api';
 
 /**
@@ -27,6 +27,14 @@ export class AgentSession {
       map((agents) => agents.find((a) => a.keycloakUserId === this.auth.userId()) ?? null),
       tap((agent) => this.profile.set(agent)),
     );
+  }
+
+  /** Creates or changes my profile. */
+  save(body: AgentCreate, exists: boolean): Observable<Agent> {
+    const call = exists
+      ? this.api.updateMyAgentProfile(body)
+      : this.api.createMyAgentProfile(body);
+    return call.pipe(tap((agent) => this.profile.set(agent)));
   }
 
   /** Is this case handled by me? */

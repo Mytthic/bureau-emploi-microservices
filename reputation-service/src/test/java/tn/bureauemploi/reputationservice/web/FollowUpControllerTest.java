@@ -73,7 +73,10 @@ class FollowUpControllerTest {
 		String id = open(ahmed);
 
 		mvc.perform(get("/api/follow-ups/me").with(as(ahmed, "CANDIDAT")))
-			.andExpect(jsonPath("$[0].id").value(id));
+			.andExpect(jsonPath("$[0].id").value(id))
+			.andExpect(jsonPath("$[0].agentName").value("Nadia B"))
+			.andExpect(jsonPath("$[0].reviewed").value(false))
+			.andExpect(jsonPath("$[0].notes").doesNotExist());   // the notes are for the agents
 
 		// not confirmed yet: can't link a complaint, can't close
 		postJson("/api/complaint-requests", as(ahmed, "CANDIDAT"), complaintRequestBody(id))
@@ -92,6 +95,21 @@ class FollowUpControllerTest {
 
 		postJson("/api/follow-ups/" + id + "/close", as(nadia, "AGENT_MEDIATION"), "{\"notes\":\"All good\"}")
 			.andExpect(jsonPath("$.status").value("CLOSED"));
+	}
+
+	@Test
+	void thePersonNeverStarted() throws Exception {
+		String url = "/api/follow-ups/" + open(ahmed);
+		postJson(url + "/not-started", as(ahmed, "CANDIDAT"), "").andExpect(status().isForbidden());
+		postJson(url + "/not-started", as(nadia, "AGENT_MEDIATION"), "{\"notes\":\"Took another job\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("CLOSED"))
+			.andExpect(jsonPath("$.hireConfirmedAt").isEmpty());
+		postJson(url + "/confirm-hire", as(nadia, "AGENT_MEDIATION"), "").andExpect(status().isConflict());
+
+		String started = "/api/follow-ups/" + open(ahmed);
+		postJson(started + "/confirm-hire", as(nadia, "AGENT_MEDIATION"), "");
+		postJson(started + "/not-started", as(nadia, "AGENT_MEDIATION"), "").andExpect(status().isConflict());
 	}
 
 	@Test
