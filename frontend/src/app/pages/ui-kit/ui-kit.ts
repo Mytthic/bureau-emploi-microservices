@@ -82,6 +82,7 @@ export class UiKit {
   submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.form.markAllAsDirty();
       this.notify.error('Please fix the fields in red.');
       return;
     }

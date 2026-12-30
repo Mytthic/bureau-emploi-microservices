@@ -52,15 +52,15 @@
           </div>
         </div>
         <mat-divider />
-        <a mat-menu-item [href]="auth.accountUrl()" target="_blank">
-          <mat-icon>manage_accounts</mat-icon><span>My account</span>
+        <a mat-menu-item routerLink="/account/profile">
+          <mat-icon>person</mat-icon><span>My profile</span>
         </a>
         <button mat-menu-item (click)="auth.logout()">
           <mat-icon>logout</mat-icon><span>Log out</span>
         </button>
       </mat-menu>
     } @else {
-      <button matButton class="signup-button" (click)="auth.register()">Sign up</button>
+      <a matButton class="signup-button" routerLink="/account/register">Sign up</a>
       <button matButton="filled" (click)="auth.login()"><mat-icon>login</mat-icon> Log in</button>
     }
 

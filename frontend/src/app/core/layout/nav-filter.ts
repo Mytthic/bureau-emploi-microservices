@@ -3,8 +3,7 @@ import { Role } from '@core/auth/roles';
 
 /** Can a user (logged in or not, with these roles) see this link? */
 export function canSee(item: NavItem, loggedIn: boolean, roles: Role[]): boolean {
-  if (item.public) return true;
-  if (!loggedIn) return false;
+  if (!loggedIn) return item.public === true;
   if (!item.roles || item.roles.length === 0) return true;
   return item.roles.some((role) => roles.includes(role));
 }

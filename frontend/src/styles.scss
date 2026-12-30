@@ -100,12 +100,44 @@ mat-dialog-content.form-grid {
   gap: 8px;
 }
 
+/** Links in the colour of the site. :where = any other style wins. */
+:where(a) {
+  color: var(--mat-sys-primary);
+}
+
 /** Wrap a mat-table in this so it scrolls horizontally on small screens. */
 .table-wrapper {
   overflow-x: auto;
   --mat-table-background-color: transparent;
   table {
     width: 100%;
+  }
+}
+
+/** On a phone, each row of the table becomes a card: nothing is hidden on the right. */
+@media (max-width: 600px) {
+  .table-wrapper.phone-cards {
+    thead {
+      display: none;
+    }
+    tr.mat-mdc-row {
+      display: block;
+      height: auto;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
+    }
+    td.mat-mdc-cell {
+      display: block;
+      padding: 4px 0;
+      border: none;
+    }
+  }
+}
+
+/* A word that replaces the title of the column when a table is shown as cards. */
+@media (min-width: 601px) {
+  .phone-only {
+    display: none;
   }
 }
 

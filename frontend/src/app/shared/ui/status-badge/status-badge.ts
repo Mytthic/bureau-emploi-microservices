@@ -10,6 +10,7 @@ export type BadgeTone = 'success' | 'warning' | 'danger' | 'neutral' | 'info';
 const STATUS_TONES: Record<string, BadgeTone> = {
   // green: finished well / visible
   APPROVED: 'success',
+  VERIFIED: 'success',
   PUBLISHED: 'success',
   ACTIVE: 'success',
   ACCEPTED: 'success',
@@ -36,6 +37,7 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   CANCELLED: 'danger',
   // grey: archived
   CLOSED: 'neutral',
+  EXPIRED: 'neutral',
   DRAFT: 'neutral',
 };
 

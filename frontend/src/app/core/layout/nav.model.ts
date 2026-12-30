@@ -11,6 +11,7 @@ export interface NavItem {
    * Who sees the link:
    * - `public: true`  -> everyone, even visitors who are not logged in
    * - `roles: [...]`  -> only users with at least one of these roles
+   * - both            -> the visitors, and the users with one of these roles
    * - nothing         -> any logged-in user
    */
   public?: boolean;

@@ -21,6 +21,13 @@ describe('menu filtering', () => {
     expect(titles).toEqual(['Public', 'Logged in']);
   });
 
+  it('shows a public link with roles to the visitors and to these roles only', () => {
+    const item = { ...sections[0].items[0], roles: [Role.RECRUTEUR] };
+    expect(canSee(item, false, [])).toBe(true);
+    expect(canSee(item, true, [Role.RECRUTEUR])).toBe(true);
+    expect(canSee(item, true, [Role.CANDIDAT])).toBe(false);
+  });
+
   it('shows role links to users with the role', () => {
     expect(canSee(sections[2].items[0], true, [Role.RECRUTEUR])).toBe(true);
   });

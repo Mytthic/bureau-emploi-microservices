@@ -20,7 +20,7 @@
     } @else {
       <div class="hero__actions">
         <button matButton="filled" (click)="auth.login()"><mat-icon>login</mat-icon> Log in</button>
-        <button matButton="outlined" (click)="auth.register()">Create an account</button>
+        <a matButton="outlined" routerLink="/account/register">Create an account</a>
       </div>
     }
   </div>

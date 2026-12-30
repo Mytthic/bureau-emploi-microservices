@@ -134,7 +134,19 @@
 }
 
 /* ---- Tablets and phones: links go into the menu button ---- */
-@media (max-width: 1024px) {
+.user-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* The admin has the longest menu: closer links before the menu button of small screens */
+@media (max-width: 1400px) {
+  .main-nav .main-nav__link {
+    padding-inline: 8px;
+  }
+}
+
+@media (max-width: 1160px) {
   .main-nav {
     display: none;
   }

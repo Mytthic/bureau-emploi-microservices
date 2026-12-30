@@ -4,6 +4,7 @@ import { JOBS_NAV } from '@features/jobs/jobs.nav';
 import { APPLICATIONS_NAV } from '@features/applications/applications.nav';
 import { TRAININGS_NAV } from '@features/trainings/trainings.nav';
 import { REPUTATION_NAV } from '@features/reputation/reputation.nav';
+import { USERS_NAV } from '@features/users/users.nav';
 
 /**
  * The whole top menu = Home + one section per microservice.
@@ -20,4 +21,5 @@ export const NAVIGATION: NavSection[] = [
   APPLICATIONS_NAV,
   TRAININGS_NAV,
   REPUTATION_NAV,
+  USERS_NAV,
 ];
