@@ -27,14 +27,14 @@ Student team project (5 members): each member owns one business microservice.
 
 | Concern | Technology |
 |---|---|
-| Services | Java 17, Spring Boot, Maven |
+| Services | Java 17, Spring Boot, Maven; user-service: Node.js, Express |
 | Service discovery | Spring Cloud Netflix Eureka |
 | Centralized config | Spring Cloud Config Server |
 | Routing | Spring Cloud Gateway |
 | Security | Keycloak (OAuth2 / OpenID Connect, JWT) |
 | Sync communication | OpenFeign |
 | Async communication | RabbitMQ |
-| Database | PostgreSQL |
+| Database | PostgreSQL (Java services), MongoDB (user-service) |
 | Containers | Docker, Docker Compose |
 | Frontend | Angular or React |
 
@@ -45,6 +45,7 @@ Student team project (5 members): each member owns one business microservice.
 | API Gateway | `api-gateway/` | 8080 | _TBD_ |
 | Discovery Server (Eureka) | `discovery-server/` | 8761 | _TBD_ |
 | Config Server | `config-server/` | 8888 | _TBD_ |
+| MS0 – User Service (Node.js) | `user-service/` | 8089 | _TBD_ |
 | MS1 – Candidate Service | `candidate-service/` | 8081 | _TBD_ |
 | MS2 – Job Service | `job-service/` | 8082 | _TBD_ |
 | MS3 – Application Service | `application-service/` | 8083 | _TBD_ |
@@ -53,8 +54,8 @@ Student team project (5 members): each member owns one business microservice.
 | Keycloak | `docker/keycloak/` | 8180 | _TBD_ |
 | RabbitMQ | (docker) | 5672 / 15672 (UI) | _TBD_ |
 | PostgreSQL | (docker) | 5432 | _TBD_ |
+| MongoDB | (docker) | 27017 | _TBD_ |
 | pgAdmin | (docker) | 5050 | _TBD_ |
-| Test service (chain check, template) | `test-service/` | 8089 | _TBD_ |
 | Frontend | `frontend/` | 4200 (Angular) / 5173 (React) | _TBD_ |
 
 ## Repository layout
@@ -65,6 +66,7 @@ Student team project (5 members): each member owns one business microservice.
 ├── discovery-server/     Eureka server
 ├── config-server/        Spring Cloud Config server
 ├── config-repo/          Config files (*.yml) served by the config server
+├── user-service/         MS0 (Node.js + MongoDB)
 ├── candidate-service/    MS1
 ├── job-service/          MS2
 ├── application-service/  MS3
@@ -85,7 +87,7 @@ Student team project (5 members): each member owns one business microservice.
 
 ## Getting started
 
-Start the infrastructure (PostgreSQL, RabbitMQ, Keycloak, pgAdmin):
+Start the infrastructure (PostgreSQL, MongoDB, RabbitMQ, Keycloak, pgAdmin):
 
 ```bash
 cd docker
@@ -99,8 +101,11 @@ docker compose ps         # all containers should be "Up" / "healthy"
 The realm is imported automatically at startup from `docker/keycloak/realm/bureau-emploi-realm.json`
 (only if it doesn't exist yet — to re-import after editing the file, delete the realm in the admin console or run `docker compose down -v`).
 
-- Roles: `CANDIDAT` (default for new users), `RECRUTEUR`, `FORMATEUR`, `AGENT_MEDIATION`, `ADMIN`
-- Clients: `frontend` (public, authorization code + PKCE), `api-gateway` (confidential, dev secret `api-gateway-dev-secret`)
+- Roles: `CANDIDAT` (default for new users), `RECRUTEUR`, `FORMATEUR`, `AGENT_MEDIATION`, `ADMIN` (the last two are given by the admin only)
+- The design of the login pages is in `docker/keycloak/themes/bureau-emploi`
+- The accounts are created on the website (`user-service`), not on the Keycloak page. If your realm was imported before
+  user-service existed, run once: `cd user-service`, `npm install`, `npm run setup-keycloak`
+- Clients: `user-service` (confidential, manages the users), `frontend` (public, authorization code + PKCE), `api-gateway` (confidential, dev secret `api-gateway-dev-secret`)
 - Dev test users (password = username + `123`): `ahmed` CANDIDAT, `sarah` RECRUTEUR, `mohamed` FORMATEUR, `nadia` AGENT_MEDIATION, `admin` ADMIN
 - Issuer URI: `http://localhost:8180/realms/bureau-emploi`
 
@@ -112,7 +117,7 @@ Every service folder has its own `README.md` with everything needed to start: se
 
 | Service | Guide |
 |---|---|
-| MS0 test-service (template) | [test-service/README.md](test-service/README.md) |
+| MS0 user-service | [user-service/README.md](user-service/README.md) |
 | MS1 candidate-service | [candidate-service/README.md](candidate-service/README.md) |
 | MS2 job-service | [job-service/README.md](job-service/README.md) |
 | MS3 application-service | [application-service/README.md](application-service/README.md) |

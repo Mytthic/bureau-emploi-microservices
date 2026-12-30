@@ -451,18 +451,79 @@
       ]
     },
     {
-      "name": "Whole chain test (test-service)",
+      "name": "MS0 user-service (accounts)",
       "item": [
         {
-          "name": "GET /api/test/hello (with token) -> 200",
+          "name": "Sign up as a recruiter (public) -> 201",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('username matches', () => pm.expect(pm.response.json().username).to.eql(pm.collectionVariables.get('current_user')));"
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{gateway_url}}/api/users/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"amal\",\n  \"firstName\": \"Amal\",\n  \"lastName\": \"Ben Ali\",\n  \"email\": \"amal@example.com\",\n  \"password\": \"secret123\",\n  \"role\": \"RECRUTEUR\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Sign up as ADMIN is refused -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{gateway_url}}/api/users/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"amal\",\n  \"firstName\": \"Amal\",\n  \"lastName\": \"Ben Ali\",\n  \"email\": \"amal@example.com\",\n  \"password\": \"secret123\",\n  \"role\": \"ADMIN\"\n}"
+            }
+          }
+        },
+        {
+          "name": "My account (any token) -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -480,8 +541,36 @@
                 }
               ]
             },
-            "url": "{{gateway_url}}/api/test/hello",
-            "description": "Needs test-service running. Returns the username and roles read from the token."
+            "url": "{{gateway_url}}/api/users/me"
+          }
+        },
+        {
+          "name": "All the users (admin token) -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{gateway_url}}/api/admin/users"
           }
         }
       ]
