@@ -1,0 +1,17 @@
+# =====================================================================
+#  MS0 User Service (Node.js + MongoDB) - the accounts of the platform
+#  Settings ONLY for user-service (they are added to / override application.yml).
+#  It is not a Spring service: user-service/src/config.js reads this file
+#  from the Config Server with a simple HTTP call.
+# =====================================================================
+
+server:
+  port: 8089
+
+mongodb:
+  url: ${MONGO_URL:mongodb://localhost:27017/user_db}
+
+# The client used to create and change the accounts in Keycloak
+keycloak:
+  client-id: user-service
+  client-secret: ${USER_SERVICE_SECRET:user-service-dev-secret}

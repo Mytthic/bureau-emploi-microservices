@@ -1,0 +1,322 @@
+.page {
+  display: grid;
+  grid-template-columns: 44vw minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+p,
+ul {
+  margin: 0;
+}
+
+/* ---------- Panel on the left ---------- */
+.panel {
+  position: sticky;
+  top: 0;
+  box-sizing: border-box;
+  height: 100vh;
+  padding: 40px 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  overflow: auto;
+  background: linear-gradient(150deg, #1d4e89, var(--app-brand-gradient-end));
+  color: #fff;
+
+  ul {
+    display: grid;
+    gap: 16px;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  li mat-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: rgb(255 255 255 / 16%);
+    font-size: 22px;
+  }
+}
+
+.panel__title {
+  max-width: 460px;
+  font-size: clamp(30px, 3vw, 42px);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.panel__text {
+  max-width: 440px;
+  margin: 16px 0 32px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.panel__end {
+  font-size: 14px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  text-decoration: none;
+
+  mat-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--mat-sys-primary);
+  }
+}
+
+.brand--small {
+  display: none;
+  margin-bottom: 40px;
+  color: var(--mat-sys-primary);
+
+  mat-icon {
+    background: var(--mat-sys-primary);
+    color: var(--mat-sys-on-primary);
+  }
+}
+
+/* ---------- Form on the right ---------- */
+main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 568px;
+  margin: auto;
+  padding: 32px 24px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.subtitle {
+  margin: 8px 0 20px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+}
+
+.roles,
+.field--wide,
+.submit {
+  grid-column: 1 / -1;
+}
+
+.roles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+legend,
+.field label {
+  display: block;
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.role {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.35;
+  cursor: pointer;
+
+  span {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 13px;
+  }
+  mat-icon {
+    color: var(--mat-sys-primary);
+  }
+  // The radio button stays there for the keyboard and the screen readers
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+  &:focus-within {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.role--selected {
+  border-color: var(--mat-sys-primary);
+  background: var(--mat-sys-primary-container);
+}
+
+.control {
+  position: relative;
+
+  input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 50px;
+    padding: 0 14px;
+    border: 1px solid var(--mat-sys-outline);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--mat-sys-on-surface);
+    font: inherit;
+    font-size: 16px;
+    outline: 0;
+
+    &:focus {
+      border-color: var(--mat-sys-primary);
+      box-shadow: inset 0 0 0 1px var(--mat-sys-primary);
+    }
+    &[aria-invalid='true'] {
+      border-color: var(--mat-sys-error);
+      box-shadow: inset 0 0 0 1px var(--mat-sys-error);
+    }
+  }
+
+  // The password field has its own "show" button: hide the one of Edge
+  input::-ms-reveal {
+    display: none;
+  }
+
+  button {
+    position: absolute;
+    inset: 3px 3px auto auto;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--mat-sys-on-surface-variant);
+    cursor: pointer;
+  }
+
+  &:has(button) input {
+    padding-right: 52px;
+  }
+}
+
+.help {
+  min-height: 18px;
+  margin-top: 4px;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.error {
+  color: var(--mat-sys-error);
+}
+
+.submit {
+  height: 48px;
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.link {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 15px;
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--mat-sys-primary);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}
+
+.link--back {
+  margin-top: 12px;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--mat-sys-on-surface-variant);
+    text-decoration: none;
+  }
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+/* ---------- Small screens: like the login page, only the form ---------- */
+@media (max-width: 960px) {
+  .page {
+    display: block;
+  }
+  .panel {
+    display: none;
+  }
+  .brand--small {
+    display: flex;
+  }
+}
+
+@media (max-width: 560px) {
+  main {
+    padding: 32px 20px;
+  }
+  form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .roles {
+    grid-template-columns: 1fr;
+  }
+  .role {
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    gap: 0 12px;
+
+    mat-icon {
+      grid-row: span 2;
+      align-self: center;
+    }
+  }
+}

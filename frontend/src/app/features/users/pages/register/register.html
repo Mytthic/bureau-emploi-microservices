@@ -1,0 +1,83 @@
+<!-- Same design as the login page (docker/keycloak/themes/bureau-emploi): keep the two alike. -->
+<div class="page">
+  <aside class="panel">
+    <a class="brand" routerLink="/"><mat-icon>work_history</mat-icon>{{ appName }}</a>
+    <div>
+      <p class="panel__title">Join the platform</p>
+      <p class="panel__text">Create your account in one minute, then fill in your profile.</p>
+      <ul>
+        @for (line of advantages; track line.icon) {
+          <li>
+            <mat-icon>{{ line.icon }}</mat-icon>{{ line.text }}
+          </li>
+        }
+      </ul>
+    </div>
+    <p class="panel__end">The employment office platform</p>
+  </aside>
+
+  <main>
+    <a class="brand brand--small" routerLink="/"><mat-icon>work_history</mat-icon>{{ appName }}</a>
+    <h1>Create an account</h1>
+    <p class="subtitle">Choose who you are, then fill in your details</p>
+
+    <form [formGroup]="form" (ngSubmit)="send()" novalidate>
+      <fieldset class="roles">
+        <legend>I am a</legend>
+        @for (choice of choices; track choice.role) {
+          <label class="role" [class.role--selected]="form.controls.role.value === choice.role">
+            <input type="radio" formControlName="role" [value]="choice.role" />
+            <mat-icon>{{ choice.icon }}</mat-icon>
+            <strong>{{ choice.label }}</strong>
+            <span>{{ choice.text }}</span>
+          </label>
+        }
+      </fieldset>
+
+      @for (field of fields; track field.name) {
+        <div class="field" [class.field--wide]="field.name === 'email'">
+          <label [for]="field.name">{{ field.label }}</label>
+          <div class="control">
+            <input
+              [id]="field.name"
+              [type]="field.name === 'password' && showPassword() ? 'text' : field.type"
+              [formControlName]="field.name"
+              [autocomplete]="field.autocomplete"
+              [attr.autocapitalize]="field.name === 'username' ? 'none' : null"
+              [attr.aria-invalid]="hasError(field.name)"
+              [attr.aria-describedby]="field.name + '-help'"
+            />
+            @if (field.name === 'password') {
+              <button
+                type="button"
+                [attr.aria-label]="showPassword() ? 'Hide the password' : 'Show the password'"
+                (click)="showPassword.set(!showPassword())"
+              >
+                <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+            }
+          </div>
+          <p class="help" [id]="field.name + '-help'" aria-live="polite">
+            @if (hasError(field.name)) {
+              <span class="error">{{ field.error }}</span>
+            } @else {
+              {{ field.hint }}
+            }
+          </p>
+        </div>
+      }
+
+      <button class="submit" matButton="filled" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Creating...' : 'Create my account' }}
+      </button>
+    </form>
+
+    <p class="link">
+      Already have an account?
+      <button type="button" (click)="auth.login('/')">Log in</button>
+    </p>
+    <p class="link link--back">
+      <a routerLink="/"><mat-icon>arrow_back</mat-icon>Back to the website</a>
+    </p>
+  </main>
+</div>

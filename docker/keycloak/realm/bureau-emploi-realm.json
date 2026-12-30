@@ -1,13 +1,14 @@
 {
   "realm": "bureau-emploi",
   "displayName": "Bureau d'Emploi",
+  "loginTheme": "bureau-emploi",
   "enabled": true,
   "sslRequired": "none",
-  "registrationAllowed": true,
+  "registrationAllowed": false,
   "registrationEmailAsUsername": false,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
-  "resetPasswordAllowed": true,
+  "resetPasswordAllowed": false,
   "rememberMe": true,
   "verifyEmail": false,
   "accessTokenLifespan": 1800,
@@ -74,6 +75,21 @@
       "serviceAccountsEnabled": true,
       "redirectUris": [],
       "webOrigins": []
+    },
+    {
+      "clientId": "user-service",
+      "name": "User Service (creates and changes the accounts)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "user-service-dev-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "redirectUris": [],
+      "webOrigins": []
     }
   ],
   "users": [
@@ -112,6 +128,12 @@
       "enabled": true,
       "serviceAccountClientId": "api-gateway",
       "realmRoles": ["offline_access", "uma_authorization"]
+    },
+    {
+      "username": "service-account-user-service",
+      "enabled": true,
+      "serviceAccountClientId": "user-service",
+      "clientRoles": { "realm-management": ["manage-users", "view-users", "query-users", "view-realm"] }
     }
   ]
 }

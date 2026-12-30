@@ -44,6 +44,14 @@ public class SecurityConfig {
 				.pathMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
 				.pathMatchers(HttpMethod.GET, "/api/trainings/**").permitAll()
 				.pathMatchers(HttpMethod.GET, "/api/skills/**").permitAll()
+				// A visitor reads the reviews of a company: its name, its reviews, its average
+				.pathMatchers(HttpMethod.GET, "/api/recruiters/companies").permitAll()
+				.pathMatchers(HttpMethod.GET, "/api/reviews/company/**", "/api/reviews/ratings").permitAll()
+				// An employer without an account can check the code printed on a certificate
+				.pathMatchers(HttpMethod.GET, "/api/certificates/verify/**").permitAll()
+
+				// Sign up: a visitor has no token yet
+				.pathMatchers(HttpMethod.POST, "/api/users/register").permitAll()
 
 				// Administration: only users with the Keycloak role ADMIN
 				.pathMatchers("/api/admin/**").hasRole("ADMIN")

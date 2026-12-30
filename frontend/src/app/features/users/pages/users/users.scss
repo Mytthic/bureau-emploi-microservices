@@ -1,0 +1,21 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.filters mat-form-field:first-child {
+  width: 320px;
+  max-width: 100%;
+}
+
+.danger-text {
+  --mat-button-text-label-text-color: var(--mat-sys-error);
+}
+
+.actions {
+  white-space: nowrap;
+  text-align: right;
+}

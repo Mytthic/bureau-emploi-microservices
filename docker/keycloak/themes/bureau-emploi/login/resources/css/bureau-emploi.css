@@ -1,0 +1,372 @@
+/* Same fonts, colours and shapes as the website (frontend/src/styles.scss). */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block');
+
+:root {
+  --be-primary: #325f9b;
+  --be-primary-dark: #274c7d;
+  --be-green: #0f8b6c;
+  --be-text: #1a1c20;
+  --be-muted: #43474e;
+  --be-line: #74777f;
+  --be-error: #ba1a1a;
+  --be-panel: 44vw;
+
+  --pf-v5-global--FontFamily--text: Inter, Roboto, sans-serif;
+  --pf-v5-global--FontFamily--heading: Inter, Roboto, sans-serif;
+  --pf-v5-global--primary-color--100: var(--be-primary);
+  --pf-v5-global--primary-color--200: var(--be-primary-dark);
+  --pf-v5-global--link--Color: var(--be-primary);
+  --pf-v5-global--link--Color--hover: var(--be-primary-dark);
+  --pf-v5-global--danger-color--100: var(--be-error);
+}
+
+.be-icon {
+  font: 400 22px/1 'Material Symbols Outlined';
+  width: 1em;
+  overflow: hidden;
+  white-space: nowrap;
+  font-feature-settings: 'liga';
+}
+
+/* ---------- Page: panel on the left, form on the right ---------- */
+.login-pf body {
+  margin: 0;
+  background: #fff;
+  color: var(--be-text);
+  font-family: Inter, Roboto, sans-serif;
+}
+
+.pf-v5-c-login {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 32px 24px;
+  padding-inline-start: calc(var(--be-panel) + 24px);
+  display: grid;
+  align-items: center;
+}
+
+.pf-v5-c-login__container {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 0;
+}
+
+.pf-v5-c-login__main {
+  width: 100%;
+  margin: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.pf-v5-c-login__main-header {
+  display: block;
+  padding: 0 0 28px;
+  border: 0;
+}
+
+#kc-page-title {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+[data-page-id='login-login'] #kc-page-title::after {
+  content: 'Log in to your account to continue';
+  display: block;
+  margin-top: 8px;
+  color: var(--be-muted);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.pf-v5-c-login__main-body,
+.pf-v5-c-login__main-footer {
+  padding: 0;
+}
+
+/* Logo above the form: only for small screens, the panel already has one */
+#kc-header {
+  display: none;
+}
+
+.be-panel {
+  position: fixed;
+  inset: 0 auto 0 0;
+  box-sizing: border-box;
+  width: var(--be-panel);
+  padding: 40px 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  overflow: auto;
+  background: linear-gradient(150deg, #1d4e89, var(--be-green));
+  color: #fff;
+}
+
+.be-panel p,
+.be-panel ul {
+  margin: 0;
+}
+
+.be-brand,
+.be-brand:hover {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.be-brand__logo,
+#kc-header-wrapper::before {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--be-primary);
+  font-size: 24px;
+}
+
+.be-panel__title {
+  max-width: 460px;
+  font-size: clamp(30px, 3vw, 42px);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.be-panel .be-panel__text {
+  max-width: 440px;
+  margin: 16px 0 32px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.be-panel ul {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.be-panel li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.be-panel li .be-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 16%);
+}
+
+.be-panel__end {
+  font-size: 14px;
+}
+
+/* ---------- Form ---------- */
+.pf-v5-c-form {
+  --pf-v5-c-form--GridGap: 18px;
+}
+
+.pf-v5-c-form__label-text {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* The border is drawn once around the field, also when it has the "show password" button */
+.pf-v5-c-form-control {
+  align-items: center;
+  grid-template-rows: 50px;
+  height: 50px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--be-line);
+}
+
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after,
+.pf-v5-c-button.pf-m-control::before,
+.pf-v5-c-button.pf-m-control::after {
+  border: 0 !important;
+}
+
+.pf-v5-c-form-control > input {
+  height: 100%;
+  padding-inline: 14px;
+  border-radius: 8px;
+  font-size: 16px;
+  outline: 0;
+}
+
+.pf-v5-c-form-control:focus-within {
+  box-shadow: inset 0 0 0 2px var(--be-primary);
+}
+
+.pf-v5-c-form-control.pf-m-error {
+  box-shadow: inset 0 0 0 2px var(--be-error);
+}
+
+.pf-v5-c-input-group {
+  position: relative;
+}
+
+.pf-v5-c-input-group .pf-v5-c-form-control > input {
+  height: 100%;
+  padding-inline-end: 52px;
+}
+
+.pf-v5-c-input-group .pf-v5-c-form-control__utilities {
+  margin-inline-end: 44px;
+}
+
+.pf-v5-c-input-group__item:has(> .pf-m-control) {
+  position: absolute;
+  inset: 0 2px 0 auto;
+  align-items: center;
+}
+
+.pf-v5-c-button.pf-m-control {
+  width: 44px;
+  height: 44px;
+  background: none;
+  color: var(--be-muted);
+}
+
+.pf-v5-c-button.pf-m-control:focus-visible,
+.pf-v5-c-button:focus-visible,
+.pf-v5-c-login a:focus-visible {
+  outline: 2px solid var(--be-primary);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.pf-v5-c-form__helper-text,
+.pf-v5-c-check__label {
+  font-size: 14px;
+}
+
+.pf-v5-c-check__input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--be-primary);
+}
+
+.pf-v5-c-form__actions {
+  gap: 12px;
+}
+
+.pf-v5-c-button.pf-m-primary,
+.pf-v5-c-button.pf-m-secondary {
+  min-height: 48px;
+  padding-inline: 28px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.pf-v5-c-button.pf-m-secondary::after {
+  border-radius: 999px;
+}
+
+.pf-v5-c-alert {
+  border: 0;
+  border-radius: 12px;
+}
+
+.pf-v5-c-alert.pf-m-danger {
+  background: #ffdad6;
+}
+
+.pf-v5-c-alert.pf-m-danger .pf-v5-c-alert__title {
+  color: #410002;
+}
+
+.be-signup,
+.be-back {
+  margin: 24px 0 0;
+  text-align: center;
+  font-size: 15px;
+}
+
+.be-signup a {
+  font-weight: 600;
+}
+
+.be-back {
+  margin-top: 16px;
+}
+
+.be-back a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--be-muted);
+  text-decoration: none;
+}
+
+.be-back a:hover {
+  color: var(--be-primary);
+}
+
+.be-back .be-icon {
+  font-size: 18px;
+}
+
+/* ---------- Small screens: no panel, the logo is above the form ---------- */
+@media (max-width: 960px) {
+  .pf-v5-c-login {
+    padding: 32px 20px;
+    align-items: start;
+  }
+
+  .be-panel {
+    display: none;
+  }
+
+  #kc-header {
+    display: block;
+    padding: 0 0 40px;
+  }
+
+  #kc-header-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--be-primary) !important;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  #kc-header-wrapper::before {
+    content: 'work_history';
+    overflow: hidden;
+    background: var(--be-primary);
+    color: #fff;
+    font-family: 'Material Symbols Outlined';
+    font-weight: 400;
+    font-feature-settings: 'liga';
+  }
+}
+
+/* Pages without a form (an error, "you are logged out"): the link starts like the text */
+[data-page-id='login-error'] .be-back,
+[data-page-id='login-info'] .be-back {
+  text-align: start;
+}

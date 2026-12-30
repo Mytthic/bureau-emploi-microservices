@@ -64,6 +64,24 @@ services:
     restart: unless-stopped
 
   # ----------------------------------------------------------------
+  # MongoDB: the document database of user-service (MS0, Node.js).
+  # Only reachable from this computer (127.0.0.1), so no password in dev.
+  # ----------------------------------------------------------------
+  mongodb:
+    image: mongo:7
+    container_name: mongodb
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------
   # Keycloak: the identity server (login, users, roles, JWT tokens).
   # The API Gateway and services will check the JWT it issues.
   # It stores its own data in keycloak_db inside Postgres.
@@ -88,6 +106,7 @@ services:
       - "8180:8080"
     volumes:
       - ./keycloak/realm:/opt/keycloak/data/import
+      - ./keycloak/themes:/opt/keycloak/themes:ro    # design of the login pages
     depends_on:
       postgres:
         condition: service_healthy  # wait until Postgres is ready
@@ -122,4 +141,5 @@ services:
 volumes:
   postgres_data:
   rabbitmq_data:
+  mongodb_data:
   pgadmin_data:

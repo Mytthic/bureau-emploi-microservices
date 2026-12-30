@@ -1,0 +1,83 @@
+<app-page-header title="My profile" subtitle="Your account and your information" icon="person" />
+
+<app-load-area [loader]="account" (retry)="load()" />
+
+@if (account.ready() && account.data(); as me) {
+  <div class="cards">
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>My account</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <dl>
+          <dt>Name</dt>
+          <dd>{{ me.firstName }} {{ me.lastName }}</dd>
+          <dt>Email</dt>
+          <dd>{{ me.email || 'Not given' }}</dd>
+          <dt>Username</dt>
+          <dd>{{ me.username }}</dd>
+          <dt>Role</dt>
+          <dd>{{ me.role ? roleLabels[me.role] : 'None' }}</dd>
+        </dl>
+      </mat-card-content>
+      <mat-card-actions>
+        <button matButton="filled" (click)="editAccount(me)"><mat-icon>edit</mat-icon> Edit</button>
+        <button matButton (click)="auth.changePassword()">
+          <mat-icon>lock</mat-icon> Change my password
+        </button>
+      </mat-card-actions>
+    </mat-card>
+
+    @if (work(); as profile) {
+      <mat-card appearance="outlined">
+        <mat-card-header>
+          <mat-card-title>{{ profile.title }}</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <app-load-area [loader]="workValues" (retry)="loadWork()" />
+          @if (workValues.ready()) {
+            @if (workValues.data()) {
+              <dl>
+                @for (line of workLines(); track line.label) {
+                  <dt>{{ line.label }}</dt>
+                  <dd>{{ line.value }}</dd>
+                }
+                @if (verification(); as status) {
+                  <dt>Verification</dt>
+                  <dd><app-status-badge [status]="status" /></dd>
+                }
+                @if (refusal(); as reason) {
+                  <dt>To correct</dt>
+                  <dd>{{ reason }}</dd>
+                }
+              </dl>
+            } @else {
+              <p class="hint">{{ profile.why }}</p>
+            }
+          }
+        </mat-card-content>
+        @if (workValues.ready()) {
+          <mat-card-actions>
+            <button matButton="filled" (click)="editWork(profile)">
+              <mat-icon>{{ workValues.data() ? 'edit' : 'add' }}</mat-icon>
+              {{ workValues.data() ? 'Edit' : 'Fill in' }}
+            </button>
+            @if (workValues.data() && profile.more; as more) {
+              <a matButton [routerLink]="more.route">{{ more.label }}</a>
+            }
+          </mat-card-actions>
+        }
+      </mat-card>
+    }
+  </div>
+
+  @if (canDeactivate) {
+    <section class="deactivate">
+      <div>
+        <h2>Deactivate my account</h2>
+        <p class="hint">You cannot log in any more. An administrator can activate it again.</p>
+      </div>
+      <button matButton="outlined" class="danger-outline" (click)="deactivate()">Deactivate</button>
+    </section>
+  }
+}

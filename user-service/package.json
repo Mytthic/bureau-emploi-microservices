@@ -1,0 +1,22 @@
+{
+  "name": "user-service",
+  "version": "1.0.0",
+  "description": "MS0 - the accounts of the platform: sign up, my account, administration of the users",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test",
+    "setup-keycloak": "node scripts/setup-keycloak.js"
+  },
+  "dependencies": {
+    "amqplib": "^2.4.5",
+    "express": "^5.3.0",
+    "jose": "^6.3.1",
+    "mongodb": "^8.0.0"
+  }
+}

@@ -40,8 +40,9 @@ eureka:
     ip-address: ${EUREKA_INSTANCE_IP:127.0.0.1}
 
 # ---- Other microservices (MS1 candidate-service, MS2 job-service) ----
-# remote = ask job-service with OpenFeign: is the offer open? does it belong to this recruiter?
-# static = fixed data (ms3.stub below), to run MS3 without job-service.
+# remote = ask them with OpenFeign: is the offer open? does it belong to this recruiter? (MS2),
+#          the CV of the candidate's dossier (MS1).
+# static = fixed data (ms3.stub below), to run MS3 without the other services.
 ms3:
   job-service:
     mode: remote
@@ -62,6 +63,6 @@ ms3:
   outbox:
     publish-interval-ms: 5000
   # Video interviews: a real meeting room is created here when the recruiter gives no link of their own
-  # (Jitsi Meet: free, nothing to install, no account). The recruiter can paste a Google Meet link instead.
+  # (Jitsi Meet: free, nothing to install; the first person who joins logs in with Google, GitHub or Facebook). The recruiter can paste a Google Meet link instead.
   meeting:
     base-url: https://meet.jit.si

@@ -10,3 +10,12 @@ spring:
   datasource:
     # Each microservice has its own database (database-per-service pattern)
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/job_db
+
+  # ---- OpenFeign (calls to candidate-service): do not wait too long for a service that does not answer
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000   # milliseconds
+            read-timeout: 5000

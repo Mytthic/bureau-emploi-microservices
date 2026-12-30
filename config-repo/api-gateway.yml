@@ -79,8 +79,9 @@ spring:
               predicates:
                 - Path=/api/reviews/**,/api/recommendations/**,/api/follow-ups/**,/api/complaint-requests/**,/api/complaints/**,/api/mediation/**,/api/agents/**
 
-            # test-service (8089): only to check the whole chain works
-            - id: test-service
-              uri: lb://test-service
+            # MS0 - user-service (8089, Node.js): sign up, my account, and the
+            #       administration of the users (/api/admin/** = ADMIN only)
+            - id: user-service
+              uri: lb://user-service
               predicates:
-                - Path=/api/test/**
+                - Path=/api/users/**,/api/admin/users/**
