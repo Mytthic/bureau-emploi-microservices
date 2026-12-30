@@ -78,6 +78,15 @@ another agent. The history keeps the name. Queue: `reputation.user-deleted.queue
   (a transactional outbox would retry it: possible improvement).
 - To receive it, bind your own queue to `bureau.exchange` with routing key `complaint.opened`.
 
+### `complaint-request.submitted` — when a candidate asks for help
+
+```json
+{ "eventId": "uuid", "eventType": "ComplaintRequestSubmitted", "version": 1,
+  "requestId": "uuid", "submittedAt": "2026-12-30T10:00:00" }
+```
+
+Confidential: it does not say who asked, nor why. user-service (MS0) receives it and notifies the agents.
+
 ## Test by hand (RabbitMQ UI)
 
 http://localhost:15672 (`admin` / `rabbit_dev`) → **Exchanges** → `bureau.exchange` → **Publish message**:

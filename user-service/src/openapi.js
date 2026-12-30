@@ -55,6 +55,20 @@ export const openApi = {
         responses: { 204: { description: 'Closed' }, ...REFUSED },
       },
     },
+    '/api/notifications': {
+      get: {
+        tags: ['Notifications'],
+        summary: 'My 20 latest notifications, and how many are new. They come from the events of RabbitMQ',
+        responses: { 200: ok('Notifications'), 401: REFUSED[401] },
+      },
+    },
+    '/api/notifications/read': {
+      post: {
+        tags: ['Notifications'],
+        summary: 'I have read all my notifications',
+        responses: { 204: { description: 'Done' }, 401: REFUSED[401] },
+      },
+    },
     '/api/admin/users': {
       get: {
         tags: ['Administration'],
@@ -137,6 +151,27 @@ export const openApi = {
           email: TEXT,
           role: { type: 'string', enum: ANY_ROLE },
           enabled: { type: 'boolean' },
+        },
+      },
+      Notifications: {
+        type: 'object',
+        properties: {
+          unread: { type: 'integer' },
+          items: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: TEXT,
+                icon: TEXT,
+                title: { type: 'string', example: 'New application' },
+                text: { type: 'string', example: 'Ahmed Candidat applied to Java Developer' },
+                link: TEXT,
+                read: { type: 'boolean' },
+                createdAt: { type: 'string', format: 'date-time' },
+              },
+            },
+          },
         },
       },
       Error: { type: 'object', properties: { status: { type: 'integer' }, message: TEXT, fields: { type: 'object' } } },

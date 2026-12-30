@@ -37,11 +37,17 @@ MS5 (reputation-service) can listen to `application.accepted` to start a follow-
   "oldStatus": "INTERVIEWING",
   "newStatus": "ACCEPTED",
   "changedBy": "<Keycloak id of the recruiter>",
-  "comment": "Evaluation positive"
+  "comment": "Evaluation positive",
+  "candidateName": "Ahmed Candidat",
+  "jobTitle": "Java Developer",
+  "companyName": "TechCorp",
+  "recruiterId": "<Keycloak id of the recruiter who owns the offer>"
 }
 ```
 
 `candidateId` = Keycloak user id (`sub`) of the candidate. `oldStatus` is `null` for `ApplicationSubmitted`.
+`jobTitle`, `companyName` and `recruiterId` are `null` if job-service did not answer. user-service (MS0) uses them to
+write the notifications (queue `user.notifications.queue`).
 
 ## Events we receive (from MS0 user-service)
 

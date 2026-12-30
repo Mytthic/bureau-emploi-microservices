@@ -148,7 +148,10 @@ public class JobService {
 		JobOffer offer = ownedOffer(userId, jobId);
 		requireVerified(offer.getRecruiter());
 		requireStatus(offer, JobOfferStatus.DRAFT);
-		return transition(offer, JobOfferStatus.PENDING, offer.getRecruiter().getKeycloakUserId(), "Submitted for approval");
+		JobOffer submitted = transition(offer, JobOfferStatus.PENDING, offer.getRecruiter().getKeycloakUserId(),
+				"Submitted for approval");
+		eventPublisher.publishSubmitted(offer.getId(), offer.getTitle(), offer.getRecruiter().getCompanyName());
+		return submitted;
 	}
 
 	public JobOffer approve(UUID userId, UUID jobId) {

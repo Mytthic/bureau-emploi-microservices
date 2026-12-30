@@ -57,7 +57,7 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 0 12px;
+  padding: 0 8px;
   border: 0;
   border-bottom: 3px solid transparent;
   background: none;
@@ -140,14 +140,16 @@
   white-space: nowrap;
 }
 
-/* The admin has the longest menu: closer links before the menu button of small screens */
-@media (max-width: 1400px) {
-  .main-nav .main-nav__link {
-    padding-inline: 8px;
+/* The admin has the longest menu: closer links */
+.main-nav.is-long {
+  gap: 0;
+  margin-left: -14px;
+  .main-nav__link {
+    padding-inline: 6px;
   }
 }
 
-@media (max-width: 1160px) {
+@media (max-width: 1220px) {
   .main-nav {
     display: none;
   }

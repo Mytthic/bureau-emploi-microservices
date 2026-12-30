@@ -236,3 +236,11 @@ code {
   --mat-snack-bar-supporting-text-color: var(--mat-sys-on-error);
   --mat-snack-bar-button-color: var(--mat-sys-on-error);
 }
+
+/* The list of the bell (header): larger than a normal menu. */
+.notification-menu.mat-mdc-menu-panel {
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  max-height: min(480px, 70vh);
+  background: #fff;
+}

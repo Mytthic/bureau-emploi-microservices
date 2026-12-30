@@ -11,6 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import tn.bureauemploi.applicationservice.client.JobOfferClient;
+import tn.bureauemploi.applicationservice.client.JobServiceApi.JobOfferSummary;
 import tn.bureauemploi.applicationservice.entity.Application;
 import tn.bureauemploi.applicationservice.entity.ApplicationStatus;
 import tn.bureauemploi.applicationservice.entity.OutboxEvent;
@@ -27,9 +29,11 @@ public class OutboxService {
 
 	private final OutboxEventRepository outboxRepository;
 	private final ObjectMapper objectMapper;
+	private final JobOfferClient jobOffers;
 
-	public OutboxService(OutboxEventRepository outboxRepository, ObjectMapper objectMapper) {
+	public OutboxService(OutboxEventRepository outboxRepository, ObjectMapper objectMapper, JobOfferClient jobOffers) {
 		this.outboxRepository = outboxRepository;
+		this.jobOffers = jobOffers;
 		this.objectMapper = objectMapper;
 	}
 
@@ -40,8 +44,7 @@ public class OutboxService {
 		LocalDateTime now = LocalDateTime.now();
 		String eventType = eventType(newStatus);
 
-		ApplicationEvent event = new ApplicationEvent(eventId, eventType, now, application.getId(),
-				application.getCandidateId(), application.getJobOfferId(), oldStatus, newStatus, changedBy, comment);
+		ApplicationEvent event = event(eventId, eventType, now, application, oldStatus, newStatus, changedBy, comment);
 
 		outboxRepository.save(new OutboxEvent(eventId, application.getId(), eventType, routingKey(newStatus),
 				toJson(event), now));
@@ -52,11 +55,20 @@ public class OutboxService {
 	public void recordDeletion(Application application, String deletedBy, String comment) {
 		UUID eventId = UUID.randomUUID();
 		LocalDateTime now = LocalDateTime.now();
-		ApplicationEvent event = new ApplicationEvent(eventId, "ApplicationDeleted", now, application.getId(),
-				application.getCandidateId(), application.getJobOfferId(), application.getStatus(), null, deletedBy,
-				comment);
+		ApplicationEvent event = event(eventId, "ApplicationDeleted", now, application, application.getStatus(), null,
+				deletedBy, comment);
 		outboxRepository.save(new OutboxEvent(eventId, application.getId(), "ApplicationDeleted", "application.deleted",
 				toJson(event), now));
+	}
+
+	private ApplicationEvent event(UUID eventId, String eventType, LocalDateTime now, Application application,
+			ApplicationStatus oldStatus, ApplicationStatus newStatus, String changedBy, String comment) {
+		JobOfferSummary offer = jobOffers.describe(application.getJobOfferId()).orElse(null);
+		return new ApplicationEvent(eventId, eventType, now, application.getId(), application.getCandidateId(),
+				application.getJobOfferId(), oldStatus, newStatus, changedBy, comment, application.getCandidateName(),
+				offer == null ? null : offer.title(),
+				offer == null ? null : offer.companyName(),
+				offer == null ? null : offer.recruiterId());
 	}
 
 	/** ACCEPTED -> "ApplicationAccepted", UNDER_REVIEW -> "ApplicationUnderReview" */

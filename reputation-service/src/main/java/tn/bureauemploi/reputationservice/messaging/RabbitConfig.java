@@ -21,6 +21,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  *      |                                               v
  *      |                                          queue "reputation.application-accepted.dlq" (dead letters)
  *      |-- routing key "complaint.opened"      --> whoever is interested (we PUBLISH)
+ *      |-- routing key "complaint-request.submitted" --> user-service, for the notifications (we PUBLISH)
  *
  * The full contract (JSON of each event) is in reputation-service/EVENTS.md.
  */
@@ -34,6 +35,7 @@ public class RabbitConfig {
 	public static final String APPLICATION_ACCEPTED_DLQ = "reputation.application-accepted.dlq";
 
 	public static final String COMPLAINT_OPENED_KEY = "complaint.opened";
+	public static final String COMPLAINT_REQUEST_SUBMITTED_KEY = "complaint-request.submitted";
 
 	/** Topic exchange: messages are routed by their routing key ("application.accepted"...). */
 	@Bean

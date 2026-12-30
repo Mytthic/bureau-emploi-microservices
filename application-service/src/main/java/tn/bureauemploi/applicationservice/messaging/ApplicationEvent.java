@@ -8,6 +8,8 @@ import tn.bureauemploi.applicationservice.entity.ApplicationStatus;
 /**
  * JSON sent to RabbitMQ each time an application changes status (see application-service/EVENTS.md).
  * oldStatus is null for ApplicationSubmitted.
+ * candidateName, jobTitle, companyName and recruiterId are for the notifications (MS0). The last three are null
+ * if job-service did not answer.
  */
 public record ApplicationEvent(
 		UUID eventId,
@@ -19,5 +21,9 @@ public record ApplicationEvent(
 		ApplicationStatus oldStatus,
 		ApplicationStatus newStatus,
 		String changedBy,
-		String comment) {
+		String comment,
+		String candidateName,
+		String jobTitle,
+		String companyName,
+		UUID recruiterId) {
 }

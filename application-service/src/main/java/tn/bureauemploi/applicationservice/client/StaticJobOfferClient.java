@@ -1,5 +1,6 @@
 package tn.bureauemploi.applicationservice.client;
 
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -10,6 +11,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import tn.bureauemploi.applicationservice.client.JobServiceApi.JobOfferSummary;
 import tn.bureauemploi.applicationservice.config.StubProperties;
 
 /**
@@ -52,5 +54,11 @@ public class StaticJobOfferClient implements JobOfferClient {
 	@Override
 	public Set<UUID> ownedAmong(Set<UUID> jobOfferIds, String recruiterKeycloakId) {
 		return jobOfferIds.stream().filter(id -> isOwnedBy(id, recruiterKeycloakId)).collect(Collectors.toSet());
+	}
+
+	@Override
+	public Optional<JobOfferSummary> describe(UUID jobOfferId) {
+		return Optional.ofNullable(stub.jobOfferOwners().get(jobOfferId))
+				.map(owner -> new JobOfferSummary(jobOfferId, "Job offer", "Company", UUID.fromString(owner), true));
 	}
 }

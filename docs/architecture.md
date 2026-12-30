@@ -64,6 +64,9 @@ flowchart LR
     ms0["user-service"] -->|"user.updated, user.deleted"| ex
     ex -->|application.accepted| r5["reputation-service"]
     ex -->|certificate.issued| r1["candidate-service"]
+    ms5["reputation-service"] -->|"complaint.opened, complaint-request.submitted"| ex
+    ms2["job-service"] -->|job.offer.submitted| ex
+    ex -->|"application.*, certificate.issued, complaint*, *.submitted"| n0["user-service: notifications"]
     ex -->|"user.updated, user.deleted"| all["MS1, MS2, MS3, MS4, MS5"]
 ```
 
@@ -73,6 +76,7 @@ flowchart LR
 | 2 | `certificate.issued` | training | candidate | The certificate appears in the dossier of the candidate |
 | 3 | `user.updated` | user | MS1, MS2, MS3, MS4, MS5 | The new name is copied everywhere; the trainings of a blocked trainer are hidden |
 | 4 | `user.deleted` | user | MS1, MS2, MS3, MS4, MS5 | Dossier and applications erased, offers closed, seats freed, trainings archived, no more cases for a deleted agent |
+| 5 | `application.*`, `certificate.issued`, `complaint.opened`, `complaint-request.submitted`, `job.offer.submitted`, `training.submitted` | application, training, reputation, job | user | A notification for the candidate, the recruiter, the agents or the admin (the bell of the website) |
 
 **To show it:**
 
@@ -80,6 +84,7 @@ flowchart LR
 2. `mohamed` gives a certificate to `ahmed`. It appears in *My dossier*.
 3. `ahmed` changes their name in *My profile*. `sarah` sees the new name in the received applications.
 4. The admin blocks, then deletes a test account. Its applications disappear.
+5. `ahmed` applies to an offer. A few seconds later, the bell of `sarah` shows a new notification.
 
 The queues and the messages are visible on http://localhost:15672.
 
@@ -88,8 +93,8 @@ transaction as the change, then a scheduled job sends it. If RabbitMQ is stopped
 **A message received twice changes nothing**: for example, an accepted application opens only one follow-up.
 **A message that cannot be read** goes to a dead-letter queue in reputation-service.
 
-Other events are published for future needs, nobody listens to them yet: `candidate.*` (profile and CV), the other statuses of an application, `training.enrollment-created`,
-`training.completed`, `job.offer.published`, `job.offer.closed`, `complaint.opened`, `user.registered`.
+Other events are published for future needs, nobody listens to them yet: `candidate.*` (profile and CV), `application.deleted`, `training.enrollment-created`,
+`training.completed`, `job.offer.published`, `job.offer.closed`, `user.registered`.
 The JSON of the events: [application](../application-service/EVENTS.md), [training](../training-service/EVENTS.md),
 [reputation](../reputation-service/EVENTS.md), [user](../user-service/README.md).
 

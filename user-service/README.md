@@ -7,8 +7,8 @@ to show that a microservice of another technology works with the Spring ones.
 |---|---|
 | Name / Eureka | `user-service` |
 | Port | 8089 (`config-repo/user-service.yml`) |
-| Database | MongoDB, `user_db`, collection `users` |
-| Gateway paths | `/api/users/**` and `/api/admin/users/**` |
+| Database | MongoDB, `user_db`, collections `users` and `notifications` |
+| Gateway paths | `/api/users/**`, `/api/notifications/**` and `/api/admin/users/**` |
 
 ## Run it
 
@@ -31,11 +31,30 @@ To try them: http://localhost:8080/swagger-ui.html, *MS0 - Accounts* (described 
 | POST | `/api/users/register` | everyone | sign up as `CANDIDAT`, `RECRUTEUR` or `FORMATEUR` |
 | GET / PUT | `/api/users/me` | logged in | my account; change my name and email |
 | POST | `/api/users/me/deactivate` | logged in, not ADMIN | close my account (the admin can activate it again) |
+| GET | `/api/notifications` | logged in | my 20 latest notifications, and how many are new |
+| POST | `/api/notifications/read` | logged in | I have read them all |
 | GET | `/api/admin/users?role=&search=` | ADMIN | all the accounts |
 | POST | `/api/admin/users` | ADMIN | create an account with any role, and a first password to change |
 | PATCH | `/api/admin/users/{id}/enabled` | ADMIN | block or unblock |
 | PUT | `/api/admin/users/{id}/role` | ADMIN | change the role |
 | DELETE | `/api/admin/users/{id}` | ADMIN | delete for ever, only if the account is already blocked |
+
+## Notifications (the bell of the website)
+
+The other services do not call user-service: it listens to their events (queue `user.notifications.queue`), and saves
+one notification for each user in MongoDB. The rules are in `src/notifications.js`. The website asks for them every 15 seconds.
+
+| Event | Who gets a notification |
+|---|---|
+| `application.submitted`, `application.withdrawn` | the recruiter of the offer |
+| `application.under-review`, `.shortlisted`, `.interviewing`, `.accepted`, `.rejected` | the candidate |
+| `application.accepted` | also the mediation agents: a hire to confirm |
+| `certificate.issued`, `complaint.opened` | the candidate |
+| `complaint-request.submitted` | the mediation agents |
+| `job.offer.submitted`, `training.submitted` | the admin |
+| `user.deleted` | nobody: the notifications of this user are erased |
+
+If user-service is stopped, the messages wait in the queue. If an event arrives twice, it is saved only once.
 
 ## Who stores what
 
@@ -54,7 +73,8 @@ A blocked user cannot log in again. A page already open can work until its token
 | Configuration | `spring.config.import` | `src/config.js`: HTTP call to the Config Server |
 | Eureka | `@EnableDiscoveryClient` | `src/eureka.js`: register, then a heartbeat every 30 s |
 | Token | `SecurityConfig` | `src/auth.js`: checks the signature with the public keys of Keycloak |
-| RabbitMQ | `RabbitTemplate` | `src/events.js` |
+| RabbitMQ: send | `RabbitTemplate` | `src/events.js` |
+| RabbitMQ: receive | `@RabbitListener` | `src/notifications.consumer.js` |
 
 `src/keycloak.js` calls the Admin REST API of Keycloak with the client `user-service`, which can manage the users of our realm only.
 

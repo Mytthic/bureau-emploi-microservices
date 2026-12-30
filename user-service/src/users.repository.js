@@ -15,7 +15,7 @@ export class UsersRepository {
   static async connect(url) {
     const client = new MongoClient(url, { serverSelectionTimeoutMS: 5000 });
     await client.connect();
-    return { repository: new UsersRepository(client.db().collection('users')), client };
+    return { repository: new UsersRepository(client.db().collection('users')), db: client.db(), client };
   }
 
   /** Copies the accounts of Keycloak here (created if missing). The history is not touched. */

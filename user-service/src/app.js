@@ -11,6 +11,8 @@ import { readEnabled, readNewAccount, readProfile, readRole } from './validation
  *   GET   /api/users/me                   logged in  my account
  *   PUT   /api/users/me                   logged in  change my name and email
  *   POST  /api/users/me/deactivate        logged in  close my account
+ *   GET   /api/notifications              logged in  my notifications, and how many are new
+ *   POST  /api/notifications/read         logged in  I have read them all
  *   GET   /api/admin/users?role=&search=  ADMIN    all the accounts
  *   POST  /api/admin/users                ADMIN    create an account with any role
  *   PATCH /api/admin/users/:id/enabled    ADMIN    block or unblock
@@ -19,7 +21,7 @@ import { readEnabled, readNewAccount, readProfile, readRole } from './validation
  * They are described for Swagger in openapi.js: change it too.
  * Express 5 sends the errors of async functions to the error handler at the end.
  */
-export function createApp(service, verifyToken) {
+export function createApp(service, notifications, verifyToken) {
   const app = express();
   app.disable('x-powered-by');
   app.use(measure);
@@ -44,6 +46,15 @@ export function createApp(service, verifyToken) {
     res.status(204).end();
   });
   app.use('/api/users/me', me);
+
+  const bell = express.Router();
+  bell.use(authenticated(verifyToken));
+  bell.get('/', async (req, res) => res.json(await notifications.mine(req.user)));
+  bell.post('/read', async (req, res) => {
+    await notifications.markAllRead(req.user);
+    res.status(204).end();
+  });
+  app.use('/api/notifications', bell);
 
   const admin = express.Router();
   admin.use(authenticated(verifyToken), hasRole('ADMIN'));

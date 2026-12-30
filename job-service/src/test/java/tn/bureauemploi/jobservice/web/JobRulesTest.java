@@ -1,7 +1,12 @@
 package tn.bureauemploi.jobservice.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
@@ -14,6 +19,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -33,6 +39,7 @@ import tn.bureauemploi.jobservice.client.CandidateClient;
 import tn.bureauemploi.jobservice.client.CandidateClient.CandidateSkill;
 import tn.bureauemploi.jobservice.client.CandidateClient.Skill;
 import tn.bureauemploi.jobservice.entity.JobOfferStatus;
+import tn.bureauemploi.jobservice.messaging.JobOfferSubmittedEvent;
 import tn.bureauemploi.jobservice.repository.JobCategoryRepository;
 import tn.bureauemploi.jobservice.repository.JobOfferRepository;
 import tn.bureauemploi.jobservice.repository.RecruiterRepository;
@@ -99,6 +106,21 @@ class JobRulesTest {
 		call("RECRUTEUR", "POST", "/api/jobs/" + id + "/publish", null).andExpect(status().isOk())
 				.andExpect(jsonPath("$.publishedAt").exists());
 		return id;
+	}
+
+	@Test
+	void theAdminIsToldThatAnOfferIsWaiting() throws Exception {
+		pendingOffer();
+		verify(rabbitTemplate).convertAndSend(eq("bureau.exchange"), eq("job.offer.submitted"),
+				argThat((Object o) -> o instanceof JobOfferSubmittedEvent e && e.eventId() != null
+						&& e.jobTitle().equals("Java developer") && e.companyName().equals("TechCorp")));
+	}
+
+	@Test
+	void anOfferIsSubmittedEvenIfRabbitMqIsStopped() throws Exception {
+		doThrow(new AmqpException("stopped")).when(rabbitTemplate)
+				.convertAndSend(any(String.class), any(String.class), any(Object.class));
+		pendingOffer();
 	}
 
 	private void seen(String offerId, boolean visible) throws Exception {

@@ -45,6 +45,15 @@ public class RemoteJobOfferClient implements JobOfferClient {
 				.collect(Collectors.toSet());
 	}
 
+	@Override
+	public Optional<JobOfferSummary> describe(UUID jobOfferId) {
+		try {
+			return find(jobOfferId);
+		} catch (ServiceUnavailableException e) {
+			return Optional.empty();
+		}
+	}
+
 	/** Empty if MS2 does not know this offer; 503 if MS2 does not answer. */
 	private Optional<JobOfferSummary> find(UUID jobOfferId) {
 		return summaries(List.of(jobOfferId)).stream().findFirst();

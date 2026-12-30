@@ -44,4 +44,13 @@ class OutboxPublisherTest extends ApiTest {
 		verify(rabbitTemplate, atLeastOnce())
 				.send(eq("bureau.exchange"), eq("training.enrollment-created"), any(Message.class));
 	}
+
+	/** user-service listens to it, to notify the admin. */
+	@Test
+	void aSubmittedTrainingIsAnnounced() throws Exception {
+		expect(post("/api/trainers/me", mohamed, TRAINER), 201);
+		String training = submitted(TRAINING);
+		assertThat(outbox.findAll()).filteredOn(e -> e.getRoutingKey().equals("training.submitted"))
+				.anyMatch(e -> e.getPayload().contains(training));
+	}
 }

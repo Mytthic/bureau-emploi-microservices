@@ -32,6 +32,16 @@ public class OutboxService {
 		this.objectMapper = objectMapper;
 	}
 
+	/** The admin must read this training: user-service (MS0) sends a notification. */
+	public void trainingSubmitted(Training training) {
+		UUID eventId = UUID.randomUUID();
+		LocalDateTime now = LocalDateTime.now();
+		EventType type = EventType.TRAINING_SUBMITTED;
+		TrainingEvent event = new TrainingEvent(eventId, type.eventName(), now, null, null, null, training.getId(),
+				training.getTitle(), training.getCategory(), null, null, null, null, null);
+		outbox.save(new OutboxEvent(eventId, training.getId(), type.eventName(), type.routingKey(), toJson(event), now));
+	}
+
 	public void enrollmentCreated(Enrollment enrollment) {
 		save(EventType.ENROLLMENT_CREATED, enrollment, null);
 	}

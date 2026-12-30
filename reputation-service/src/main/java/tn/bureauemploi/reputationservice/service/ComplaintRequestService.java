@@ -25,6 +25,7 @@ import tn.bureauemploi.reputationservice.exception.ForbiddenException;
 import tn.bureauemploi.reputationservice.exception.NotFoundException;
 import tn.bureauemploi.reputationservice.mapper.ComplaintMapper;
 import tn.bureauemploi.reputationservice.messaging.event.ComplaintOpenedEvent;
+import tn.bureauemploi.reputationservice.messaging.event.ComplaintRequestSubmittedEvent;
 import tn.bureauemploi.reputationservice.repository.ComplaintRepository;
 import tn.bureauemploi.reputationservice.repository.ComplaintRequestRepository;
 import tn.bureauemploi.reputationservice.repository.EmploymentFollowUpRepository;
@@ -86,7 +87,9 @@ public class ComplaintRequestService {
 			r.setTargetRecruiterId(body.targetRecruiterId());
 		}
 		requireNotSentTwice(r);
-		return ComplaintMapper.toMine(requests.save(r), null);
+		requests.save(r);
+		events.publishEvent(ComplaintRequestSubmittedEvent.of(r.getId()));   // the agents get a notification
+		return ComplaintMapper.toMine(r, null);
 	}
 
 	/** Ahmed follows his requests, and the status of the complaint opened from them. */

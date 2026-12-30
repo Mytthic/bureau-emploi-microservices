@@ -91,12 +91,12 @@ spring:
               predicates:
                 - Path=/api/reviews/**,/api/recommendations/**,/api/follow-ups/**,/api/complaint-requests/**,/api/complaints/**,/api/mediation/**,/api/agents/**
 
-            # MS0 - user-service (8089, Node.js): sign up, my account, and the
+            # MS0 - user-service (8089, Node.js): sign up, my account, notifications, and the
             #       administration of the users (/api/admin/** = ADMIN only)
             - id: user-service
               uri: lb://user-service
               predicates:
-                - Path=/api/users/**,/api/admin/users/**
+                - Path=/api/users/**,/api/notifications/**,/api/admin/users/**
 
             # Swagger: /docs/job-service -> /v3/api-docs of job-service, and the
             #       same for the other services (list at the end of this file)

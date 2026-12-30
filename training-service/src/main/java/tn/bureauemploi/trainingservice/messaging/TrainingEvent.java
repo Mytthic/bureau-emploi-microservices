@@ -9,7 +9,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import tn.bureauemploi.trainingservice.enums.FinalResult;
 
 /**
- * JSON sent to RabbitMQ. The same shape for the 3 events; empty fields are left out:
+ * JSON sent to RabbitMQ. The same shape for the 4 events; empty fields are left out:
+ * TrainingSubmitted has only the training,
  * finalResult only in TrainingCompleted, the certificate fields only in CertificateIssued.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)

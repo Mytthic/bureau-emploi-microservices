@@ -30,6 +30,7 @@ import tn.bureauemploi.reputationservice.enums.ComplaintType;
 import tn.bureauemploi.reputationservice.enums.FollowUpStatus;
 import tn.bureauemploi.reputationservice.messaging.event.ApplicationAcceptedEvent;
 import tn.bureauemploi.reputationservice.messaging.event.ComplaintOpenedEvent;
+import tn.bureauemploi.reputationservice.messaging.event.ComplaintRequestSubmittedEvent;
 import tn.bureauemploi.reputationservice.repository.EmploymentFollowUpRepository;
 import tn.bureauemploi.reputationservice.service.AgentService;
 import tn.bureauemploi.reputationservice.service.ComplaintRequestService;
@@ -110,6 +111,16 @@ class MessagingTest {
 		headers.setInferredArgumentType(ApplicationAcceptedEvent.class);
 		return (ApplicationAcceptedEvent) converter.fromMessage(
 				new Message(json.getBytes(StandardCharsets.UTF_8), headers));
+	}
+
+	@Test
+	void aRequestForHelpIsAnnounced() {
+		UUID req = complaintRequests.create(UUID.randomUUID(),
+				new ComplaintRequestCreate(UUID.randomUUID(), "Hours", "12h a day", null)).id();
+
+		verify(rabbitTemplate).convertAndSend(eq(RabbitConfig.EXCHANGE),
+				eq(RabbitConfig.COMPLAINT_REQUEST_SUBMITTED_KEY),
+				argThat((Object o) -> o instanceof ComplaintRequestSubmittedEvent e && e.requestId().equals(req)));
 	}
 
 	@Test

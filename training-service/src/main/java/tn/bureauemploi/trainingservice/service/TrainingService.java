@@ -22,6 +22,7 @@ import tn.bureauemploi.trainingservice.exception.ConflictException;
 import tn.bureauemploi.trainingservice.exception.ForbiddenException;
 import tn.bureauemploi.trainingservice.exception.NotFoundException;
 import tn.bureauemploi.trainingservice.mapper.TrainingMapper;
+import tn.bureauemploi.trainingservice.messaging.OutboxService;
 import tn.bureauemploi.trainingservice.repository.EnrollmentRepository;
 import tn.bureauemploi.trainingservice.repository.TrainingRepository;
 import tn.bureauemploi.trainingservice.repository.TrainingSessionRepository;
@@ -44,9 +45,11 @@ public class TrainingService {
 	private final TrainingSessionRepository sessions;
 	private final EnrollmentRepository enrollments;
 	private final TrainerService trainerService;
+	private final OutboxService outbox;
 
 	public TrainingService(TrainingRepository trainings, TrainingSessionRepository sessions,
-			EnrollmentRepository enrollments, TrainerService trainerService) {
+			EnrollmentRepository enrollments, TrainerService trainerService, OutboxService outbox) {
+		this.outbox = outbox;
 		this.trainings = trainings;
 		this.sessions = sessions;
 		this.enrollments = enrollments;
@@ -111,8 +114,9 @@ public class TrainingService {
 			throw new ConflictException("An archived training can no longer be edited");
 		}
 		copy(request, training);
-		if (training.getStatus() != TrainingStatus.DRAFT) {
+		if (training.getStatus() != TrainingStatus.DRAFT && training.getStatus() != TrainingStatus.SUBMITTED) {
 			training.setStatus(TrainingStatus.SUBMITTED);   // the admin must approve the new version
+			outbox.trainingSubmitted(training);
 		}
 		return TrainingMapper.toResponse(training);
 	}
@@ -122,6 +126,7 @@ public class TrainingService {
 		Training training = getOwned(id, user);
 		move(training, TrainingStatus.DRAFT, TrainingStatus.SUBMITTED);
 		training.setRejectionReason(null);
+		outbox.trainingSubmitted(training);
 		return TrainingMapper.toResponse(training);
 	}
 

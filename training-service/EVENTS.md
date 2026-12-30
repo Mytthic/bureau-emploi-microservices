@@ -4,6 +4,7 @@ Exchange `bureau.exchange` (topic, durable, shared by the team). JSON messages, 
 
 | Event | Routing key | When |
 |---|---|---|
+| `TrainingSubmitted` | `training.submitted` | a trainer sends a training to the admin (only `trainingId`, `trainingTitle` and `category`) |
 | `TrainingEnrollmentCreated` | `training.enrollment-created` | a candidate enrolls |
 | `TrainingCompleted` | `training.completed` | the trainer records the final result (`PASSED` or `FAILED`) |
 | `CertificateIssued` | `certificate.issued` | a certificate is generated |

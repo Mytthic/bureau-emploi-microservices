@@ -6,7 +6,7 @@
     </a>
 
     <!-- Main menu (big screens) -->
-    <nav class="main-nav" aria-label="Main menu">
+    <nav class="main-nav" [class.is-long]="sections().length > 6" aria-label="Main menu">
       @for (section of sections(); track section.title) {
         @if (section.items.length === 1) {
           <a
@@ -38,6 +38,9 @@
 
     <span class="spacer"></span>
 
+    @if (hasBell()) {
+      <app-notification-bell />
+    }
     @if (auth.isLoggedIn()) {
       <button matButton [matMenuTriggerFor]="userMenu" class="user-button">
         <span class="avatar">{{ initials() }}</span>

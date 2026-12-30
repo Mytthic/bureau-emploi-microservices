@@ -1,0 +1,35 @@
+<button
+  matIconButton
+  class="bell"
+  [matMenuTriggerFor]="list"
+  (menuOpened)="opened()"
+  (menuClosed)="closed()"
+  [attr.aria-label]="label()"
+>
+  <mat-icon
+    [matBadge]="unread() > 9 ? '9+' : unread()"
+    [matBadgeHidden]="unread() === 0"
+    matBadgeColor="warn"
+    aria-hidden="false"
+    >notifications</mat-icon
+  >
+</button>
+
+<mat-menu #list="matMenu" xPosition="before" class="notification-menu">
+  <div class="head" (click)="$event.stopPropagation()">Notifications</div>
+  @for (item of items(); track item.id) {
+    <a mat-menu-item class="item" [class.is-new]="!item.read" [routerLink]="item.link">
+      <mat-icon>{{ item.icon }}</mat-icon>
+      <span class="item__body">
+        <strong>{{ item.title }}</strong>
+        <span>{{ item.text }}</span>
+        <small>{{ item.createdAt | date: 'MMM d, HH:mm' }}</small>
+      </span>
+    </a>
+  } @empty {
+    <p class="empty" (click)="$event.stopPropagation()">
+      <mat-icon>notifications_none</mat-icon>
+      Nothing new for you.
+    </p>
+  }
+</mat-menu>

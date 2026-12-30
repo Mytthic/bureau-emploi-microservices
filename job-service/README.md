@@ -145,7 +145,7 @@ public Map<String, Object> me(@AuthenticationPrincipal Jwt jwt) {
 application-service, training-service and reputation-service call it.
 
 **RabbitMQ:** it receives `user.updated` (the new name) and `user.deleted` (the published offers of the recruiter are closed), and publishes
-`job.offer.published` and `job.offer.closed`. Classes in `messaging/`.
+`job.offer.submitted` (user-service notifies the admin), `job.offer.published` and `job.offer.closed`. Classes in `messaging/`.
 
 The whole picture, with scenarios to try: [docs/architecture.md](../docs/architecture.md).
 

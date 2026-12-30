@@ -73,7 +73,7 @@ async function call(method, path, { token, body } = {}) {
 
 before(async () => {
   const publisher = { publish: async (key, account) => void events.push([key, account.username]) };
-  server = createApp(new UsersService(keycloak, repository, publisher), verify).listen(0);
+  server = createApp(new UsersService(keycloak, repository, publisher), null, verify).listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://localhost:${server.address().port}`;
 });

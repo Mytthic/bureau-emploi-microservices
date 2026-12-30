@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -15,6 +16,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -28,11 +30,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.jayway.jsonpath.JsonPath;
 
+import tn.bureauemploi.applicationservice.client.JobServiceApi.JobOfferSummary;
+import tn.bureauemploi.applicationservice.client.StaticJobOfferClient;
 import tn.bureauemploi.applicationservice.entity.OutboxEvent;
 import tn.bureauemploi.applicationservice.repository.OutboxEventRepository;
 
@@ -57,6 +62,8 @@ class OutboxTest {
 	/** Replaces the real RabbitTemplate: we only check what would be sent. */
 	@MockitoBean
 	private RabbitTemplate rabbitTemplate;
+	@MockitoSpyBean
+	private StaticJobOfferClient jobOffers;
 
 	@BeforeEach
 	void clean() {
@@ -100,6 +107,19 @@ class OutboxTest {
 		assertThat((String) JsonPath.read(payload, "$.candidateId")).isEqualTo(AHMED.toString());
 		assertThat((String) JsonPath.read(payload, "$.oldStatus")).isEqualTo("INTERVIEWING");
 		assertThat((String) JsonPath.read(payload, "$.newStatus")).isEqualTo("ACCEPTED");
+	}
+
+	/** For the notifications of user-service (MS0). */
+	@Test
+	void theEventSaysWhichOfferAndWhichRecruiter() throws Exception {
+		doReturn(Optional.of(new JobOfferSummary(UUID.randomUUID(), "Java Developer", "TechCorp", SARAH, true)))
+				.when(jobOffers).describe(any());
+		UUID appId = applyAndMove();
+
+		String payload = outboxRepository.findByAggregateIdOrderByCreatedAtAsc(appId).get(0).getPayload();
+		assertThat((String) JsonPath.read(payload, "$.jobTitle")).isEqualTo("Java Developer");
+		assertThat((String) JsonPath.read(payload, "$.companyName")).isEqualTo("TechCorp");
+		assertThat((String) JsonPath.read(payload, "$.recruiterId")).isEqualTo(SARAH.toString());
 	}
 
 	@Test
