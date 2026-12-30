@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -13,7 +13,7 @@ import { PageHeader } from '@shared/ui';
 import { Verification } from '../../models/training.model';
 import { TrainingsApi } from '../../services/trainings.api';
 
-/** Any logged-in user (e.g. a recruiter): is this certificate real? */
+/** Everyone, even without an account: is this certificate real? */
 @Component({
   selector: 'app-verify-certificate',
   imports: [
@@ -29,7 +29,10 @@ import { TrainingsApi } from '../../services/trainings.api';
   templateUrl: './verify-certificate.html',
   styleUrl: './verify-certificate.scss',
 })
-export class VerifyCertificate {
+export class VerifyCertificate implements OnInit {
+  /** /trainings/verify?code=... : the QR code of the certificate, or a link of a dossier. */
+  readonly fromUrl = input<string>(undefined, { alias: 'code' });
+
   private readonly api = inject(TrainingsApi);
   private readonly notify = inject(NotificationService);
 
@@ -43,9 +46,18 @@ export class VerifyCertificate {
   protected readonly result = signal<Verification | null>(null);
   protected readonly unknown = signal(false);
 
+  ngOnInit(): void {
+    const code = this.fromUrl();
+    if (code) {
+      this.code.setValue(code);
+      this.check();
+    }
+  }
+
   check(): void {
     if (this.code.invalid) {
       this.code.markAsTouched();
+      this.code.markAsDirty();
       return;
     }
     this.busy.set(true);

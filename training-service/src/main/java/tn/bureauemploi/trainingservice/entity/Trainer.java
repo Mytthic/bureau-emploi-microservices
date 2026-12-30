@@ -41,6 +41,15 @@ public class Trainer {
 	@Column(nullable = false)
 	private boolean active = true;
 
+	/** FALSE when the account is blocked or deleted in user-service (MS0). */
+	@Column(name = "account_active", nullable = false)
+	private boolean accountActive = true;
+
+	/** Not available: the trainings leave the catalogue and nobody can enroll. */
+	public boolean isAvailable() {
+		return active && accountActive;
+	}
+
 	public String fullName() {
 		return firstName + " " + lastName;
 	}

@@ -66,6 +66,7 @@ export class ProfileDialog {
   save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.form.markAllAsDirty();
       return;
     }
     const value = this.form.getRawValue();

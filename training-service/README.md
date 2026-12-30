@@ -29,6 +29,7 @@ Paths the gateway sends to your service (`config-repo/api-gateway.yml`):
 Public without a token (rule in the gateway `SecurityConfig`):
 
 - `GET /api/trainings/**` (anyone can browse the training catalogue)
+- `GET /api/certificates/verify/**` (an employer checks a certificate)
 
 Every other path needs a valid token. `/api/admin/**` is reserved for `ADMIN`.
 

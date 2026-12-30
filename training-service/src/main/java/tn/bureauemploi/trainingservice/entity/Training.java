@@ -1,9 +1,15 @@
 package tn.bureauemploi.trainingservice.entity;
 
 import java.time.LocalDateTime;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 
+import org.hibernate.annotations.BatchSize;
+
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -52,6 +58,21 @@ public class Training {
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 20)
 	private TrainingStatus status = TrainingStatus.DRAFT;
+
+	/** Why the admin refused the last version. Null once the trainer submits it again. */
+	@Column(name = "rejection_reason", length = 500)
+	private String rejectionReason;
+
+	/** Was in the catalogue before the last edit: the approval puts it back there directly. */
+	@Column(name = "already_published", nullable = false)
+	private boolean alreadyPublished;
+
+	/** What the candidate learns, e.g. "Java", "Docker". */
+	@ElementCollection
+	@CollectionTable(name = "training_skill", joinColumns = @JoinColumn(name = "training_id"))
+	@Column(name = "skill", nullable = false, length = 100)
+	@BatchSize(size = 50)
+	private Set<String> skills = new TreeSet<>();
 
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private LocalDateTime createdAt = LocalDateTime.now();

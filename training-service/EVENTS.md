@@ -21,11 +21,21 @@ Exchange `bureau.exchange` (topic, durable, shared by the team). JSON messages, 
   "category": "IT",
   "finalResult": "PASSED",
   "certificateId": "uuid",
-  "certificateNumber": "BE-2027-K7QM4XPA"
+  "certificateNumber": "BE-2027-K7QM4XPA",
+  "verificationCode": "ABCD-EFGH-JKLM-NPQR",
+  "issueDate": "2027-02-08"
 }
 ```
 
-`finalResult` is absent from `TrainingEnrollmentCreated`. `certificateId` and `certificateNumber` are only in `CertificateIssued`.
+`finalResult` is absent from `TrainingEnrollmentCreated`. The four certificate fields are only in
+`CertificateIssued`. MS1 listens to it (`candidate.certificate-issued.queue`): the certificate appears in the dossier.
+
+## Events received from user-service (MS0)
+
+| Routing key | Queue | What we do |
+|---|---|---|
+| `user.updated` | `training.user-updated.queue` | copy the new name; hide the trainings of a blocked trainer |
+| `user.deleted` | `training.user-deleted.queue` | free the seats; cancel the sessions and archive the trainings of a trainer |
 
 **To listen:** bind your own queue to `bureau.exchange` with the routing key you need. Delivery is "at least once":
 ignore an `eventId` you already handled.

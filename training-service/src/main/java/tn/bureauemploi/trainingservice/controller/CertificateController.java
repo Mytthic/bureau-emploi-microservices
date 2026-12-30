@@ -51,7 +51,7 @@ public class CertificateController {
 				.body(file.content());
 	}
 
-	@Operation(summary = "Any logged-in user: check that a certificate is real")
+	@Operation(summary = "PUBLIC: check that a certificate is real")
 	@GetMapping("/verify/{code}")
 	public VerificationResponse verify(@PathVariable String code) {
 		return service.verify(code);

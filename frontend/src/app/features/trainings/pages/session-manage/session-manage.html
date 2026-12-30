@@ -12,10 +12,14 @@
   >
     @if (s.status === 'SCHEDULED') {
       <button matButton (click)="cancel()">Cancel the session</button>
+      <button matButton="outlined" (click)="edit(s)"><mat-icon>edit</mat-icon> Edit</button>
       <button matButton="filled" [disabled]="!canStart()" (click)="start()">
         <mat-icon>play_arrow</mat-icon> Start
       </button>
     } @else if (s.status === 'IN_PROGRESS') {
+      <button matButton="outlined" (click)="edit(s)">
+        <mat-icon>edit</mat-icon> {{ s.mode === 'ONSITE' ? 'Change the place' : 'Change the link' }}
+      </button>
       <button matButton="filled" [disabled]="missingResults() > 0" (click)="complete()">
         <mat-icon>flag</mat-icon> Close the session
       </button>
@@ -31,10 +35,22 @@
       }
     </span>
     <span>{{ s.seatsTaken }} of {{ s.capacity }} seats taken</span>
-    @if (s.status === 'SCHEDULED' && !canStart()) {
+    @if (s.meetingLink) {
+      <a [href]="s.meetingLink" target="_blank" rel="noopener">Open the meeting</a>
+    }
+    @if (s.status === 'SCHEDULED' && needsLink()) {
+      <span class="note">Add the meeting link before you start: use “Edit”</span>
+    } @else if (s.status === 'SCHEDULED' && !canStart()) {
       <span class="note">You can start it on {{ s.startDate | date: 'mediumDate' }}</span>
     } @else if (s.status === 'IN_PROGRESS' && missingResults() > 0) {
-      <span class="note">Results still missing: {{ missingResults() }}</span>
+      <span class="note">
+        Results still missing: {{ missingResults() }}.
+        @if (!lastDayReached()) {
+          “Passed” opens on {{ s.endDate | date: 'mediumDate' }}, the last day.
+        } @else {
+          “Passed” needs a progress of 100%.
+        }
+      </span>
     }
   </div>
 
@@ -77,7 +93,13 @@
             <div class="action">
               @if (e.status === 'IN_PROGRESS') {
                 <button matButton (click)="setResult(e, 'FAILED')">Failed</button>
-                <button matButton="tonal" (click)="setResult(e, 'PASSED')">Passed</button>
+                <button
+                  matButton="tonal"
+                  [disabled]="!lastDayReached() || e.progressPercentage < 100"
+                  (click)="setResult(e, 'PASSED')"
+                >
+                  Passed
+                </button>
               } @else {
                 <app-status-badge
                   [status]="e.finalResult ?? e.status"

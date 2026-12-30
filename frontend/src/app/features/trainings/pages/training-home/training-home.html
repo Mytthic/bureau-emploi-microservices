@@ -25,6 +25,34 @@
     />
   </mat-card>
 } @else {
+  @if (recommended().length > 0) {
+    <section class="for-you" aria-labelledby="for-you">
+      <h2 id="for-you" class="section-title">Trainings for you</h2>
+      <p class="hint">They teach skills that open job offers ask and that are not in your dossier.</p>
+      <div class="card-grid">
+        @for (r of recommended(); track r.training.id) {
+          <mat-card appearance="outlined" class="training">
+            <mat-card-header>
+              <mat-card-title>{{ r.training.title }}</mat-card-title>
+              <mat-card-subtitle>{{ r.missingSkills.join(', ') }}</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+              <p>Useful for {{ r.offers }} open {{ r.offers === 1 ? 'offer' : 'offers' }}</p>
+            </mat-card-content>
+            <mat-card-actions align="end">
+              <a
+                matButton="tonal"
+                [routerLink]="['/trainings', r.training.id]"
+                [attr.aria-label]="'See the sessions of ' + r.training.title"
+                >See the sessions</a
+              >
+            </mat-card-actions>
+          </mat-card>
+        }
+      </div>
+    </section>
+    <h2 class="section-title">All trainings</h2>
+  }
   <div class="filters">
     <mat-form-field class="search" subscriptSizing="dynamic">
       <mat-label>Search</mat-label>

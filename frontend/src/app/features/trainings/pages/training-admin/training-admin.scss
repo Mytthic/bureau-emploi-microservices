@@ -14,8 +14,18 @@
 
 .end {
   text-align: right;
+
+  @media (max-width: 600px) {
+    text-align: left;
+  }
 }
 
 td a {
   color: var(--mat-sys-primary);
+}
+
+.table-wrapper {
+  @media (max-width: 600px) {
+    padding-inline: 16px;
+  }
 }

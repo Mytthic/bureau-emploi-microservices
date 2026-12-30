@@ -30,6 +30,8 @@ import tn.bureauemploi.trainingservice.security.CurrentUser;
 @Transactional
 public class SessionService {
 
+	private static final List<SessionStatus> OPEN = List.of(SessionStatus.SCHEDULED, SessionStatus.IN_PROGRESS);
+
 	private final TrainingSessionRepository sessions;
 	private final EnrollmentRepository enrollments;
 	private final TrainingService trainingService;
@@ -48,16 +50,17 @@ public class SessionService {
 	@Transactional(readOnly = true)
 	public List<SessionResponse> findByTraining(UUID trainingId, CurrentUser user) {
 		trainingService.getVisible(trainingId, user);   // 404 if the training is not public
-		return sessions.findByTrainingIdOrderByStartDateAsc(trainingId).stream().map(this::toResponse).toList();
+		return sessions.findByTrainingIdOrderByStartDateAsc(trainingId).stream()
+				.map(s -> toResponse(s, manages(s, user))).toList();
 	}
 
 	@Transactional(readOnly = true)
 	public SessionResponse findById(UUID id, CurrentUser user) {
 		TrainingSession session = get(id);
-		if (!user.admin() && !session.getTrainer().getKeycloakUserId().equals(user.id())) {
+		if (!manages(session, user)) {
 			trainingService.getVisible(session.getTraining().getId(), user);
 		}
-		return toResponse(session);
+		return toResponse(session, manages(session, user));
 	}
 
 	@Transactional(readOnly = true)
@@ -73,28 +76,45 @@ public class SessionService {
 		if (training.getStatus() != TrainingStatus.APPROVED && training.getStatus() != TrainingStatus.PUBLISHED) {
 			throw new ConflictException("The training must be approved before planning a session");
 		}
-		if (request.endDate().isBefore(request.startDate())) {
-			throw new BadRequestException("The end date must be the same day as the start date or later");
-		}
-		if (request.mode() != SessionMode.ONLINE && (request.location() == null || request.location().isBlank())) {
-			throw new BadRequestException("A location is required for an on-site or hybrid session");
-		}
 		Trainer trainer = training.getTrainer();
 		if (request.trainerId() != null) {
 			trainer = trainerService.get(request.trainerId());
-			if (!trainer.isActive()) {
+			if (!trainer.isAvailable()) {
 				throw new ConflictException("The chosen trainer is deactivated");
 			}
 		}
 		TrainingSession session = new TrainingSession();
 		session.setTraining(training);
 		session.setTrainer(trainer);
-		session.setStartDate(request.startDate());
-		session.setEndDate(request.endDate());
-		session.setCapacity(request.capacity());
-		session.setLocation(request.location());
-		session.setMode(request.mode());
+		checkDates(request, trainer, null);
+		copy(request, session);
 		return toResponse(sessions.save(session));
+	}
+
+	/**
+	 * Not started yet: everything can change, but never fewer seats than the candidates already enrolled.
+	 * Started: only the place and the link of the meeting.
+	 */
+	public SessionResponse update(UUID id, CurrentUser user, SessionRequest request) {
+		TrainingSession session = lockOwned(id, user);
+		if (!OPEN.contains(session.getStatus())) {
+			throw new ConflictException("A finished or cancelled session can no longer be changed");
+		}
+		boolean sameDates = request.startDate().equals(session.getStartDate())
+				&& request.endDate().equals(session.getEndDate());
+		if (session.getStatus() == SessionStatus.IN_PROGRESS && !(sameDates
+				&& request.capacity() == session.getCapacity() && request.mode() == session.getMode())) {
+			throw new ConflictException("The session has started: only the place and the meeting link can change");
+		}
+		if (!sameDates) {
+			checkDates(request, session.getTrainer(), id);
+		}
+		if (request.capacity() < seatsTaken(session)) {
+			throw new ConflictException(seatsTaken(session)
+					+ " candidates are already enrolled: there must be at least as many seats");
+		}
+		copy(request, session);
+		return toResponse(session);
 	}
 
 	/**
@@ -105,6 +125,9 @@ public class SessionService {
 		TrainingSession session = lockOwned(id, user);
 		if (LocalDate.now().isBefore(session.getStartDate())) {
 			throw new ConflictException("This session cannot start before " + session.getStartDate());
+		}
+		if (session.getMode() == SessionMode.ONLINE && session.getMeetingLink() == null) {
+			throw new ConflictException("Add the meeting link before starting an online session");
 		}
 		move(session, SessionStatus.SCHEDULED, SessionStatus.IN_PROGRESS);
 		enrollments.findBySessionIdAndStatus(id, EnrollmentStatus.REGISTERED)
@@ -150,15 +173,67 @@ public class SessionService {
 		}
 	}
 
+	private static boolean manages(TrainingSession session, CurrentUser user) {
+		return user.admin() || session.getTrainer().getKeycloakUserId().equals(user.id());
+	}
+
+	/** sessionId = the session being changed (null for a new one): it cannot overlap itself. */
+	private void checkDates(SessionRequest request, Trainer trainer, UUID sessionId) {
+		LocalDate today = LocalDate.now();
+		if (request.startDate().isBefore(today)) {
+			throw new BadRequestException("The start date cannot be in the past");
+		}
+		if (request.startDate().isAfter(today.plusYears(1))) {
+			throw new BadRequestException("The session must start within one year");
+		}
+		if (request.endDate().isBefore(request.startDate())) {
+			throw new BadRequestException("The end date must be the same day as the start date or later");
+		}
+		if (request.endDate().isAfter(request.startDate().plusYears(1))) {
+			throw new BadRequestException("A session cannot last more than one year");
+		}
+		sessions.findByTrainerIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(trainer.getId(),
+				OPEN, request.endDate(), request.startDate()).stream()
+				.filter(other -> !other.getId().equals(sessionId)).findFirst().ifPresent(other -> {
+					throw new ConflictException("The trainer already runs \"" + other.getTraining().getTitle() + "\" from "
+							+ other.getStartDate() + " to " + other.getEndDate() + ": choose other dates");
+				});
+	}
+
+	private static void copy(SessionRequest request, TrainingSession session) {
+		String location = blankToNull(request.location());
+		if (request.mode() != SessionMode.ONLINE && location == null) {
+			throw new BadRequestException("A location is required for an on-site or hybrid session");
+		}
+		session.setStartDate(request.startDate());
+		session.setEndDate(request.endDate());
+		session.setCapacity(request.capacity());
+		session.setMode(request.mode());
+		session.setLocation(request.mode() == SessionMode.ONLINE ? null : location);
+		session.setMeetingLink(request.mode() == SessionMode.ONSITE ? null : blankToNull(request.meetingLink()));
+	}
+
+	private static String blankToNull(String text) {
+		return text == null || text.isBlank() ? null : text.trim();
+	}
+
 	private TrainingSession lockOwned(UUID id, CurrentUser user) {
 		TrainingSession session = lock(id);
 		requireRunBy(session, user);
 		return session;
 	}
 
+	private long seatsTaken(TrainingSession session) {
+		return enrollments.countBySessionIdAndStatusNot(session.getId(), EnrollmentStatus.CANCELLED);
+	}
+
+	/** For the trainer who runs the session: with the meeting link. */
 	private SessionResponse toResponse(TrainingSession session) {
-		return TrainingMapper.toResponse(session,
-				enrollments.countBySessionIdAndStatusNot(session.getId(), EnrollmentStatus.CANCELLED));
+		return toResponse(session, true);
+	}
+
+	private SessionResponse toResponse(TrainingSession session, boolean withLink) {
+		return TrainingMapper.toResponse(session, seatsTaken(session), withLink);
 	}
 
 	private static void move(TrainingSession session, SessionStatus from, SessionStatus to) {

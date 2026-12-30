@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import tn.bureauemploi.trainingservice.entity.Training;
 import tn.bureauemploi.trainingservice.enums.TrainingStatus;
@@ -20,4 +21,7 @@ public interface TrainingRepository extends JpaRepository<Training, UUID> {
 
 	@EntityGraph(attributePaths = "trainer")
 	List<Training> findByTrainerKeycloakUserIdOrderByCreatedAtDesc(UUID keycloakUserId);
+
+	@Query("select distinct t.category from Training t where t.status <> TrainingStatus.DRAFT")
+	List<String> findCategories();
 }

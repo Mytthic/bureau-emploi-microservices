@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.Map;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -13,7 +14,14 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.WriterException;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
 
 import tn.bureauemploi.trainingservice.entity.Certificate;
 import tn.bureauemploi.trainingservice.entity.Enrollment;
@@ -37,6 +45,12 @@ public class CertificatePdf {
 
 	private static final float WIDTH = PDRectangle.A4.getHeight();
 	private static final float HEIGHT = PDRectangle.A4.getWidth();
+
+	private final String websiteUrl;
+
+	public CertificatePdf(@Value("${training.website-url}") String websiteUrl) {
+		this.websiteUrl = websiteUrl;
+	}
 
 	public byte[] render(Certificate certificate) {
 		Enrollment enrollment = certificate.getEnrollment();
@@ -67,6 +81,8 @@ public class CertificatePdf {
 				block(c, left, "Délivrée le", DATE.format(certificate.getIssueDate()));
 				block(c, right, "Formateur", session.getTrainer().fullName());
 
+				qrCode(c, (WIDTH - 90) / 2, 92, 90,
+						websiteUrl + "/trainings/verify?code=" + certificate.getVerificationCode());
 				centered(c, REGULAR, 9.5f, GREY, 72, "N° " + certificate.getCertificateNumber()
 						+ "     Code de vérification : " + certificate.getVerificationCode());
 			}
@@ -86,6 +102,26 @@ public class CertificatePdf {
 		c.setLineWidth(1);
 		c.addRect(38, 38, WIDTH - 76, HEIGHT - 76);
 		c.stroke();
+	}
+
+	/** Opens the page that checks the certificate, with the code already written. */
+	private static void qrCode(PDPageContentStream c, float x, float y, float size, String url) throws IOException {
+		BitMatrix matrix;
+		try {
+			matrix = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 0, 0, Map.of(EncodeHintType.MARGIN, 0));
+		} catch (WriterException e) {
+			throw new IOException("Cannot create the QR code", e);
+		}
+		float module = size / matrix.getWidth();
+		c.setNonStrokingColor(DARK);
+		for (int row = 0; row < matrix.getHeight(); row++) {
+			for (int column = 0; column < matrix.getWidth(); column++) {
+				if (matrix.get(column, row)) {
+					c.addRect(x + column * module, y + size - (row + 1) * module, module, module);
+				}
+			}
+		}
+		c.fill();
 	}
 
 	/** Small label with its value under a line (issue date, trainer). */

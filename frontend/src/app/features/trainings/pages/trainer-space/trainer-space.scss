@@ -2,13 +2,6 @@
   margin-bottom: 32px;
 }
 
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 4px;
-  white-space: nowrap;
-}
-
 .end {
   text-align: right;
 }
@@ -27,4 +20,34 @@ td a:not([matButton]) {
   border-radius: 12px;
   background: var(--app-warning-container);
   color: var(--app-on-warning-container);
+}
+
+.reason {
+  max-width: 320px;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+@media (max-width: 600px) {
+  .table-wrapper {
+    padding-inline: 16px;
+  }
+
+  .actions,
+  .end {
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  // the text buttons start under the text of the row
+  .actions button {
+    margin-left: -4px;
+  }
 }

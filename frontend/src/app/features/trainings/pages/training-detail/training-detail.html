@@ -12,6 +12,14 @@
   <mat-card appearance="outlined" class="about">
     <mat-card-content>
       <p class="text">{{ t.description }}</p>
+      @if (t.skills.length > 0) {
+        <h2 class="section-title">You will learn</h2>
+        <mat-chip-set aria-label="Skills learned">
+          @for (skill of t.skills; track skill) {
+            <mat-chip>{{ skill }}</mat-chip>
+          }
+        </mat-chip-set>
+      }
       @if (t.prerequisites) {
         <h2 class="section-title">Prerequisites</h2>
         <p class="text">{{ t.prerequisites }}</p>
@@ -20,6 +28,9 @@
   </mat-card>
 
   <h2 class="section-title">Sessions</h2>
+  @if (t.status !== 'PUBLISHED') {
+    <p class="hint">This training is not in the catalogue now: nobody can enroll.</p>
+  }
   @if (shown().length === 0) {
     <mat-card appearance="outlined">
       <app-empty-state
@@ -64,6 +75,8 @@
                 </a>
               } @else if (!isOpen(session)) {
                 <app-status-badge [status]="session.status" [tone]="toneOf(session.status)" />
+              } @else if (t.status !== 'PUBLISHED') {
+                <!-- nobody can enroll -->
               } @else if (isCandidate) {
                 <button
                   matButton="filled"

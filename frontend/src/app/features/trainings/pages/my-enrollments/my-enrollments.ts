@@ -8,7 +8,7 @@ import { RouterLink } from '@angular/router';
 import { ConfirmService } from '@shared/services/confirm.service';
 import { NotificationService } from '@shared/services/notification.service';
 import { EmptyState, LoadingState, PageHeader, StatusBadge } from '@shared/ui';
-import { Enrollment, toneOf } from '../../models/training.model';
+import { Enrollment, MODE_LABELS, toneOf } from '../../models/training.model';
 import { TrainingsApi } from '../../services/trainings.api';
 
 /** CANDIDAT: my enrollments, my progress and my certificates. */
@@ -38,6 +38,7 @@ export class MyEnrollments implements OnInit {
   protected readonly failed = signal(false);
   protected readonly enrollments = signal<Enrollment[]>([]);
   protected readonly toneOf = toneOf;
+  protected readonly modes = MODE_LABELS;
 
   ngOnInit(): void {
     this.load();
@@ -55,6 +56,12 @@ export class MyEnrollments implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  waitsForLink(e: Enrollment): boolean {
+    return (
+      e.mode === 'ONLINE' && !e.meetingLink && ['REGISTERED', 'IN_PROGRESS'].includes(e.status)
+    );
   }
 
   cancel(enrollment: Enrollment): void {

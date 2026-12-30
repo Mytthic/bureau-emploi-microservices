@@ -1,9 +1,11 @@
 package tn.bureauemploi.trainingservice.enums;
 
 /**
- * Life of a training: DRAFT -> APPROVED (by the admin) -> PUBLISHED (visible to everyone) -> ARCHIVED.
- * Editing an APPROVED training sends it back to DRAFT: the admin must approve the new text.
+ * Life of a training:
+ * DRAFT (the trainer writes) -> SUBMITTED (waits for the admin) -> APPROVED -> PUBLISHED -> ARCHIVED.
+ * The admin can refuse a SUBMITTED training: it goes back to DRAFT with a reason.
+ * Editing an APPROVED or PUBLISHED training sends it back to SUBMITTED: the admin reads the new text.
  */
 public enum TrainingStatus {
-	DRAFT, APPROVED, PUBLISHED, ARCHIVED
+	DRAFT, SUBMITTED, APPROVED, PUBLISHED, ARCHIVED
 }

@@ -16,6 +16,8 @@ eureka:
     ip-address: ${EUREKA_INSTANCE_IP:127.0.0.1}
 
 training:
+  # Address of the website, written in the QR code of the certificates
+  website-url: ${WEBSITE_URL:http://localhost:4200}
   candidate-check:
     # remote = ask candidate-service (MS1) with OpenFeign: GET /api/candidates/me
     # static = accept every CANDIDAT, to work on this service alone (without MS1)

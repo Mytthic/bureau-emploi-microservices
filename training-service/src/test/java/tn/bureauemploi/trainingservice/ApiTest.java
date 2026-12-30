@@ -111,15 +111,15 @@ public abstract class ApiTest {
 	protected static final String TRAINING = """
 			{"title":"Spring Boot","description":"Build a REST API","category":"IT","durationHours":30}""";
 
-	/** A session that starts today, so the tests can start it. */
+	/** A session of one day, today: the tests can start it and record the results. */
 	protected static String session(int capacity) {
-		return session(capacity, LocalDate.now());
+		return session(capacity, LocalDate.now(), LocalDate.now());
 	}
 
-	protected static String session(int capacity, LocalDate startDate) {
+	protected static String session(int capacity, LocalDate startDate, LocalDate endDate) {
 		return """
 				{"startDate":"%s","endDate":"%s","capacity":%d,"location":"Tunis","mode":"ONSITE"}"""
-				.formatted(startDate, startDate.plusDays(5), capacity);
+				.formatted(startDate, endDate, capacity);
 	}
 
 	protected static void expect(ResultActions result, int status) throws Exception {
@@ -137,10 +137,22 @@ public abstract class ApiTest {
 		return id(result);
 	}
 
+	/** A training written by Mohamed and sent to the admin. Returns its id. */
+	protected String submitted(String body) throws Exception {
+		String training = created(post("/api/trainings", mohamed, body));
+		expect(post("/api/trainings/" + training + "/submit", mohamed), 200);
+		return training;
+	}
+
+	protected void progress(String enrollment, int percentage) throws Exception {
+		expect(patch("/api/enrollments/" + enrollment + "/progress", mohamed,
+				"{\"progressPercentage\":" + percentage + "}"), 200);
+	}
+
 	/** Trainer profile + training approved by the admin and published. Returns the training id. */
 	protected String publishedTraining() throws Exception {
 		expect(post("/api/trainers/me", mohamed, TRAINER), 201);
-		String training = created(post("/api/trainings", mohamed, TRAINING));
+		String training = submitted(TRAINING);
 		expect(post("/api/trainings/" + training + "/approve", admin), 200);
 		expect(post("/api/trainings/" + training + "/publish", mohamed), 200);
 		return training;

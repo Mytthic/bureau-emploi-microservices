@@ -10,6 +10,7 @@ import { Observable, forkJoin } from 'rxjs';
 import { ConfirmService } from '@shared/services/confirm.service';
 import { NotificationService } from '@shared/services/notification.service';
 import { EmptyState, LoadingState, PageHeader, StatusBadge } from '@shared/ui';
+import { FormDialogService } from '@features/reputation/ui';
 import { Trainer, Training, toneOf } from '../../models/training.model';
 import { TrainingsApi } from '../../services/trainings.api';
 
@@ -36,6 +37,7 @@ export class TrainingAdmin implements OnInit {
   private readonly api = inject(TrainingsApi);
   private readonly notify = inject(NotificationService);
   private readonly confirm = inject(ConfirmService);
+  private readonly forms = inject(FormDialogService);
 
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
@@ -43,9 +45,9 @@ export class TrainingAdmin implements OnInit {
   protected readonly trainers = signal<Trainer[]>([]);
 
   protected readonly toApprove = computed(() =>
-    this.trainings().filter((t) => t.status === 'DRAFT'),
+    this.trainings().filter((t) => t.status === 'SUBMITTED'),
   );
-  protected readonly others = computed(() => this.trainings().filter((t) => t.status !== 'DRAFT'));
+  protected readonly others = computed(() => this.trainings().filter((t) => t.status !== 'SUBMITTED'));
 
   protected readonly trainingColumns = ['title', 'trainer', 'status', 'actions'];
   protected readonly trainerColumns = ['name', 'specialty', 'active'];
@@ -72,6 +74,30 @@ export class TrainingAdmin implements OnInit {
 
   approve(training: Training): void {
     this.run(this.api.approve(training.id), 'Training approved: its trainer can publish it');
+  }
+
+  reject(training: Training): void {
+    this.forms
+      .open<Training>({
+        title: `Refuse "${training.title}"?`,
+        fields: [
+          {
+            key: 'reason',
+            label: 'Reason',
+            type: 'textarea',
+            required: true,
+            maxLength: 500,
+            hint: 'The trainer reads it, corrects the training and submits it again',
+          },
+        ],
+        confirmText: 'Refuse',
+        danger: true,
+        submit: (value) => this.api.reject(training.id, value['reason'] as string),
+      })
+      .subscribe(() => {
+        this.notify.success('Training refused: its trainer sees the reason');
+        this.load();
+      });
   }
 
   archive(training: Training): void {

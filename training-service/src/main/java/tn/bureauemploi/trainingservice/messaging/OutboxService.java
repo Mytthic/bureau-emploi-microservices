@@ -53,7 +53,9 @@ public class OutboxService {
 				enrollment.getCandidateId(), enrollment.getSession().getId(), training.getId(), training.getTitle(),
 				training.getCategory(), enrollment.getFinalResult(),
 				certificate == null ? null : certificate.getId(),
-				certificate == null ? null : certificate.getCertificateNumber());
+				certificate == null ? null : certificate.getCertificateNumber(),
+				certificate == null ? null : certificate.getVerificationCode(),
+				certificate == null ? null : certificate.getIssueDate());
 
 		UUID aggregateId = certificate == null ? enrollment.getId() : certificate.getId();
 		outbox.save(new OutboxEvent(eventId, aggregateId, type.eventName(), type.routingKey(), toJson(event), now));

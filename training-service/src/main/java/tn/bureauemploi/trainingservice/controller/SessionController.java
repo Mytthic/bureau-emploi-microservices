@@ -9,13 +9,17 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import tn.bureauemploi.trainingservice.dto.EnrollmentResponse;
+import tn.bureauemploi.trainingservice.dto.SessionRequest;
 import tn.bureauemploi.trainingservice.dto.SessionResponse;
 import tn.bureauemploi.trainingservice.security.CurrentUser;
 import tn.bureauemploi.trainingservice.service.EnrollmentService;
@@ -45,6 +49,13 @@ public class SessionController {
 	@GetMapping("/mine")
 	public List<SessionResponse> mine(Authentication auth) {
 		return service.findMine(CurrentUser.of(auth).id());
+	}
+
+	@Operation(summary = "FORMATEUR: change a session (after the start: only the place and the link)")
+	@PreAuthorize("hasRole('FORMATEUR')")
+	@PutMapping("/{id}")
+	public SessionResponse update(@PathVariable UUID id, Authentication auth, @Valid @RequestBody SessionRequest body) {
+		return service.update(id, CurrentUser.of(auth), body);
 	}
 
 	@Operation(summary = "FORMATEUR: start, from the start date (enrollments become IN_PROGRESS)")

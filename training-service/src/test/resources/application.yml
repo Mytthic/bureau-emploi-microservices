@@ -7,6 +7,11 @@ spring:
   cloud:
     config:
       enabled: false
+  # Tests don't need a real RabbitMQ: don't start the listeners
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
   jpa:
     open-in-view: false
     hibernate:
@@ -17,6 +22,7 @@ eureka:
   client:
     enabled: false
 training:
+  website-url: http://localhost:4200
   candidate-check:
     mode: static   # no MS1 during these tests; the real call is tested in RemoteCandidateDirectoryTest
   outbox:

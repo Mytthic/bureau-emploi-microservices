@@ -102,6 +102,12 @@
 			<artifactId>pdfbox</artifactId>
 			<version>2.0.29</version>
 		</dependency>
+		<!-- ZXing: the QR code of the certificate -->
+		<dependency>
+			<groupId>com.google.zxing</groupId>
+			<artifactId>core</artifactId>
+			<version>3.5.3</version>
+		</dependency>
 
 		<!-- OpenAPI / Swagger UI: API documentation at http://localhost:8084/swagger-ui.html -->
 		<dependency>

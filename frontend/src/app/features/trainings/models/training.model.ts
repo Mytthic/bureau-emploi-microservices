@@ -2,7 +2,8 @@ import { BadgeTone } from '@shared/ui/status-badge/status-badge';
 
 /** Same fields as the Java DTOs of training-service (see http://localhost:8084/swagger-ui.html). */
 
-export type TrainingStatus = 'DRAFT' | 'APPROVED' | 'PUBLISHED' | 'ARCHIVED';
+/** DRAFT: the trainer writes. SUBMITTED: waits for the admin. */
+export type TrainingStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'PUBLISHED' | 'ARCHIVED';
 export type SessionStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
 export type SessionMode = 'ONSITE' | 'ONLINE' | 'HYBRID';
 export type EnrollmentStatus = 'REGISTERED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
@@ -16,6 +17,8 @@ export interface Trainer {
   specialty: string;
   qualification: string | null;
   active: boolean;
+  /** false = the account was blocked or deleted by the admin of the users. */
+  accountActive: boolean;
 }
 
 export type TrainerRequest = Pick<
@@ -34,12 +37,23 @@ export interface Training {
   trainerId: string;
   trainerName: string;
   createdAt: string;
+  /** What the candidate learns. */
+  skills: string[];
+  /** Why the admin refused it (only for its trainer). */
+  rejectionReason: string | null;
 }
 
 export type TrainingRequest = Pick<
   Training,
-  'title' | 'description' | 'category' | 'durationHours' | 'prerequisites'
+  'title' | 'description' | 'category' | 'durationHours' | 'prerequisites' | 'skills'
 >;
+
+/** A training that teaches skills missing from my dossier and asked by open job offers. */
+export interface Recommendation {
+  training: Training;
+  missingSkills: string[];
+  offers: number;
+}
 
 export interface TrainingSession {
   id: string;
@@ -55,11 +69,13 @@ export interface TrainingSession {
   location: string | null;
   mode: SessionMode;
   status: SessionStatus;
+  /** Only the trainer and the admin receive it here, never the public. */
+  meetingLink: string | null;
 }
 
 export type SessionRequest = Pick<
   TrainingSession,
-  'startDate' | 'endDate' | 'capacity' | 'location' | 'mode'
+  'startDate' | 'endDate' | 'capacity' | 'location' | 'mode' | 'meetingLink'
 >;
 
 export interface Enrollment {
@@ -76,6 +92,11 @@ export interface Enrollment {
   progressPercentage: number;
   finalResult: FinalResult | null;
   certificateId: string | null;
+  trainerName: string;
+  mode: SessionMode;
+  location: string | null;
+  /** null once the seat is cancelled or the training finished. */
+  meetingLink: string | null;
 }
 
 export interface Certificate {
@@ -107,14 +128,26 @@ const TONES: Record<string, BadgeTone> = {
   PASSED: 'success',
   FAILED: 'danger',
   APPROVED: 'info',
+  SUBMITTED: 'warning',
+  REFUSED: 'danger',
 };
 
 export const toneOf = (status: string): BadgeTone | undefined => TONES[status];
+
+/** A draft that the admin sent back is shown as "Refused". */
+export const shownStatus = (t: Training): string =>
+  t.status === 'DRAFT' && t.rejectionReason ? 'REFUSED' : t.status;
 
 /** Date -> "2027-01-31" in the user's own time zone (toISOString() could give the day before). */
 export function toIsoDate(date: Date): string {
   const two = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
+/** "2027-01-31" -> Date, on the same day in the user's own time zone. */
+export function fromIsoDate(iso: string): Date {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(year, month - 1, day);
 }
 
 export const todayIso = (): string => toIsoDate(new Date());

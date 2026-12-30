@@ -14,14 +14,14 @@ class BusinessRulesTest extends ApiTest {
 	void aTrainingMustBeApprovedBeforePublication() throws Exception {
 		expect(post("/api/trainers/me", mohamed, TRAINER), 201);
 		expect(post("/api/trainers/me", mohamed, TRAINER), 409);   // only one profile
-		String training = created(post("/api/trainings", mohamed, TRAINING));
+		String training = submitted(TRAINING);
 		expect(post("/api/trainings/" + training + "/publish", mohamed), 409);
 		expect(post("/api/trainings/" + training + "/sessions", mohamed, session(5)), 409);
 		expect(post("/api/trainings/" + training + "/approve", admin), 200);
 
 		// Editing an approved training: the admin must approve again
 		call(HttpMethod.PUT, "/api/trainings/" + training, mohamed, TRAINING)
-				.andExpect(jsonPath("$.status").value("DRAFT"));
+				.andExpect(jsonPath("$.status").value("SUBMITTED"));
 		expect(post("/api/trainings/" + training + "/publish", mohamed), 409);
 	}
 
@@ -37,6 +37,8 @@ class BusinessRulesTest extends ApiTest {
 		expect(post(url, mohamed, day.formatted(today, today, "ONSITE")), 400);   // no location
 		expect(post(url, mohamed, day.formatted(today, today, "MOON")), 400);
 		expect(post(url, mohamed, day.formatted(today, today, "ONLINE")), 201);
+		expect(post(url, mohamed, session(5, today.plusYears(1).plusDays(1), today.plusYears(1).plusDays(2))), 400);
+		expect(post(url, mohamed, session(5, today.plusDays(9), today.plusYears(1).plusDays(10))), 400);
 		post("/api/trainings", mohamed, "{\"title\":\"\"}").andExpect(jsonPath("$.fields.title").exists());
 		expect(get("/api/trainings/not-a-uuid", null), 400);
 	}
@@ -61,7 +63,7 @@ class BusinessRulesTest extends ApiTest {
 	void aSessionCannotStartBeforeItsDate() throws Exception {
 		String training = publishedTraining();
 		String session = created(post("/api/trainings/" + training + "/sessions", mohamed,
-				session(5, LocalDate.now().plusDays(1))));
+				session(5, LocalDate.now().plusDays(1), LocalDate.now().plusDays(3))));
 		expect(post("/api/sessions/" + session + "/start", mohamed), 409);
 		get("/api/sessions/" + session, mohamed).andExpect(jsonPath("$.status").value("SCHEDULED"));
 	}
@@ -101,8 +103,8 @@ class BusinessRulesTest extends ApiTest {
 	@Test
 	void theCatalogueCanBeFiltered() throws Exception {
 		expect(post("/api/trainers/me", mohamed, TRAINER), 201);
-		String training = created(post("/api/trainings", mohamed, """
-				{"title":"Pastry basics","description":"Cakes","category":"Cooking","durationHours":12}"""));
+		String training = submitted("""
+				{"title":"Pastry basics","description":"Cakes","category":"Cooking","durationHours":12}""");
 		expect(post("/api/trainings/" + training + "/approve", admin), 200);
 		expect(post("/api/trainings/" + training + "/publish", mohamed), 200);
 		get("/api/trainings?category=cooking&search=PASTRY", null).andExpect(jsonPath("$.length()").value(1));

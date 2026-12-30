@@ -31,6 +31,9 @@ import tn.bureauemploi.trainingservice.security.CurrentUser;
 @Transactional
 public class EnrollmentService {
 
+	private static final List<EnrollmentStatus> CURRENT = List.of(EnrollmentStatus.REGISTERED,
+			EnrollmentStatus.IN_PROGRESS);
+
 	private final EnrollmentRepository enrollments;
 	private final CertificateRepository certificates;
 	private final SessionService sessionService;
@@ -59,6 +62,9 @@ public class EnrollmentService {
 		if (session.getTraining().getStatus() != TrainingStatus.PUBLISHED) {
 			throw new NotFoundException("Session not found");   // not public yet
 		}
+		if (!session.getTrainer().isAvailable() || !session.getTraining().getTrainer().isAvailable()) {
+			throw new ConflictException("The trainer is not available: enrollment is closed for this session");
+		}
 		if (session.getStatus() != SessionStatus.SCHEDULED || session.getStartDate().isBefore(LocalDate.now())) {
 			throw new ConflictException("Enrollment is closed for this session");
 		}
@@ -66,6 +72,12 @@ public class EnrollmentService {
 		if (enrollment != null && enrollment.getStatus() != EnrollmentStatus.CANCELLED) {
 			throw new ConflictException("You are already enrolled in this session");
 		}
+		enrollments.findByCandidateIdAndStatusInAndSessionStartDateLessThanEqualAndSessionEndDateGreaterThanEqual(
+				user.id(), CURRENT, session.getEndDate(), session.getStartDate()).stream().findFirst().ifPresent(other -> {
+					TrainingSession busy = other.getSession();
+					throw new ConflictException("You already follow \"" + busy.getTraining().getTitle() + "\" from "
+							+ busy.getStartDate() + " to " + busy.getEndDate() + ", on the same dates");
+				});
 		if (enrollments.countBySessionIdAndStatusNot(sessionId, EnrollmentStatus.CANCELLED) >= session.getCapacity()) {
 			throw new ConflictException("This session is full");
 		}
@@ -121,9 +133,21 @@ public class EnrollmentService {
 		return TrainingMapper.toResponse(enrollment, null);
 	}
 
-	/** Final decision: it can be recorded only once. */
+	/**
+	 * Final decision: it can be recorded only once. PASSED = the whole training was followed: 100% progress,
+	 * and not before the last day. FAILED is possible at any time (e.g. the candidate no longer comes).
+	 */
 	public EnrollmentResponse recordResult(UUID id, CurrentUser user, FinalResult result) {
 		Enrollment enrollment = getInProgress(id, user);
+		if (result == FinalResult.PASSED) {
+			LocalDate lastDay = enrollment.getSession().getEndDate();
+			if (LocalDate.now().isBefore(lastDay)) {
+				throw new ConflictException("A candidate can pass from the last day of the session (" + lastDay + ")");
+			}
+			if (enrollment.getProgressPercentage() < 100) {
+				throw new ConflictException("The progress must be 100% before the result \"Passed\"");
+			}
+		}
 		enrollment.setFinalResult(result);
 		enrollment.setStatus(EnrollmentStatus.COMPLETED);
 		outbox.trainingCompleted(enrollment);

@@ -1,5 +1,6 @@
 package tn.bureauemploi.trainingservice.messaging;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -9,7 +10,7 @@ import tn.bureauemploi.trainingservice.enums.FinalResult;
 
 /**
  * JSON sent to RabbitMQ. The same shape for the 3 events; empty fields are left out:
- * finalResult only in TrainingCompleted, certificateId/Number only in CertificateIssued.
+ * finalResult only in TrainingCompleted, the certificate fields only in CertificateIssued.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record TrainingEvent(
@@ -24,5 +25,7 @@ public record TrainingEvent(
 		String category,
 		FinalResult finalResult,
 		UUID certificateId,
-		String certificateNumber) {
+		String certificateNumber,
+		String verificationCode,
+		LocalDate issueDate) {
 }

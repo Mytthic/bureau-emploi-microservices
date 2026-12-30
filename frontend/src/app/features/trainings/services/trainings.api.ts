@@ -8,6 +8,7 @@ import {
   Certificate,
   Enrollment,
   FinalResult,
+  Recommendation,
   SessionRequest,
   Trainer,
   TrainerRequest,
@@ -39,7 +40,18 @@ export class TrainingsApi {
     return this.list(`/api/trainings/${trainingId}/sessions`);
   }
 
+  categories(): Observable<string[]> {
+    return this.api.get('/api/trainings/categories');
+  }
+
   // ---------- candidate ----------
+
+  /** Only a help in the catalogue: the page works without it, so no error message is shown. */
+  recommended(): Observable<Recommendation[]> {
+    return this.http.get<Recommendation[]>(`${environment.apiUrl}/api/trainings/recommended`, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
 
   enroll(sessionId: string): Observable<Enrollment> {
     return this.api.post(`/api/sessions/${sessionId}/enrollments`);
@@ -82,6 +94,10 @@ export class TrainingsApi {
     return this.api.put(`/api/trainings/${id}`, body);
   }
 
+  submit(id: string): Observable<Training> {
+    return this.api.post(`/api/trainings/${id}/submit`);
+  }
+
   publish(id: string): Observable<Training> {
     return this.api.post(`/api/trainings/${id}/publish`);
   }
@@ -100,6 +116,10 @@ export class TrainingsApi {
 
   createSession(trainingId: string, body: SessionRequest): Observable<TrainingSession> {
     return this.api.post(`/api/trainings/${trainingId}/sessions`, body);
+  }
+
+  updateSession(id: string, body: SessionRequest): Observable<TrainingSession> {
+    return this.api.put(`/api/sessions/${id}`, body);
   }
 
   changeSession(id: string, action: 'start' | 'complete' | 'cancel'): Observable<TrainingSession> {
@@ -130,6 +150,10 @@ export class TrainingsApi {
 
   approve(id: string): Observable<Training> {
     return this.api.post(`/api/trainings/${id}/approve`);
+  }
+
+  reject(id: string, reason: string): Observable<Training> {
+    return this.api.post(`/api/trainings/${id}/reject`, { reason });
   }
 
   trainers(): Observable<Trainer[]> {

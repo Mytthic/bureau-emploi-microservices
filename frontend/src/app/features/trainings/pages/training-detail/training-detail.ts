@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, input, signal } from '@angular/cor
 import { DatePipe, formatDate } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
@@ -28,6 +29,7 @@ import { TrainingsApi } from '../../services/trainings.api';
     RouterLink,
     MatButtonModule,
     MatCardModule,
+    MatChipsModule,
     MatIconModule,
     PageHeader,
     EmptyState,

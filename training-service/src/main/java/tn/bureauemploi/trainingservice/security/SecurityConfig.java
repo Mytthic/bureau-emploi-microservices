@@ -29,9 +29,11 @@ public class SecurityConfig {
 				// API documentation, only on the service port 8084 (not through the gateway)
 				.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 				// Private lists that live under /api/trainings: must be BEFORE the public rule
-				.requestMatchers("/api/trainings/mine", "/api/trainings/all").authenticated()
+				.requestMatchers("/api/trainings/mine", "/api/trainings/all", "/api/trainings/recommended").authenticated()
 				// Public catalogue (same rule as in the gateway)
 				.requestMatchers(HttpMethod.GET, "/api/trainings", "/api/trainings/**").permitAll()
+				// An employer without an account can check a certificate (same rule as in the gateway)
+				.requestMatchers(HttpMethod.GET, "/api/certificates/verify/**").permitAll()
 				.anyRequest().authenticated()
 			)
 			.oauth2ResourceServer(oauth2 -> oauth2

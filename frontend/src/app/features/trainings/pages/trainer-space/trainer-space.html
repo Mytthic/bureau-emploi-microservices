@@ -4,9 +4,9 @@
   icon="co_present"
 >
   @if (profile(); as p) {
-    <button matButton="outlined" (click)="editProfile()">
+    <a matButton="outlined" routerLink="/account/profile">
       <mat-icon>badge</mat-icon> My profile
-    </button>
+    </a>
     <button matButton="filled" [disabled]="!p.active" (click)="editTraining(null)">
       <mat-icon>add</mat-icon> New training
     </button>
@@ -32,7 +32,7 @@
       title="Create your trainer profile"
       message="You need it before you can create trainings."
     >
-      <button matButton="filled" (click)="editProfile()">Create my profile</button>
+      <a matButton="filled" routerLink="/account/profile">Create my profile</a>
     </app-empty-state>
   </mat-card>
 } @else {
@@ -48,10 +48,10 @@
       <app-empty-state
         icon="school"
         title="No training yet"
-        message="Create your first training: the admin will check it."
+        message="Write your first training, then submit it: the admin will check it."
       />
     } @else {
-      <div class="table-wrapper">
+      <div class="table-wrapper phone-cards">
         <table mat-table [dataSource]="trainings()">
           <ng-container matColumnDef="title">
             <th mat-header-cell *matHeaderCellDef>Training</th>
@@ -67,9 +67,11 @@
           <ng-container matColumnDef="status">
             <th mat-header-cell *matHeaderCellDef>Status</th>
             <td mat-cell *matCellDef="let t">
-              <app-status-badge [status]="t.status" [tone]="toneOf(t.status)" />
-              @if (t.status === 'DRAFT') {
+              <app-status-badge [status]="shownStatus(t)" [tone]="toneOf(shownStatus(t))" />
+              @if (t.status === 'SUBMITTED') {
                 <div class="hint">Waiting for the admin</div>
+              } @else if (t.rejectionReason) {
+                <div class="hint reason">{{ t.rejectionReason }}</div>
               }
             </td>
           </ng-container>
@@ -81,12 +83,13 @@
                   @if (t.status === 'APPROVED') {
                     <button matButton="tonal" (click)="publish(t)">Publish</button>
                   }
-                  @if (t.status !== 'DRAFT') {
+                  @if (t.status === 'DRAFT') {
+                    <button matButton="tonal" (click)="submit(t)">Submit</button>
+                  }
+                  @if (t.status === 'APPROVED' || t.status === 'PUBLISHED') {
                     <button matButton (click)="planSession(t)">Plan a session</button>
                   }
-                  @if (t.status !== 'PUBLISHED') {
-                    <button matButton (click)="editTraining(t)">Edit</button>
-                  }
+                  <button matButton (click)="editTraining(t)">Edit</button>
                   <button matButton (click)="archive(t)">Archive</button>
                 </div>
               }
@@ -108,7 +111,7 @@
         message="Once a training is approved, use “Plan a session”."
       />
     } @else {
-      <div class="table-wrapper">
+      <div class="table-wrapper phone-cards">
         <table mat-table [dataSource]="sessions()">
           <ng-container matColumnDef="training">
             <th mat-header-cell *matHeaderCellDef>Training</th>
@@ -125,7 +128,7 @@
           </ng-container>
           <ng-container matColumnDef="seats">
             <th mat-header-cell *matHeaderCellDef>Enrolled</th>
-            <td mat-cell *matCellDef="let s">{{ s.seatsTaken }} / {{ s.capacity }}</td>
+            <td mat-cell *matCellDef="let s">{{ s.seatsTaken }} / {{ s.capacity }} seats</td>
           </ng-container>
           <ng-container matColumnDef="status">
             <th mat-header-cell *matHeaderCellDef>Status</th>

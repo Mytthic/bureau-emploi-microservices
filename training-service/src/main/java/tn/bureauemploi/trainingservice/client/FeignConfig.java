@@ -12,7 +12,7 @@ import feign.RequestInterceptor;
 
 /** Turns on OpenFeign and forwards the user's token, otherwise MS1 answers 401. */
 @Configuration
-@EnableFeignClients(clients = CandidateClient.class)
+@EnableFeignClients(clients = { CandidateClient.class, JobClient.class })
 @ConditionalOnProperty(name = "training.candidate-check.mode", havingValue = "remote")
 public class FeignConfig {
 

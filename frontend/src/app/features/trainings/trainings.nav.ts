@@ -24,6 +24,13 @@ export const TRAININGS_NAV: NavSection = {
       route: '/trainings/admin',
       roles: [Role.ADMIN],
     },
-    { label: 'Check a certificate', icon: 'verified', route: '/trainings/verify' },
+    // The page stays public (the QR code opens it). A candidate or a trainer does not need the link.
+    {
+      label: 'Check a certificate',
+      icon: 'verified',
+      route: '/trainings/verify',
+      public: true,
+      roles: [Role.RECRUTEUR, Role.AGENT_MEDIATION, Role.ADMIN],
+    },
   ],
 };

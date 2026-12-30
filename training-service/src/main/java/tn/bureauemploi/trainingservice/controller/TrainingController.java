@@ -19,12 +19,15 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import tn.bureauemploi.trainingservice.dto.RecommendationResponse;
+import tn.bureauemploi.trainingservice.dto.RejectionRequest;
 import tn.bureauemploi.trainingservice.dto.SessionRequest;
 import tn.bureauemploi.trainingservice.dto.SessionResponse;
 import tn.bureauemploi.trainingservice.dto.TrainingRequest;
 import tn.bureauemploi.trainingservice.dto.TrainingResponse;
 import tn.bureauemploi.trainingservice.enums.TrainingStatus;
 import tn.bureauemploi.trainingservice.security.CurrentUser;
+import tn.bureauemploi.trainingservice.service.RecommendationService;
 import tn.bureauemploi.trainingservice.service.SessionService;
 import tn.bureauemploi.trainingservice.service.TrainingService;
 
@@ -35,10 +38,13 @@ public class TrainingController {
 
 	private final TrainingService service;
 	private final SessionService sessionService;
+	private final RecommendationService recommendationService;
 
-	public TrainingController(TrainingService service, SessionService sessionService) {
+	public TrainingController(TrainingService service, SessionService sessionService,
+			RecommendationService recommendationService) {
 		this.service = service;
 		this.sessionService = sessionService;
+		this.recommendationService = recommendationService;
 	}
 
 	// ----- everyone, even without token -----
@@ -48,6 +54,12 @@ public class TrainingController {
 	public List<TrainingResponse> catalogue(@RequestParam(required = false) String category,
 			@RequestParam(required = false) String search) {
 		return service.catalogue(category, search);
+	}
+
+	@Operation(summary = "PUBLIC: the categories, for the filter and the form of the trainer")
+	@GetMapping("/categories")
+	public List<String> categories() {
+		return service.categories();
 	}
 
 	@Operation(summary = "PUBLIC: one training (not published = only its trainer and the admin)")
@@ -60,6 +72,15 @@ public class TrainingController {
 	@GetMapping("/{id}/sessions")
 	public List<SessionResponse> sessions(@PathVariable UUID id, Authentication auth) {
 		return sessionService.findByTraining(id, CurrentUser.of(auth));
+	}
+
+	// ----- candidate -----
+
+	@Operation(summary = "CANDIDAT: trainings that teach the skills missing for the open job offers")
+	@PreAuthorize("hasRole('CANDIDAT')")
+	@GetMapping("/recommended")
+	public List<RecommendationResponse> recommended(Authentication auth) {
+		return recommendationService.recommend(CurrentUser.of(auth).id());
 	}
 
 	// ----- trainer -----
@@ -79,12 +100,19 @@ public class TrainingController {
 		return service.create(CurrentUser.of(auth), body);
 	}
 
-	@Operation(summary = "FORMATEUR: edit my training (it goes back to DRAFT)")
+	@Operation(summary = "FORMATEUR: edit my training (once submitted, the admin must approve it again)")
 	@PreAuthorize("hasRole('FORMATEUR')")
 	@PutMapping("/{id}")
 	public TrainingResponse update(@PathVariable UUID id, Authentication auth,
 			@Valid @RequestBody TrainingRequest body) {
 		return service.update(id, CurrentUser.of(auth), body);
+	}
+
+	@Operation(summary = "FORMATEUR: my draft is ready, send it to the admin")
+	@PreAuthorize("hasRole('FORMATEUR')")
+	@PostMapping("/{id}/submit")
+	public TrainingResponse submit(@PathVariable UUID id, Authentication auth) {
+		return service.submit(id, CurrentUser.of(auth));
 	}
 
 	@Operation(summary = "FORMATEUR: publish my approved training")
@@ -112,17 +140,24 @@ public class TrainingController {
 
 	// ----- admin -----
 
-	@Operation(summary = "ADMIN: all trainings, or one status (DRAFT = waiting for approval)")
+	@Operation(summary = "ADMIN: all trainings, or one status (SUBMITTED = waiting for approval)")
 	@PreAuthorize("hasRole('ADMIN')")
 	@GetMapping("/all")
 	public List<TrainingResponse> all(@RequestParam(required = false) TrainingStatus status) {
 		return service.findAll(status);
 	}
 
-	@Operation(summary = "ADMIN: approve a DRAFT training")
+	@Operation(summary = "ADMIN: approve a SUBMITTED training")
 	@PreAuthorize("hasRole('ADMIN')")
 	@PostMapping("/{id}/approve")
 	public TrainingResponse approve(@PathVariable UUID id) {
 		return service.approve(id);
+	}
+
+	@Operation(summary = "ADMIN: refuse a SUBMITTED training, with the reason")
+	@PreAuthorize("hasRole('ADMIN')")
+	@PostMapping("/{id}/reject")
+	public TrainingResponse reject(@PathVariable UUID id, @Valid @RequestBody RejectionRequest body) {
+		return service.reject(id, body.reason());
 	}
 }

@@ -6,6 +6,7 @@ import java.util.UUID;
 import tn.bureauemploi.trainingservice.enums.SessionMode;
 import tn.bureauemploi.trainingservice.enums.SessionStatus;
 
+/** meetingLink is null for the public: only the trainer and the admin receive it here. */
 public record SessionResponse(
 		UUID id,
 		UUID trainingId,
@@ -19,5 +20,6 @@ public record SessionResponse(
 		int seatsLeft,
 		String location,
 		SessionMode mode,
-		SessionStatus status) {
+		SessionStatus status,
+		String meetingLink) {
 }

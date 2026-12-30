@@ -49,8 +49,13 @@ public class TrainingSession {
 	@Column(nullable = false)
 	private int capacity;
 
+	/** The place. Public, so never the link of the meeting. */
 	@Column(length = 255)
 	private String location;
+
+	/** ONLINE and HYBRID: only the enrolled candidates, the trainer and the admin see it. */
+	@Column(name = "meeting_link", length = 500)
+	private String meetingLink;
 
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 20)

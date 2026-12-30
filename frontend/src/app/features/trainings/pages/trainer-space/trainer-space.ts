@@ -8,20 +8,16 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { Observable, forkJoin } from 'rxjs';
-import { AuthService } from '@core/auth/auth.service';
 import { ConfirmService } from '@shared/services/confirm.service';
 import { NotificationService } from '@shared/services/notification.service';
 import { EmptyState, LoadingState, PageHeader, StatusBadge } from '@shared/ui';
-import { ProfileDialog } from '../../dialogs/profile-dialog';
-import { SessionDialog } from '../../dialogs/session-dialog';
+import { SessionDialog, SessionDialogData } from '../../dialogs/session-dialog';
 import { TrainingDialog } from '../../dialogs/training-dialog';
 import {
-  SessionRequest,
   Trainer,
-  TrainerRequest,
   Training,
-  TrainingRequest,
   TrainingSession,
+  shownStatus,
   toneOf,
 } from '../../models/training.model';
 import { TrainingsApi } from '../../services/trainings.api';
@@ -46,7 +42,6 @@ import { TrainingsApi } from '../../services/trainings.api';
 })
 export class TrainerSpace implements OnInit {
   private readonly api = inject(TrainingsApi);
-  private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly notify = inject(NotificationService);
   private readonly confirm = inject(ConfirmService);
@@ -61,6 +56,7 @@ export class TrainerSpace implements OnInit {
   protected readonly trainingColumns = ['title', 'duration', 'status', 'actions'];
   protected readonly sessionColumns = ['training', 'dates', 'seats', 'status', 'actions'];
   protected readonly toneOf = toneOf;
+  protected readonly shownStatus = shownStatus;
 
   ngOnInit(): void {
     this.load();
@@ -94,36 +90,27 @@ export class TrainerSpace implements OnInit {
     });
   }
 
-  editProfile(): void {
-    const current = this.profile();
-    const [firstName, ...others] = this.auth.fullName().split(' ');
-    this.dialog
-      .open<ProfileDialog, Partial<Trainer>, TrainerRequest>(ProfileDialog, {
-        data: current ?? { firstName, lastName: others.join(' ') },
-        width: '560px',
-      })
-      .afterClosed()
-      .subscribe((body) => {
-        if (!body) return;
-        const call = current ? this.api.updateProfile(body) : this.api.createProfile(body);
-        this.run(call, 'Profile saved');
-      });
-  }
-
   editTraining(training: Training | null): void {
     this.dialog
-      .open<TrainingDialog, Training | null, TrainingRequest>(TrainingDialog, {
+      .open<TrainingDialog, Training | null, Training>(TrainingDialog, {
         data: training,
         width: '640px',
       })
       .afterClosed()
-      .subscribe((body) => {
-        if (!body) return;
-        const call = training
-          ? this.api.updateTraining(training.id, body)
-          : this.api.createTraining(body);
-        this.run(call, 'Training saved. The admin must approve it before you can publish it.');
+      .subscribe((saved) => {
+        if (saved) {
+          this.notify.success(
+            saved.status === 'DRAFT'
+              ? 'Draft saved. Submit it to the admin when it is ready.'
+              : 'Training sent to the admin for approval',
+          );
+        }
+        this.load(); // also after "Cancel": a draft can be saved even if its submission failed
       });
+  }
+
+  submit(training: Training): void {
+    this.run(this.api.submit(training.id), 'Training sent to the admin for approval');
   }
 
   publish(training: Training): void {
@@ -132,13 +119,19 @@ export class TrainerSpace implements OnInit {
 
   planSession(training: Training): void {
     this.dialog
-      .open<SessionDialog, Training, SessionRequest>(SessionDialog, {
-        data: training,
+      .open<SessionDialog, SessionDialogData, TrainingSession>(SessionDialog, {
+        data: {
+          title: training.title,
+          session: null,
+          submit: (body) => this.api.createSession(training.id, body),
+        },
         width: '560px',
       })
       .afterClosed()
-      .subscribe((body) => {
-        if (body) this.run(this.api.createSession(training.id, body), 'Session planned');
+      .subscribe((session) => {
+        if (!session) return;
+        this.notify.success('Session planned');
+        this.load();
       });
   }
 

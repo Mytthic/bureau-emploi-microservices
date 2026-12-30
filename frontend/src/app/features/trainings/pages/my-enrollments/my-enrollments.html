@@ -37,6 +37,16 @@
                 – {{ enrollment.endDate | date: 'mediumDate' }}
               }
             </span>
+            <span class="dates">
+              {{ modes[enrollment.mode] }}
+              @if (enrollment.location) {
+                · {{ enrollment.location }}
+              }
+              · {{ enrollment.trainerName }}
+            </span>
+            @if (waitsForLink(enrollment)) {
+              <span class="hint">The trainer has not added the meeting link yet</span>
+            }
           </div>
 
           @if (enrollment.status === 'IN_PROGRESS' || enrollment.status === 'COMPLETED') {
@@ -57,6 +67,17 @@
           </div>
 
           <div class="action">
+            @if (enrollment.meetingLink) {
+              <a
+                matButton="tonal"
+                [href]="enrollment.meetingLink"
+                target="_blank"
+                rel="noopener"
+                [attr.aria-label]="'Join the meeting of ' + enrollment.trainingTitle"
+              >
+                <mat-icon>videocam</mat-icon> Join
+              </a>
+            }
             @if (enrollment.certificateId; as certificateId) {
               <button
                 matButton="filled"

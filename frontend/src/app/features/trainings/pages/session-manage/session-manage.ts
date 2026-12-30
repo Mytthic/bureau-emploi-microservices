@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, input, signal } from '@angular/cor
 import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSliderModule } from '@angular/material/slider';
 import { RouterLink } from '@angular/router';
@@ -18,6 +19,7 @@ import {
   todayIso,
   toneOf,
 } from '../../models/training.model';
+import { SessionDialog, SessionDialogData } from '../../dialogs/session-dialog';
 import { TrainingsApi } from '../../services/trainings.api';
 
 /** FORMATEUR: run one session (start, progress, results, certificates, close). */
@@ -44,6 +46,7 @@ export class SessionManage implements OnInit {
   private readonly api = inject(TrainingsApi);
   private readonly notify = inject(NotificationService);
   private readonly confirm = inject(ConfirmService);
+  private readonly dialog = inject(MatDialog);
 
   protected readonly loading = signal(true);
   protected readonly session = signal<TrainingSession | null>(null);
@@ -51,11 +54,17 @@ export class SessionManage implements OnInit {
   protected readonly modes = MODE_LABELS;
   protected readonly toneOf = toneOf;
 
-  /** Same rule as the backend: not before the start date. */
+  /** Same rules as the backend: not before the start date, and an online session needs its link. */
   protected readonly canStart = computed(() => {
     const session = this.session();
-    return !!session && session.startDate <= todayIso();
+    return !!session && session.startDate <= todayIso() && !this.needsLink();
   });
+  protected readonly needsLink = computed(() => {
+    const session = this.session();
+    return session?.mode === 'ONLINE' && !session.meetingLink;
+  });
+  /** "Passed" is possible from the last day, with a progress of 100%. */
+  protected readonly lastDayReached = computed(() => (this.session()?.endDate ?? '9') <= todayIso());
 
   protected readonly missingResults = computed(
     () => this.enrollments().filter((e) => e.status === 'IN_PROGRESS').length,
@@ -77,6 +86,24 @@ export class SessionManage implements OnInit {
       },
       error: () => this.loading.set(false),
     });
+  }
+
+  edit(session: TrainingSession): void {
+    this.dialog
+      .open<SessionDialog, SessionDialogData, TrainingSession>(SessionDialog, {
+        data: {
+          title: session.trainingTitle,
+          session,
+          submit: (body) => this.api.updateSession(session.id, body),
+        },
+        width: '560px',
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (!saved) return;
+        this.notify.success('Session saved');
+        this.load();
+      });
   }
 
   start(): void {

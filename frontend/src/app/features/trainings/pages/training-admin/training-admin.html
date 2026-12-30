@@ -38,9 +38,12 @@
             @if (t.prerequisites) {
               <p class="text"><strong>Prerequisites:</strong> {{ t.prerequisites }}</p>
             }
+            @if (t.skills.length > 0) {
+              <p class="text"><strong>Skills learned:</strong> {{ t.skills.join(', ') }}</p>
+            }
           </mat-card-content>
           <mat-card-actions align="end">
-            <button matButton (click)="archive(t)">Archive</button>
+            <button matButton (click)="reject(t)">Refuse</button>
             <button matButton="filled" (click)="approve(t)">Approve</button>
           </mat-card-actions>
         </mat-card>
@@ -51,7 +54,7 @@
   @if (others().length > 0) {
     <h2 class="section-title">Other trainings</h2>
     <mat-card appearance="outlined" class="block">
-      <div class="table-wrapper">
+      <div class="table-wrapper phone-cards">
         <table mat-table [dataSource]="others()">
           <ng-container matColumnDef="title">
             <th mat-header-cell *matHeaderCellDef>Training</th>
@@ -89,7 +92,7 @@
     @if (trainers().length === 0) {
       <app-empty-state icon="co_present" title="No trainer profile yet" />
     } @else {
-      <div class="table-wrapper">
+      <div class="table-wrapper phone-cards">
         <table mat-table [dataSource]="trainers()">
           <ng-container matColumnDef="name">
             <th mat-header-cell *matHeaderCellDef>Trainer</th>
@@ -104,9 +107,13 @@
             <td mat-cell *matCellDef="let t">
               <mat-slide-toggle
                 [checked]="t.active"
+                [disabled]="!t.accountActive"
                 (change)="setActive(t, $event.checked)"
                 [aria-label]="t.firstName + ' ' + t.lastName + ' is active'"
               />
+              @if (!t.accountActive) {
+                <div class="hint">Account blocked or deleted</div>
+              }
             </td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="trainerColumns"></tr>

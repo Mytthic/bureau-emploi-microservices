@@ -1,5 +1,6 @@
 package tn.bureauemploi.trainingservice.repository;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +32,16 @@ public interface TrainingSessionRepository extends JpaRepository<TrainingSession
 
 	@EntityGraph(attributePaths = { "training", "trainer" })
 	List<TrainingSession> findByTrainerKeycloakUserIdOrderByStartDateDesc(UUID keycloakUserId);
+
+	/** Pass (end, start) of the new session: the sessions of the trainer that share at least one day with it. */
+	List<TrainingSession> findByTrainerIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+			UUID trainerId, Collection<SessionStatus> statuses, LocalDate end, LocalDate start);
+
+	/** The sessions that need this person: they run the session, or the training is theirs. */
+	@Query("select s from TrainingSession s where s.status in :statuses"
+			+ " and (s.trainer.keycloakUserId = :userId or s.training.trainer.keycloakUserId = :userId)")
+	List<TrainingSession> findOpenOf(@Param("userId") UUID userId,
+			@Param("statuses") Collection<SessionStatus> statuses);
 
 	boolean existsByTrainingIdAndStatusIn(UUID trainingId, Collection<SessionStatus> statuses);
 }

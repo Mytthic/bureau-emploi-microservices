@@ -38,10 +38,10 @@ export const TRAININGS_ROUTES: Routes = [
     title: 'Trainings to approve',
   },
   {
+    // public: an employer without an account scans the QR code of a certificate
     path: 'verify',
     loadComponent: () =>
       import('./pages/verify-certificate/verify-certificate').then((m) => m.VerifyCertificate),
-    canActivate: [authGuard],
     title: 'Check a certificate',
   },
   // Must stay last: ':id' would also match the words above. Public page.

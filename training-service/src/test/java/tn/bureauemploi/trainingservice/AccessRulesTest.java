@@ -12,6 +12,10 @@ class AccessRulesTest extends ApiTest {
 		expect(get("/api/trainings", null), 200);
 		expect(get("/api/trainings/mine", null), 401);
 		expect(get("/api/trainings/all", null), 401);
+		expect(get("/api/trainings/recommended", null), 401);
+		expect(get("/api/trainings/recommended", mohamed), 403);
+		expect(get("/api/trainings/categories", null), 200);
+		expect(get("/api/certificates/verify/AAAA", null), 404);   // public, but this code does not exist
 		expect(get("/api/enrollments/me", null), 401);
 		expect(post("/api/trainings", null, TRAINING), 401);
 	}
@@ -52,6 +56,7 @@ class AccessRulesTest extends ApiTest {
 		String enrollment = created(post("/api/sessions/" + session + "/enrollments", ahmed));
 		expect(post("/api/enrollments/" + enrollment + "/cancel", User.of("Ali", "CANDIDAT")), 404);
 		expect(post("/api/sessions/" + session + "/start", mohamed), 200);
+		progress(enrollment, 100);
 		expect(patch("/api/enrollments/" + enrollment + "/result", mohamed, "{\"finalResult\":\"PASSED\"}"), 200);
 		String certificate = created(post("/api/enrollments/" + enrollment + "/certificate", mohamed));
 
