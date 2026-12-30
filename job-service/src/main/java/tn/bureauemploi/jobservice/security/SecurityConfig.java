@@ -19,6 +19,8 @@ public class SecurityConfig {
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+				// The documentation of the API (Swagger)
+				.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/jobs/**").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
 				// The names of the verified companies, for the public reviews

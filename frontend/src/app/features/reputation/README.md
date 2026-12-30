@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Owner | ammouna |
+| Owner | Mohamed Aziz Abidi |
 | Backend | `reputation-service` on port 8085 (always called **through the gateway**, `http://localhost:8080`) |
 | Gateway paths | `/api/reviews`, `/api/recommendations`, `/api/follow-ups`, `/api/complaint-requests`, `/api/complaints`, `/api/mediation`, `/api/agents` |
 | URL in the app | `http://localhost:4200/reputation` |

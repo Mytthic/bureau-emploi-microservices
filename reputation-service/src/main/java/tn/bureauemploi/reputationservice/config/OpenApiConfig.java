@@ -1,5 +1,7 @@
 package tn.bureauemploi.reputationservice.config;
 
+import java.util.List;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -8,6 +10,7 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.servers.Server;
 
 /**
  * OpenAPI contract (asked by the spec) generated from the controllers.
@@ -21,6 +24,8 @@ public class OpenApiConfig {
 	@Bean
 	public OpenAPI reputationOpenApi() {
 		return new OpenAPI()
+				// "/" = the address of the page: the gateway (8080) or this service
+				.servers(List.of(new Server().url("/")))
 				.info(new Info()
 						.title("MS5 - Reputation & Mediation Service")
 						.version("1.0")

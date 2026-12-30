@@ -38,6 +38,10 @@ public class SecurityConfig {
 				.pathMatchers(HttpMethod.OPTIONS).permitAll()
 				// Health check of the gateway
 				.pathMatchers("/actuator/health/**", "/actuator/info").permitAll()
+				// Swagger: one page with the documentation of all the services.
+				// Everybody can read it, but a call still needs a token and the right role.
+				.pathMatchers("/swagger-ui.html", "/swagger-ui/**", "/webjars/**", "/v3/api-docs/**").permitAll()
+				.pathMatchers(HttpMethod.GET, "/docs/**").permitAll()
 
 				// Public pages: anyone can read published jobs, job categories, training and skills
 				.pathMatchers(HttpMethod.GET, "/api/jobs/**").permitAll()

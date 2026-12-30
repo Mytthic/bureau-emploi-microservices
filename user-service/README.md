@@ -24,6 +24,8 @@ Tests (nothing needs to run): `npm test`.
 
 ## Endpoints
 
+To try them: http://localhost:8080/swagger-ui.html, *MS0 - Accounts* (described in `src/openapi.js`).
+
 | Method | Path | Who | What |
 |---|---|---|---|
 | POST | `/api/users/register` | everyone | sign up as `CANDIDAT`, `RECRUTEUR` or `FORMATEUR` |

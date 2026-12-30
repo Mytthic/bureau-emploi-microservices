@@ -198,3 +198,9 @@ test('an id that is not an id is refused', async () => {
   const path = '/api/admin/users/..%2F..%2Fclients/enabled';
   assert.equal((await call('PATCH', path, { token: asAdmin, body })).status, 404);
 });
+
+test('the documentation of the API is public', async () => {
+  const { status, body } = await call('GET', '/v3/api-docs');
+  assert.equal(status, 200);
+  assert.ok(body.paths['/api/users/register'].post);
+});

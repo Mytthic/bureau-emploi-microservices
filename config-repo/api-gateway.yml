@@ -85,3 +85,64 @@ spring:
               uri: lb://user-service
               predicates:
                 - Path=/api/users/**,/api/admin/users/**
+
+            # Swagger: /docs/job-service -> /v3/api-docs of job-service, and the
+            #       same for the other services (list at the end of this file)
+            - id: docs-user-service
+              uri: lb://user-service
+              predicates:
+                - Path=/docs/user-service
+              filters:
+                - SetPath=/v3/api-docs
+            - id: docs-candidate-service
+              uri: lb://candidate-service
+              predicates:
+                - Path=/docs/candidate-service
+              filters:
+                - SetPath=/v3/api-docs
+            - id: docs-job-service
+              uri: lb://job-service
+              predicates:
+                - Path=/docs/job-service
+              filters:
+                - SetPath=/v3/api-docs
+            - id: docs-application-service
+              uri: lb://application-service
+              predicates:
+                - Path=/docs/application-service
+              filters:
+                - SetPath=/v3/api-docs
+            - id: docs-training-service
+              uri: lb://training-service
+              predicates:
+                - Path=/docs/training-service
+              filters:
+                - SetPath=/v3/api-docs
+            - id: docs-reputation-service
+              uri: lb://reputation-service
+              predicates:
+                - Path=/docs/reputation-service
+              filters:
+                - SetPath=/v3/api-docs
+
+# =====================================================================
+#  Swagger in one place: http://localhost:8080/swagger-ui.html
+#  The list at the top right of the page chooses the service. The gateway
+#  reads the documentation of each service through the routes "docs-...".
+# =====================================================================
+springdoc:
+  swagger-ui:
+    urls-primary-name: MS0 - Accounts
+    urls:
+      - name: MS0 - Accounts
+        url: /docs/user-service
+      - name: MS1 - Candidates
+        url: /docs/candidate-service
+      - name: MS2 - Job offers
+        url: /docs/job-service
+      - name: MS3 - Applications
+        url: /docs/application-service
+      - name: MS4 - Trainings
+        url: /docs/training-service
+      - name: MS5 - Reputation and mediation
+        url: /docs/reputation-service

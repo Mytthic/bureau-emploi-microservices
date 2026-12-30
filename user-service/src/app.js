@@ -1,5 +1,6 @@
 import express from 'express';
 import { authenticated, hasRole } from './auth.js';
+import { openApi } from './openapi.js';
 import { ROLES } from './roles.js';
 import { readEnabled, readNewAccount, readProfile, readRole } from './validation.js';
 
@@ -14,6 +15,7 @@ import { readEnabled, readNewAccount, readProfile, readRole } from './validation
  *   PATCH /api/admin/users/:id/enabled    ADMIN    block or unblock
  *   PUT   /api/admin/users/:id/role       ADMIN    change the role
  *   DELETE /api/admin/users/:id           ADMIN    delete an account that is blocked
+ * They are described for Swagger in openapi.js: change it too.
  * Express 5 sends the errors of async functions to the error handler at the end.
  */
 export function createApp(service, verifyToken) {
@@ -22,6 +24,7 @@ export function createApp(service, verifyToken) {
   app.use(express.json({ limit: '20kb' }));
 
   app.get('/actuator/health', (req, res) => res.json({ status: 'UP' }));
+  app.get('/v3/api-docs', (req, res) => res.json(openApi));
 
   app.post('/api/users/register', async (req, res) => {
     res.status(201).json(await service.register(readNewAccount(req.body)));
