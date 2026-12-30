@@ -1,0 +1,88 @@
+# CI (continuous integration): at each push, GitHub builds every service on a
+# clean computer and runs its tests. Result: tab "Actions" on GitHub.
+# Nothing is installed or changed on our PCs.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# The workflow only reads the code
+permissions:
+  contents: read
+
+# A new push on the same branch stops the check of the previous one
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The 8 Java projects, at the same time: one line for each one in the result.
+  # The tests use a database in memory (H2), so Docker is not needed.
+  java:
+    name: ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false   # an error in one service does not stop the others
+      matrix:
+        service:
+          - discovery-server
+          - config-server
+          - api-gateway
+          - candidate-service
+          - job-service
+          - application-service
+          - training-service
+          - reputation-service
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - name: Build and test
+        working-directory: ${{ matrix.service }}
+        run: mvn --batch-mode --no-transfer-progress verify
+
+  user-service:
+    name: user-service (Node.js)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: user-service
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+
+  frontend:
+    name: website (Angular)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test -- --watch=false
+      - run: npm run build
+
+  docker-compose:
+    name: docker-compose file
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Is the file valid?
+        working-directory: docker
+        run: docker compose --env-file .env.example config --quiet

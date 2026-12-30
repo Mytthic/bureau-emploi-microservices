@@ -1,5 +1,7 @@
 # bureau-emploi-microservices
 
+[![CI](https://github.com/Mytthic/bureau-emploi-microservices/actions/workflows/ci.yml/badge.svg)](https://github.com/Mytthic/bureau-emploi-microservices/actions/workflows/ci.yml)
+
 A job-office ("bureau d'emploi") platform built with a **Spring Boot microservices** architecture.
 Student team project (5 members): each member owns one business microservice.
 
@@ -52,6 +54,7 @@ are listed with a scenario to try in **[docs/architecture.md](docs/architecture.
 | Database | PostgreSQL (Java services), MongoDB (user-service) |
 | API documentation | OpenAPI / Swagger, one page in the gateway |
 | Containers | Docker, Docker Compose |
+| Continuous integration | GitHub Actions |
 | Frontend | Angular 22, Angular Material |
 
 ## Services and ports
@@ -162,6 +165,12 @@ The realm is imported automatically at startup from `docker/keycloak/realm/burea
   (in Postman, a request of the folder *1. Log in* shows it in `access_token`).
 - **Postman**: import [docs/postman/bureau-emploi.postman_collection.json](docs/postman/bureau-emploi.postman_collection.json),
   then right-click the collection → **Run**. It plays a whole story through the gateway, from the sign up to the mediation, and checks each answer.
+
+## Continuous integration (GitHub Actions)
+
+At each push, GitHub builds every service on a clean computer, runs all the tests and checks the Docker Compose file
+([.github/workflows/ci.yml](.github/workflows/ci.yml)). The result is in the
+[Actions](https://github.com/Mytthic/bureau-emploi-microservices/actions) tab: one line for each service, green or red.
 
 ## Guides for each service
 
