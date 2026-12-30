@@ -35,9 +35,21 @@ spring:
                 allowed-headers: "*"
                 allow-credentials: true
 
+          # A stopped instance does not answer: wait 1 second, not 30
+          httpclient:
+            connect-timeout: 1000
+
           # Avoid duplicated CORS headers if a microservice also adds them
           default-filters:
             - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_UNIQUE
+            # Fault tolerance: if an instance has just stopped, a reading (GET) is sent
+            # again to the next one. Never a writing: it could be done twice.
+            - name: Retry
+              args:
+                retries: 2
+                methods: GET
+                series:                     # empty: an answer of the service is never retried
+                exceptions: java.net.ConnectException,java.net.NoRouteToHostException
 
           # ---------------------------------------------------------------
           # Routes: "if the path matches X, send the request to service Y".

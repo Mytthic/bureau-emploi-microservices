@@ -1,5 +1,6 @@
 # CI (continuous integration): at each push, GitHub builds every service on a
 # clean computer and runs its tests. Result: tab "Actions" on GitHub.
+# On main, when everything is green, it also publishes the Docker images (CD).
 # Nothing is installed or changed on our PCs.
 name: CI
 
@@ -86,3 +87,43 @@ jobs:
       - name: Is the file valid?
         working-directory: docker
         run: docker compose --env-file .env.example config --quiet
+
+  # CD (continuous delivery): only on main, and only if all the checks are green.
+  # The images go to the GitHub Container Registry (tab "Packages"), for example
+  # ghcr.io/mytthic/bureau-emploi-job-service:latest
+  images:
+    name: image ${{ matrix.service }}
+    needs: [java, user-service, frontend, docker-compose]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write   # to publish the images
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - discovery-server
+          - config-server
+          - api-gateway
+          - user-service
+          - candidate-service
+          - job-service
+          - application-service
+          - training-service
+          - reputation-service
+          - frontend
+    steps:
+      - uses: actions/checkout@v7
+      - name: Log in to the registry
+        # GITHUB_TOKEN is created by GitHub for this run only: no password to save
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and publish
+        run: |
+          # the name of an image is always in lower case
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/bureau-emploi-${{ matrix.service }}"
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            -t "$IMAGE:latest" -t "$IMAGE:${GITHUB_SHA::7}" "${{ matrix.service }}"
+          docker push --all-tags "$IMAGE"

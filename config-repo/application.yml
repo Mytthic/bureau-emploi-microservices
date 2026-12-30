@@ -11,10 +11,18 @@ eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    # ask Eureka every 5 s (default 30 s): a service that starts or stops is seen quickly
+    registry-fetch-interval-seconds: 5
   instance:
     prefer-ip-address: true
 
 spring:
+  # ---- Load balancing: the gateway and OpenFeign keep the list of instances for 5 s ----
+  cloud:
+    loadbalancer:
+      cache:
+        ttl: 5s
+
   # ---- RabbitMQ: message broker for asynchronous events ----
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}

@@ -433,7 +433,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "topk(8, sum by (service, method, uri) (http_server_requests_seconds_count{service!=\"api-gateway\",uri!=\"UNKNOWN\",uri!~\"/actuator.*|/v3/api-docs.*\"}))",
+          "expr": "topk(8, sum by (method, uri) (http_server_requests_seconds_count{service!=\"api-gateway\",uri!=\"UNKNOWN\",uri!~\"/actuator.*|/v3/api-docs.*\"}))",
           "legendFormat": "{{method}} {{uri}}",
           "datasource": {
             "type": "prometheus",

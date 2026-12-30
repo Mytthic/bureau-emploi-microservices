@@ -1,0 +1,23 @@
+# ==================================================================
+#  Load balancing: a second copy (instance) of job-service.
+#  Start docker-compose.yml first, then (inside docker/):
+#
+#  Start the second copy :  docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d job-service-2
+#  Stop it               :  docker stop job-service-2
+#  Remove it             :  docker rm -f job-service-2
+#
+#  Both copies register in Eureka with the same name, JOB-SERVICE.
+#  The gateway (lb://job-service) and OpenFeign send the requests to
+#  one, then to the other. The copies share the same database, and an
+#  event of RabbitMQ is received by only one of them (same queue).
+# ==================================================================
+
+services:
+  job-service-2:
+    extends:
+      file: docker-compose.yml
+      service: job-service
+    container_name: job-service-2
+    image: bureau-emploi-job-service     # the image already built for job-service
+    build: !reset null
+    ports: !reset []                     # no port on the PC: everything goes through the gateway

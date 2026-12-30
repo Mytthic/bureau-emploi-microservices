@@ -54,7 +54,7 @@ are listed with a scenario to try in **[docs/architecture.md](docs/architecture.
 | Database | PostgreSQL (Java services), MongoDB (user-service) |
 | API documentation | OpenAPI / Swagger, one page in the gateway |
 | Containers | Docker, Docker Compose |
-| Continuous integration | GitHub Actions |
+| Continuous integration and delivery | GitHub Actions, GitHub Container Registry |
 | Monitoring | Prometheus, Grafana |
 | Frontend | Angular 22, Angular Material |
 
@@ -175,6 +175,9 @@ At each push, GitHub builds every service on a clean computer, runs all the test
 ([.github/workflows/ci.yml](.github/workflows/ci.yml)). The result is in the
 [Actions](https://github.com/Mytthic/bureau-emploi-microservices/actions) tab: one line for each service, green or red.
 
+On `main`, when all the checks are green, it also publishes the Docker images in the GitHub Container Registry (delivery, the "CD"),
+for example `ghcr.io/mytthic/bureau-emploi-job-service:latest`. A computer can then run a service without its source code.
+
 ## Monitoring (Prometheus and Grafana)
 
 Open **http://localhost:3000** (no login needed): one dashboard shows which services are UP or DOWN, the requests, the errors,
@@ -186,9 +189,27 @@ the time to answer, the memory and the RabbitMQ events.
 3. **Grafana** draws them. The dashboard is a file of the project, loaded at the start: `docker/monitoring/grafana/`.
 
 To see it work: `docker compose stop job-service`, its box becomes red in a few seconds. Then `docker compose start job-service`,
-and wait one minute until the other services find it again.
+and wait one minute until it has started again.
 
 Prometheus sees only the services that run in Docker, not those started in IntelliJ.
+
+## Load balancing and fault tolerance
+
+A second copy of job-service can run next to the first one ([docker/docker-compose.scale.yml](docker/docker-compose.scale.yml)).
+With the project already running, in `docker/`:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d job-service-2
+```
+
+1. http://localhost:8761 shows two instances of `JOB-SERVICE`, and Grafana shows `job-service-2`.
+2. **Load balancing**: refresh the job offers many times. The gateway (`lb://job-service`) sends one request to each copy in turn:
+   in Grafana, the two lines are the same.
+3. **Fault tolerance**: `docker stop job-service`. The offers still open, the other copy answers.
+4. To finish: `docker start job-service`, then `docker rm -f job-service-2`.
+
+If an instance stops suddenly, the gateway sends a reading (`GET`) again to the other one (filter `Retry` in `config-repo/api-gateway.yml`).
+A writing is not sent again, because it could be done twice: the user sees an error and tries again.
 
 ## Guides for each service
 
