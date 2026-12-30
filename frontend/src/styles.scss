@@ -34,6 +34,10 @@ html {
   --app-on-warning-container: #4a2c00;
   --app-brand-gradient-end: #0f8b6c;
 
+  // The page is light grey, the cards are white.
+  --app-page-background: #f5f7fb;
+  --app-border: #dfe4ee;
+
   // Layout sizes and footer colours.
   --app-content-width: 1200px;
   --app-footer-background: #0f2544;
@@ -43,6 +47,9 @@ html {
   @include mat.card-overrides(
     (
       outlined-container-shape: 16px,
+      outlined-container-color: #fff,
+      outlined-outline-color: var(--app-border),
+      title-text-weight: 600,
     )
   );
 }
@@ -54,9 +61,55 @@ body {
 
 body {
   margin: 0;
-  background: var(--mat-sys-surface);
+  background: var(--app-page-background);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-large);
+}
+
+/* ---------- Same look for the cards, the fields and the tables of every page ---------- */
+
+.mat-mdc-card-outlined {
+  box-shadow: 0 1px 3px rgb(15 37 68 / 6%);
+}
+
+/* Space between the title of a card and its content. */
+.mat-mdc-card-header:has(+ .mat-mdc-card-content) {
+  align-items: center;
+  padding-bottom: 12px;
+}
+
+/* The buttons at the bottom of a card start on the line of the text. */
+.mat-mdc-card-outlined > .mat-mdc-card-actions {
+  padding: 8px 16px 16px;
+}
+
+/* The icon of a card: a small blue tile, on the line of the title. */
+.mat-mdc-card-header > mat-icon.mat-mdc-card-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 10px;
+  margin-bottom: 0;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+
+/* Fields outside a card: white, like the cards. */
+.mat-mdc-form-field .mdc-text-field--outlined {
+  background: #fff;
+  border-radius: 4px;
+}
+
+.mat-mdc-table {
+  --mat-table-row-item-outline-color: var(--app-border);
+  --mat-table-header-headline-color: var(--mat-sys-on-surface-variant);
+
+  .mat-mdc-row {
+    transition: background 150ms;
+    &:hover {
+      background: var(--app-page-background);
+    }
+  }
 }
 
 /* ---------- Layout helpers you can use in any page ---------- */

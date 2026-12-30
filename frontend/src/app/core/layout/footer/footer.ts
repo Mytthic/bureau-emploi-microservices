@@ -18,9 +18,13 @@ export class Footer {
   protected readonly appName = environment.appName;
   protected readonly year = new Date().getFullYear();
 
-  protected readonly links = computed(() =>
-    filterNavigation(NAVIGATION, this.auth.isLoggedIn(), this.auth.roles()).flatMap(
-      (section) => section.items,
-    ),
-  );
+  /** One column per section of the menu. The sections with one link are together, under "Platform". */
+  protected readonly columns = computed(() => {
+    const sections = filterNavigation(NAVIGATION, this.auth.isLoggedIn(), this.auth.roles());
+    const single = sections.filter((section) => section.items.length === 1);
+    return [
+      { title: 'Platform', items: single.flatMap((section) => section.items) },
+      ...sections.filter((section) => section.items.length > 1),
+    ];
+  });
 }

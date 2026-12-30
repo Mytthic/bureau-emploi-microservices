@@ -101,7 +101,7 @@
                 <input matInput formControlName="city" />
               </mat-form-field>
 
-              <mat-form-field class="full-width">
+              <mat-form-field>
                 <mat-label>Education level</mat-label>
                 <mat-select formControlName="educationLevel">
                   @for (level of educationLevels; track level) {
@@ -178,7 +178,7 @@
 
                   <ng-container matColumnDef="uploadedAt">
                     <th mat-header-cell *matHeaderCellDef>Uploaded</th>
-                    <td mat-cell *matCellDef="let cv">{{ cv.uploadedAt | date: 'medium' }}</td>
+                    <td mat-cell *matCellDef="let cv">{{ cv.uploadedAt | date: 'MMM d, y, HH:mm' }}</td>
                   </ng-container>
 
                   <ng-container matColumnDef="primary">

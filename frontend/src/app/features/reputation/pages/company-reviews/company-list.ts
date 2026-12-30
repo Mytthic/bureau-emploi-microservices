@@ -84,13 +84,13 @@ import { StarRating } from '../../ui';
       padding: 16px;
       border: 1px solid var(--mat-sys-outline-variant);
       border-radius: 12px;
+      background: #fff;
       color: inherit;
       text-decoration: none;
     }
     .company:hover,
     .company:focus-visible {
       border-color: var(--mat-sys-primary);
-      background: var(--mat-sys-surface-container-low);
     }
     .rating {
       display: flex;

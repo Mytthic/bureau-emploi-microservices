@@ -45,7 +45,7 @@ import { CompanyList } from './company-list';
       margin: 0 0 16px;
       padding: 8px 12px;
       border-radius: 8px;
-      background: var(--mat-sys-surface-container-low);
+      background: var(--mat-sys-primary-container);
       color: var(--mat-sys-on-surface-variant);
       font: var(--mat-sys-body-medium);
     }

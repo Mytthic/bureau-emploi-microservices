@@ -11,13 +11,17 @@
       </p>
     </div>
 
-    <div class="app-footer__column">
-      <h3>Platform</h3>
-      @for (link of links(); track link.route) {
-        <a [routerLink]="link.route">{{ link.label }}</a>
+    <nav class="app-footer__links" aria-label="Footer">
+      @for (column of columns(); track column.title) {
+        <div class="app-footer__column">
+          <h3>{{ column.title }}</h3>
+          @for (link of column.items; track link.route) {
+            <a [routerLink]="link.route">{{ link.label }}</a>
+          }
+        </div>
       }
-    </div>
+    </nav>
   </div>
 
-  <div class="app-footer__bottom">© {{ year }} {{ appName }}. Student microservices project.</div>
+  <div class="app-footer__bottom">© {{ year }} {{ appName }}. All rights reserved.</div>
 </footer>

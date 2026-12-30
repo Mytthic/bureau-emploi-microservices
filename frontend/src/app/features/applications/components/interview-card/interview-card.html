@@ -100,7 +100,7 @@
         [tone]="e.recommendation === 'RECOMMENDED' ? 'success' : e.recommendation === 'NEUTRAL' ? 'warning' : 'danger'"
       />
       <p>{{ e.feedback || 'No feedback.' }}</p>
-      <span class="muted">Evaluated on {{ e.evaluatedAt | date: 'medium' }}</span>
+      <span class="muted">Evaluated on {{ e.evaluatedAt | date: 'MMM d, y, HH:mm' }}</span>
       @if (isRecruiter && !decided()) {
         <button matButton (click)="evaluate(e)"><mat-icon>edit</mat-icon> Edit</button>
       }

@@ -87,7 +87,7 @@
                 @for (entry of history()!.entries; track entry.id) {
                   <li>
                     <app-status-badge [status]="entry.newStatus" />
-                    <span>{{ entry.changedAt | date: 'medium' }}</span>
+                    <span>{{ entry.changedAt | date: 'MMM d, y, HH:mm' }}</span>
                     <span class="hint">{{ entry.reason }}</span>
                   </li>
                 }

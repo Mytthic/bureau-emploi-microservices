@@ -52,7 +52,7 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   styles: `
     .badge {
       display: inline-block;
-      padding: 2px 10px;
+      padding: 3px 10px;
       border-radius: 999px;
       font: var(--mat-sys-label-medium);
       white-space: nowrap;

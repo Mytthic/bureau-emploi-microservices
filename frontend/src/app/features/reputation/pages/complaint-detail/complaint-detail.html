@@ -22,12 +22,12 @@
           </div>
           <div>
             <dt>Opened</dt>
-            <dd>{{ complaint.openedAt | date: 'medium' }}</dd>
+            <dd>{{ complaint.openedAt | date: 'MMM d, y, HH:mm' }}</dd>
           </div>
           @if (complaint.closedAt) {
             <div>
               <dt>Closed</dt>
-              <dd>{{ complaint.closedAt | date: 'medium' }}</dd>
+              <dd>{{ complaint.closedAt | date: 'MMM d, y, HH:mm' }}</dd>
             </div>
           }
           <div>
@@ -72,7 +72,7 @@
             <div class="item-head">
               <h3 class="item-title">{{ actionLabels[action.actionType] }}</h3>
               <span class="hint">
-                {{ action.actionDate | date: 'medium' }}, by
+                {{ action.actionDate | date: 'MMM d, y, HH:mm' }}, by
                 {{ action.agentName ?? 'the administrator' }}
               </span>
             </div>

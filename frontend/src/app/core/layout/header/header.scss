@@ -2,8 +2,9 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background: var(--mat-sys-surface-container-lowest);
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  background: #fff;
+  border-bottom: 1px solid var(--app-border);
+  box-shadow: 0 1px 3px rgb(15 37 68 / 5%);
 }
 
 /* Same width as the page content, so the logo lines up with the pages. */
@@ -97,8 +98,8 @@
   height: 32px;
   margin-right: 8px;
   border-radius: 50%;
-  background: var(--mat-sys-tertiary-container);
-  color: var(--mat-sys-on-tertiary-container);
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
   font: var(--mat-sys-label-large);
 }
 

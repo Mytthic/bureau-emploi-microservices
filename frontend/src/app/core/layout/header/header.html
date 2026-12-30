@@ -18,7 +18,11 @@
             {{ section.items[0].label }}
           </a>
         } @else {
-          <button class="main-nav__link" [matMenuTriggerFor]="sectionMenu">
+          <button
+            class="main-nav__link"
+            [class.is-active]="isOpen(section)"
+            [matMenuTriggerFor]="sectionMenu"
+          >
             {{ section.title }} <mat-icon>expand_more</mat-icon>
           </button>
           <mat-menu #sectionMenu="matMenu">

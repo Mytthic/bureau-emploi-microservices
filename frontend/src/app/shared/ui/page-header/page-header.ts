@@ -51,6 +51,8 @@ import { MatIconModule } from '@angular/material/icon';
     h1 {
       margin: 0;
       font: var(--mat-sys-headline-small);
+      font-weight: 650;
+      letter-spacing: -0.01em;
     }
     p {
       margin: 4px 0 0;
@@ -58,6 +60,7 @@ import { MatIconModule } from '@angular/material/icon';
     }
     .page-header__actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
     }
   `,

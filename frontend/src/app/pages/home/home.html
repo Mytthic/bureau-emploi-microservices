@@ -4,12 +4,15 @@
       @if (auth.isLoggedIn()) {
         Welcome back, {{ auth.fullName() }}
       } @else {
-        Welcome to {{ appName }}
+        Your career starts here
       }
     </h1>
     <p>
-      Find a job, recruit candidates, follow trainings and build trust between candidates and
-      companies, all in one place.
+      @if (auth.isLoggedIn()) {
+        {{ welcome() }}
+      } @else {
+        {{ appName }} brings together job offers, trainings and trusted companies, all in one place.
+      }
     </p>
     @if (auth.isLoggedIn()) {
       <div class="hero__roles">
@@ -27,15 +30,29 @@
   <mat-icon class="hero__icon">diversity_3</mat-icon>
 </section>
 
-<app-page-header title="Shortcuts" subtitle="The spaces available with your role" />
+@if (!auth.isLoggedIn()) {
+  <h2>How it works</h2>
+  <div class="steps">
+    @for (step of steps; track step.title) {
+      <div class="step">
+        <span class="tile"><mat-icon>{{ step.icon }}</mat-icon></span>
+        <h3>{{ step.title }}</h3>
+        <p>{{ step.text }}</p>
+      </div>
+    }
+  </div>
+}
+
+<h2>{{ auth.isLoggedIn() ? 'My spaces' : 'Explore' }}</h2>
 
 <div class="card-grid">
   @for (item of shortcuts(); track item.route) {
     <a [routerLink]="item.route" class="shortcut">
       <mat-card appearance="outlined">
         <mat-card-content>
-          <mat-icon>{{ item.icon }}</mat-icon>
+          <span class="tile"><mat-icon>{{ item.icon }}</mat-icon></span>
           <span>{{ item.label }}</span>
+          <mat-icon class="shortcut__arrow">chevron_right</mat-icon>
         </mat-card-content>
       </mat-card>
     </a>
