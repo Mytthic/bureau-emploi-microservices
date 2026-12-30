@@ -87,13 +87,38 @@ Student team project (5 members): each member owns one business microservice.
 
 ## Getting started
 
-Start the infrastructure (PostgreSQL, MongoDB, RabbitMQ, Keycloak, pgAdmin):
+### Start the whole project with Docker
+
+Only Docker Desktop is needed (no Java, no Node.js):
 
 ```bash
 cd docker
-cp .env.example .env      # first time only (Windows: copy .env.example .env); keep the dev passwords
-docker compose up -d
-docker compose ps         # all containers should be "Up" / "healthy"
+cp .env.example .env           # first time only (Windows: copy .env.example .env); keep the dev passwords
+docker compose up -d --build   # the first build downloads the libraries: it can take a long time
+docker compose ps              # all the services should be "healthy"
+```
+
+Then open http://localhost:4200. Give the services about one minute to register in Eureka (http://localhost:8761).
+
+How it works ([docker/docker-compose.yml](docker/docker-compose.yml)):
+
+- Each service has a `Dockerfile` with two steps: build with Maven (or npm), then a small image with only what is needed to run.
+- The containers start in order, thanks to the health checks: databases, RabbitMQ, Keycloak and Eureka, then the Config Server,
+  then the microservices and the gateway, then the website.
+- In Docker, `localhost` is the container itself. The addresses are environment variables (`POSTGRES_HOST`, `RABBITMQ_HOST`,
+  `KEYCLOAK_URL`...) read by `config-repo`; without them, the services use `localhost`.
+- The data stays in Docker volumes, and the CV files in `uploads/`. `docker compose down` keeps them, `docker compose down -v` deletes the volumes.
+
+After a change in one service: `docker compose up -d --build job-service`.
+
+### Work on the code (IntelliJ)
+
+Start only the infrastructure, then run the services in IntelliJ (`discovery-server`, `config-server`, the services, `api-gateway`)
+and the website with `npm start` in `frontend/`. The ports are the same, so stop a container before you run its service in IntelliJ.
+
+```bash
+docker compose stop            # if the whole project is running
+docker compose up -d keycloak rabbitmq mongodb pgadmin
 ```
 
 ### Keycloak (realm `bureau-emploi`)
@@ -108,8 +133,6 @@ The realm is imported automatically at startup from `docker/keycloak/realm/burea
 - Clients: `user-service` (confidential, manages the users), `frontend` (public, authorization code + PKCE), `api-gateway` (confidential, dev secret `api-gateway-dev-secret`)
 - Dev test users (password = username + `123`): `ahmed` CANDIDAT, `sarah` RECRUTEUR, `mohamed` FORMATEUR, `nadia` AGENT_MEDIATION, `admin` ADMIN
 - Issuer URI: `http://localhost:8180/realms/bureau-emploi`
-
-Planned startup order: PostgreSQL / RabbitMQ / Keycloak → Config Server → Discovery Server → business services → API Gateway → Frontend.
 
 ## Guides for each service
 
