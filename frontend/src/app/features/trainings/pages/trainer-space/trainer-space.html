@@ -51,54 +51,14 @@
         message="Write your first training, then submit it: the admin will check it."
       />
     } @else {
-      <div class="table-wrapper phone-cards">
-        <table mat-table [dataSource]="trainings()">
-          <ng-container matColumnDef="title">
-            <th mat-header-cell *matHeaderCellDef>Training</th>
-            <td mat-cell *matCellDef="let t">
-              <a [routerLink]="['/trainings', t.id]">{{ t.title }}</a>
-              <div class="hint">{{ t.category }}</div>
-            </td>
-          </ng-container>
-          <ng-container matColumnDef="duration">
-            <th mat-header-cell *matHeaderCellDef>Duration</th>
-            <td mat-cell *matCellDef="let t">{{ t.durationHours }} h</td>
-          </ng-container>
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef>Status</th>
-            <td mat-cell *matCellDef="let t">
-              <app-status-badge [status]="shownStatus(t)" [tone]="toneOf(shownStatus(t))" />
-              @if (t.status === 'SUBMITTED') {
-                <div class="hint">Waiting for the admin</div>
-              } @else if (t.rejectionReason) {
-                <div class="hint reason">{{ t.rejectionReason }}</div>
-              }
-            </td>
-          </ng-container>
-          <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef class="end">Actions</th>
-            <td mat-cell *matCellDef="let t">
-              @if (profile()!.active && t.status !== 'ARCHIVED') {
-                <div class="actions">
-                  @if (t.status === 'APPROVED') {
-                    <button matButton="tonal" (click)="publish(t)">Publish</button>
-                  }
-                  @if (t.status === 'DRAFT') {
-                    <button matButton="tonal" (click)="submit(t)">Submit</button>
-                  }
-                  @if (t.status === 'APPROVED' || t.status === 'PUBLISHED') {
-                    <button matButton (click)="planSession(t)">Plan a session</button>
-                  }
-                  <button matButton (click)="editTraining(t)">Edit</button>
-                  <button matButton (click)="archive(t)">Archive</button>
-                </div>
-              }
-            </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="trainingColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: trainingColumns"></tr>
-        </table>
-      </div>
+      <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
+        <mat-tab [label]="'Active (' + activeTrainings().length + ')'">
+          <ng-container *ngTemplateOutlet="trainingsTable; context: { $implicit: activeTrainings(), empty: 'No active training' }" />
+        </mat-tab>
+        <mat-tab [label]="'Closed (' + closedTrainings().length + ')'">
+          <ng-container *ngTemplateOutlet="trainingsTable; context: { $implicit: closedTrainings(), empty: 'No archived training' }" />
+        </mat-tab>
+      </mat-tab-group>
     }
   </mat-card>
 
@@ -111,48 +71,118 @@
         message="Once a training is approved, use “Plan a session”."
       />
     } @else {
-      <div class="table-wrapper phone-cards">
-        <table mat-table [dataSource]="sessions()">
-          <ng-container matColumnDef="training">
-            <th mat-header-cell *matHeaderCellDef>Training</th>
-            <td mat-cell *matCellDef="let s">{{ s.trainingTitle }}</td>
-          </ng-container>
-          <ng-container matColumnDef="dates">
-            <th mat-header-cell *matHeaderCellDef>Dates</th>
-            <td mat-cell *matCellDef="let s">
-              {{ s.startDate | date: 'mediumDate' }}
-              @if (s.endDate !== s.startDate) {
-                – {{ s.endDate | date: 'mediumDate' }}
-              }
-            </td>
-          </ng-container>
-          <ng-container matColumnDef="seats">
-            <th mat-header-cell *matHeaderCellDef>Enrolled</th>
-            <td mat-cell *matCellDef="let s">{{ s.seatsTaken }} / {{ s.capacity }} seats</td>
-          </ng-container>
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef>Status</th>
-            <td mat-cell *matCellDef="let s">
-              <app-status-badge [status]="s.status" [tone]="toneOf(s.status)" />
-            </td>
-          </ng-container>
-          <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef class="end">Actions</th>
-            <td mat-cell *matCellDef="let s">
-              <div class="actions">
-                <a
-                  matButton="tonal"
-                  [routerLink]="['/trainings/sessions', s.id]"
-                  [attr.aria-label]="'Manage the session of ' + s.trainingTitle"
-                  >Manage</a
-                >
-              </div>
-            </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="sessionColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: sessionColumns"></tr>
-        </table>
-      </div>
+      <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
+        <mat-tab [label]="'Active (' + activeSessions().length + ')'">
+          <ng-container *ngTemplateOutlet="sessionsTable; context: { $implicit: activeSessions(), empty: 'No session to come' }" />
+        </mat-tab>
+        <mat-tab [label]="'Closed (' + closedSessions().length + ')'">
+          <ng-container *ngTemplateOutlet="sessionsTable; context: { $implicit: closedSessions(), empty: 'No finished session' }" />
+        </mat-tab>
+      </mat-tab-group>
     }
   </mat-card>
 }
+
+<ng-template #trainingsTable let-rows let-empty="empty">
+  @if (rows.length === 0) {
+    <app-empty-state icon="school" [title]="empty" />
+  } @else {
+    <div class="table-wrapper phone-cards">
+      <table mat-table [dataSource]="rows">
+        <ng-container matColumnDef="title">
+          <th mat-header-cell *matHeaderCellDef>Training</th>
+          <td mat-cell *matCellDef="let t">
+            <a [routerLink]="['/trainings', t.id]">{{ t.title }}</a>
+            <div class="hint">{{ t.category }}</div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="duration">
+          <th mat-header-cell *matHeaderCellDef>Duration</th>
+          <td mat-cell *matCellDef="let t">{{ t.durationHours }} h</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let t">
+            <app-status-badge [status]="shownStatus(t)" [tone]="toneOf(shownStatus(t))" />
+            @if (t.status === 'SUBMITTED') {
+              <div class="hint">Waiting for the admin</div>
+            } @else if (t.rejectionReason) {
+              <div class="hint reason">{{ t.rejectionReason }}</div>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="end">Actions</th>
+          <td mat-cell *matCellDef="let t">
+            @if (profile()!.active && t.status !== 'ARCHIVED') {
+              <div class="actions">
+                @if (t.status === 'APPROVED') {
+                  <button matButton="tonal" (click)="publish(t)">Publish</button>
+                }
+                @if (t.status === 'DRAFT') {
+                  <button matButton="tonal" (click)="submit(t)">Submit</button>
+                }
+                @if (t.status === 'APPROVED' || t.status === 'PUBLISHED') {
+                  <button matButton (click)="planSession(t)">Plan a session</button>
+                }
+                <button matButton (click)="editTraining(t)">Edit</button>
+                <button matButton (click)="archive(t)">Archive</button>
+              </div>
+            }
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="trainingColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: trainingColumns"></tr>
+      </table>
+    </div>
+  }
+</ng-template>
+
+<ng-template #sessionsTable let-rows let-empty="empty">
+  @if (rows.length === 0) {
+    <app-empty-state icon="event" [title]="empty" />
+  } @else {
+    <div class="table-wrapper phone-cards">
+      <table mat-table [dataSource]="rows">
+        <ng-container matColumnDef="training">
+          <th mat-header-cell *matHeaderCellDef>Training</th>
+          <td mat-cell *matCellDef="let s">{{ s.trainingTitle }}</td>
+        </ng-container>
+        <ng-container matColumnDef="dates">
+          <th mat-header-cell *matHeaderCellDef>Dates</th>
+          <td mat-cell *matCellDef="let s">
+            {{ s.startDate | date: 'mediumDate' }}
+            @if (s.endDate !== s.startDate) {
+              – {{ s.endDate | date: 'mediumDate' }}
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="seats">
+          <th mat-header-cell *matHeaderCellDef>Enrolled</th>
+          <td mat-cell *matCellDef="let s">{{ s.seatsTaken }} / {{ s.capacity }} seats</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let s">
+            <app-status-badge [status]="s.status" [tone]="toneOf(s.status)" />
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="end">Actions</th>
+          <td mat-cell *matCellDef="let s">
+            <div class="actions">
+              <a
+                matButton="tonal"
+                [routerLink]="['/trainings/sessions', s.id]"
+                [attr.aria-label]="'Manage the session of ' + s.trainingTitle"
+                >Manage</a
+              >
+            </div>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="sessionColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: sessionColumns"></tr>
+      </table>
+    </div>
+  }
+</ng-template>

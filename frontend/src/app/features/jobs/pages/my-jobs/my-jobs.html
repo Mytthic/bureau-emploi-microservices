@@ -1,5 +1,4 @@
 <app-page-header title="My job offers" subtitle="Write an offer, publish it and follow the applications" icon="work_history">
-  <button matButton="outlined" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
   @if (verified()) {
     <a matButton="filled" routerLink="/jobs/new"><mat-icon>add</mat-icon> New offer</a>
   }
@@ -33,69 +32,7 @@
     <app-load-area [loader]="offers" (retry)="load()" />
 
     @if (offers.ready()) {
-      @for (offer of offers.data(); track offer.id) {
-        <mat-card appearance="outlined">
-          <mat-card-content>
-            <div class="heading">
-              <h2>{{ offer.title }}</h2>
-              <app-status-badge [status]="offer.status" />
-            </div>
-            @if (offer.status === 'REJECTED') {
-              <p class="refused"><strong>To correct:</strong> {{ offer.rejectionReason || 'no reason was given' }}</p>
-            }
-            <app-offer-facts [offer]="offer" />
-            <div class="actions">
-              @switch (offer.status) {
-                @case ('DRAFT') {
-                  @if (verified()) {
-                    <button matButton="filled" (click)="submit(offer)">Submit for review</button>
-                  }
-                  <a matButton="outlined" [routerLink]="['/jobs', offer.id, 'edit']">Edit</a>
-                  <button matButton (click)="delete(offer)">Delete</button>
-                }
-                @case ('REJECTED') {
-                  <a matButton="filled" [routerLink]="['/jobs', offer.id, 'edit']">Correct the offer</a>
-                  <button matButton (click)="delete(offer)">Delete</button>
-                }
-                @case ('APPROVED') {
-                  @if (verified()) {
-                    <button matButton="filled" (click)="publish(offer)">Publish</button>
-                  }
-                }
-                @case ('PUBLISHED') {
-                  @if (verified()) {
-                    <a matButton="outlined" [routerLink]="['/jobs', offer.id]">See the offer</a>
-                  }
-                  <button matButton (click)="close(offer)">Close the offer</button>
-                }
-              }
-              @if (counts(); as all) {
-                @if (all[offer.id]; as count) {
-                  <a matButton="tonal" routerLink="/applications/received" [queryParams]="{ offer: offer.id }">
-                    <mat-icon>group</mat-icon> {{ count }} {{ count === 1 ? 'application' : 'applications' }}
-                  </a>
-                } @else if (offer.status === 'PUBLISHED') {
-                  <span class="hint">No application yet</span>
-                }
-              }
-              <button matButton (click)="toggleHistory(offer)">
-                {{ history()?.offerId === offer.id ? 'Hide the history' : 'History' }}
-              </button>
-            </div>
-            @if (history()?.offerId === offer.id) {
-              <ul class="history">
-                @for (entry of history()!.entries; track entry.id) {
-                  <li>
-                    <app-status-badge [status]="entry.newStatus" />
-                    <span>{{ entry.changedAt | date: 'MMM d, y, HH:mm' }}</span>
-                    <span class="hint">{{ entry.reason }}</span>
-                  </li>
-                }
-              </ul>
-            }
-          </mat-card-content>
-        </mat-card>
-      } @empty {
+      @if (offers.data().length === 0) {
         <app-empty-state
           icon="work_off"
           title="No job offer yet"
@@ -105,6 +42,15 @@
             <a matButton="filled" routerLink="/jobs/new">Write my first offer</a>
           }
         </app-empty-state>
+      } @else {
+        <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
+          <mat-tab [label]="'Active (' + active().length + ')'">
+            <ng-container *ngTemplateOutlet="list; context: { $implicit: active(), empty: 'No active offer' }" />
+          </mat-tab>
+          <mat-tab [label]="'Closed (' + closed().length + ')'">
+            <ng-container *ngTemplateOutlet="list; context: { $implicit: closed(), empty: 'No closed offer' }" />
+          </mat-tab>
+        </mat-tab-group>
       }
     }
   } @else {
@@ -117,3 +63,71 @@
     </app-empty-state>
   }
 }
+
+<ng-template #list let-rows let-empty="empty">
+  @for (offer of rows; track offer.id) {
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <div class="heading">
+          <h2>{{ offer.title }}</h2>
+          <app-status-badge [status]="offer.status" />
+        </div>
+        @if (offer.status === 'REJECTED') {
+          <p class="refused"><strong>To correct:</strong> {{ offer.rejectionReason || 'no reason was given' }}</p>
+        }
+        <app-offer-facts [offer]="offer" />
+        <div class="actions">
+          @switch (offer.status) {
+            @case ('DRAFT') {
+              @if (verified()) {
+                <button matButton="filled" (click)="submit(offer)">Submit for review</button>
+              }
+              <a matButton="outlined" [routerLink]="['/jobs', offer.id, 'edit']">Edit</a>
+              <button matButton (click)="delete(offer)">Delete</button>
+            }
+            @case ('REJECTED') {
+              <a matButton="filled" [routerLink]="['/jobs', offer.id, 'edit']">Correct the offer</a>
+              <button matButton (click)="delete(offer)">Delete</button>
+            }
+            @case ('APPROVED') {
+              @if (verified()) {
+                <button matButton="filled" (click)="publish(offer)">Publish</button>
+              }
+            }
+            @case ('PUBLISHED') {
+              @if (verified()) {
+                <a matButton="outlined" [routerLink]="['/jobs', offer.id]">See the offer</a>
+              }
+              <button matButton (click)="close(offer)">Close the offer</button>
+            }
+          }
+          @if (counts(); as all) {
+            @if (all[offer.id]; as count) {
+              <a matButton="tonal" routerLink="/applications/received" [queryParams]="{ offer: offer.id }">
+                <mat-icon>group</mat-icon> {{ count }} {{ count === 1 ? 'application' : 'applications' }}
+              </a>
+            } @else if (offer.status === 'PUBLISHED') {
+              <span class="hint">No application yet</span>
+            }
+          }
+          <button matButton (click)="toggleHistory(offer)">
+            {{ history()?.offerId === offer.id ? 'Hide the history' : 'History' }}
+          </button>
+        </div>
+        @if (history()?.offerId === offer.id) {
+          <ul class="history">
+            @for (entry of history()!.entries; track entry.id) {
+              <li>
+                <app-status-badge [status]="entry.newStatus" />
+                <span>{{ entry.changedAt | date: 'MMM d, y, HH:mm' }}</span>
+                <span class="hint">{{ entry.reason }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </mat-card-content>
+    </mat-card>
+  } @empty {
+    <app-empty-state icon="work_off" [title]="empty" />
+  }
+</ng-template>

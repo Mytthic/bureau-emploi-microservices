@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -12,14 +11,13 @@ import { Apply } from '@features/applications/services/apply';
 import { CompanyRatingLink } from '@features/reputation/ui';
 import { EmptyState, LoadingState, PageHeader } from '@shared/ui';
 import { OfferFacts } from '../../components/offer-facts/offer-facts';
-import { JobMatch, JobOffer } from '../../models/job.model';
+import { JobMatch, JobOffer, publishedText } from '../../models/job.model';
 import { JobsApi } from '../../services/jobs.api';
 
 /** /jobs/:id, public: everything about one open offer. */
 @Component({
   selector: 'app-job-detail',
   imports: [
-    DatePipe,
     RouterLink,
     MatButtonModule,
     MatCardModule,
@@ -52,6 +50,7 @@ export class JobDetail implements OnInit {
   /** Route parameter ":id" (withComponentInputBinding). */
   readonly id = input.required<string>();
 
+  protected readonly publishedText = publishedText;
   protected readonly offer = signal<JobOffer | null>(null);
   protected readonly match = signal<JobMatch | undefined>(undefined);
   protected readonly loading = signal(true);

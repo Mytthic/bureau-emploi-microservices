@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -5,27 +6,42 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '@core/auth/auth.service';
 import { ROLE_LABELS, Role } from '@core/auth/roles';
+import { initials } from '@features/jobs/components/company-logo/company-logo';
 import { Loader } from '@features/reputation/services/loader';
 import { FormDialogService, LoadArea } from '@features/reputation/ui';
 import { ConfirmService } from '@shared/services/confirm.service';
 import { NotificationService } from '@shared/services/notification.service';
-import { PageHeader, StatusBadge } from '@shared/ui';
+import { StatusBadge } from '@shared/ui';
 import { AccountUpdate, UserAccount } from '../../user.model';
 import { UsersApi } from '../../users.api';
 import { WorkProfile, WorkProfiles } from './work-profile';
 
+/** The icon of each information. */
+const ICONS: Record<string, string> = {
+  phone: 'call',
+  city: 'place',
+  educationLevel: 'school',
+  companyName: 'apartment',
+  registrationNumber: 'tag',
+  companySector: 'category',
+  address: 'place',
+  specialty: 'star',
+  qualification: 'workspace_premium',
+};
+
 /**
  * "My profile", the same page for the 5 roles:
- * 1. the account (name, email, password), 2. the profile of the role (see work-profile.ts).
+ * 1. the account (name, email), 2. the profile of the role (see work-profile.ts),
+ * 3. the password and the deactivation.
  */
 @Component({
   selector: 'app-profile',
   imports: [
+    NgTemplateOutlet,
     RouterLink,
     MatButtonModule,
     MatCardModule,
     MatIconModule,
-    PageHeader,
     StatusBadge,
     LoadArea,
   ],
@@ -40,6 +56,7 @@ export class Profile implements OnInit {
   private readonly notify = inject(NotificationService);
   protected readonly auth = inject(AuthService);
   protected readonly roleLabels = ROLE_LABELS;
+  protected readonly initials = initials;
   /** An admin stays: the website always needs one. */
   protected readonly canDeactivate = !this.auth.hasRole(Role.ADMIN);
 
@@ -47,13 +64,14 @@ export class Profile implements OnInit {
   protected readonly workValues = new Loader<Record<string, unknown> | null>(null);
   protected readonly work = signal<WorkProfile | null>(null);
 
-  /** What is written on the card: label + value of each field. */
+  /** What is written on the card: icon, label and value of each field. */
   protected readonly workLines = computed(() => {
     const values = this.workValues.data();
     if (!values) return [];
     return (this.work()?.fields ?? []).map((field) => ({
+      icon: ICONS[field.key] ?? 'info',
       label: field.label.replace(' (optional)', ''),
-      value: values[field.key] || 'Not given',
+      value: values[field.key],
     }));
   });
 

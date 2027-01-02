@@ -1,8 +1,15 @@
-<app-page-header title="My profile" subtitle="Your account and your information" icon="person" />
-
 <app-load-area [loader]="account" (retry)="load()" />
 
 @if (account.ready() && account.data(); as me) {
+  <section class="banner">
+    <span class="banner__initials" aria-hidden="true">{{ initials(me.firstName + ' ' + me.lastName) }}</span>
+    <div>
+      <h1>{{ me.firstName }} {{ me.lastName }}</h1>
+      <p>{{ me.email }}</p>
+      <span class="banner__role">{{ me.role ? roleLabels[me.role] : 'No role' }}</span>
+    </div>
+  </section>
+
   <div class="cards">
     <mat-card appearance="outlined">
       <mat-card-header>
@@ -10,21 +17,13 @@
       </mat-card-header>
       <mat-card-content>
         <dl>
-          <dt>Name</dt>
-          <dd>{{ me.firstName }} {{ me.lastName }}</dd>
-          <dt>Email</dt>
-          <dd>{{ me.email || 'Not given' }}</dd>
-          <dt>Username</dt>
-          <dd>{{ me.username }}</dd>
-          <dt>Role</dt>
-          <dd>{{ me.role ? roleLabels[me.role] : 'None' }}</dd>
+          <ng-container *ngTemplateOutlet="line; context: { icon: 'person', label: 'Name', value: me.firstName + ' ' + me.lastName }" />
+          <ng-container *ngTemplateOutlet="line; context: { icon: 'mail', label: 'Email', value: me.email }" />
+          <ng-container *ngTemplateOutlet="line; context: { icon: 'alternate_email', label: 'Username', value: me.username }" />
         </dl>
       </mat-card-content>
       <mat-card-actions>
         <button matButton="filled" (click)="editAccount(me)"><mat-icon>edit</mat-icon> Edit</button>
-        <button matButton (click)="auth.changePassword()">
-          <mat-icon>lock</mat-icon> Change my password
-        </button>
       </mat-card-actions>
     </mat-card>
 
@@ -38,17 +37,18 @@
           @if (workValues.ready()) {
             @if (workValues.data()) {
               <dl>
-                @for (line of workLines(); track line.label) {
-                  <dt>{{ line.label }}</dt>
-                  <dd>{{ line.value }}</dd>
+                @for (info of workLines(); track info.label) {
+                  <ng-container *ngTemplateOutlet="line; context: info" />
                 }
                 @if (verification(); as status) {
-                  <dt>Verification</dt>
-                  <dd><app-status-badge [status]="status" /></dd>
+                  <div class="line">
+                    <mat-icon>verified</mat-icon>
+                    <dt>Verification</dt>
+                    <dd><app-status-badge [status]="status" /></dd>
+                  </div>
                 }
                 @if (refusal(); as reason) {
-                  <dt>To correct</dt>
-                  <dd>{{ reason }}</dd>
+                  <ng-container *ngTemplateOutlet="line; context: { icon: 'error', label: 'To correct', value: reason }" />
                 }
               </dl>
             } @else {
@@ -69,15 +69,39 @@
         }
       </mat-card>
     }
-  </div>
 
-  @if (canDeactivate) {
-    <section class="deactivate">
-      <div>
-        <h2>Deactivate my account</h2>
-        <p class="hint">You cannot log in any more. An administrator can activate it again.</p>
-      </div>
-      <button matButton="outlined" class="danger-outline" (click)="deactivate()">Deactivate</button>
-    </section>
-  }
+    <mat-card appearance="outlined" [class.wide]="work()">
+      <mat-card-header>
+        <mat-card-title>Security</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="action">
+          <div>
+            <h3>Password</h3>
+            <p class="hint">Use at least 8 characters that you do not use on another website.</p>
+          </div>
+          <button matButton="outlined" (click)="auth.changePassword()">
+            <mat-icon>lock</mat-icon> Change my password
+          </button>
+        </div>
+        @if (canDeactivate) {
+          <div class="action">
+            <div>
+              <h3>Deactivate my account</h3>
+              <p class="hint">You cannot log in any more. An administrator can activate it again.</p>
+            </div>
+            <button matButton="outlined" class="danger-outline" (click)="deactivate()">Deactivate</button>
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
+  </div>
 }
+
+<ng-template #line let-icon="icon" let-label="label" let-value="value">
+  <div class="line">
+    <mat-icon>{{ icon }}</mat-icon>
+    <dt>{{ label }}</dt>
+    <dd [class.empty]="!value">{{ value || 'Not given' }}</dd>
+  </div>
+</ng-template>

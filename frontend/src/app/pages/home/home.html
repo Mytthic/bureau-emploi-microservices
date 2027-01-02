@@ -20,7 +20,24 @@
           <span class="hero__role">{{ roleLabels[role] }}</span>
         }
       </div>
+      @if (action(); as main) {
+        <div class="hero__actions">
+          <a matButton="filled" [routerLink]="main.route"><mat-icon>{{ main.icon }}</mat-icon> {{ main.label }}</a>
+        </div>
+      }
     } @else {
+      <form class="search" role="search" (submit)="$event.preventDefault(); search(words.value)">
+        <mat-icon>search</mat-icon>
+        <input #words aria-label="Job, company, city or skill" placeholder="Job, company, city or skill" />
+        <button matButton="filled" type="submit">Search</button>
+      </form>
+      @if (numbers().length) {
+        <div class="numbers">
+          @for (n of numbers(); track n.many) {
+            <span><strong>{{ n.value }}</strong> {{ n.value === 1 ? n.one : n.many }}</span>
+          }
+        </div>
+      }
       <div class="hero__actions">
         <button matButton="filled" (click)="auth.login()"><mat-icon>login</mat-icon> Log in</button>
         <a matButton="outlined" routerLink="/account/register">Create an account</a>
@@ -29,6 +46,13 @@
   </div>
   <mat-icon class="hero__icon">diversity_3</mat-icon>
 </section>
+
+@if (auth.isLoggedIn()) {
+  <h2>Today</h2>
+  <app-today />
+}
+
+<app-latest-offers [offers]="offers()" />
 
 @if (!auth.isLoggedIn()) {
   <h2>How it works</h2>
@@ -42,19 +66,3 @@
     }
   </div>
 }
-
-<h2>{{ auth.isLoggedIn() ? 'My spaces' : 'Explore' }}</h2>
-
-<div class="card-grid">
-  @for (item of shortcuts(); track item.route) {
-    <a [routerLink]="item.route" class="shortcut">
-      <mat-card appearance="outlined">
-        <mat-card-content>
-          <span class="tile"><mat-icon>{{ item.icon }}</mat-icon></span>
-          <span>{{ item.label }}</span>
-          <mat-icon class="shortcut__arrow">chevron_right</mat-icon>
-        </mat-card-content>
-      </mat-card>
-    </a>
-  }
-</div>

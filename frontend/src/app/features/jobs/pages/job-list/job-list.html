@@ -1,6 +1,4 @@
-<app-page-header title="Job offers" subtitle="Find a job and apply with your CV" icon="work">
-  <button matButton="outlined" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
-</app-page-header>
+<app-page-header title="Job offers" subtitle="Find a job and apply with your CV" icon="work" />
 
 <div class="filters">
   <mat-form-field class="search" subscriptSizing="dynamic">
@@ -43,10 +41,11 @@
       @for (offer of results(); track offer.id) {
         <mat-card appearance="outlined">
           <mat-card-header>
+            <app-company-logo mat-card-avatar [company]="offer.companyName" />
             <mat-card-title>
               <a [routerLink]="['/jobs', offer.id]">{{ offer.title }}</a>
             </mat-card-title>
-            <mat-card-subtitle>{{ offer.companyName }}</mat-card-subtitle>
+            <mat-card-subtitle>{{ offer.companyName }} · {{ publishedText(offer.publishedAt) }}</mat-card-subtitle>
           </mat-card-header>
           <mat-card-content>
             <app-company-rating [companyId]="offer.recruiterId" />

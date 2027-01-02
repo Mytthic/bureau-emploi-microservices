@@ -46,3 +46,8 @@ h2 {
     gap: 12px;
   }
 }
+
+// Space between the tabs and the first offer.
+mat-tab-group mat-card:first-child {
+  margin-top: 16px;
+}

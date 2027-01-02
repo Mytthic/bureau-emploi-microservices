@@ -1,11 +1,7 @@
 import { Component, OnInit, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '@core/auth/auth.service';
 import { Role } from '@core/auth/roles';
-import { PageHeader } from '@shared/ui';
+import { NumberCard, PageHeader } from '@shared/ui';
 import { Dashboard } from '../../models/agent.model';
 import { Loader } from '../../services/loader';
 import { ReputationApi } from '../../services/reputation.api';
@@ -27,16 +23,8 @@ interface OverviewCard {
  */
 @Component({
   selector: 'app-reputation-home',
-  imports: [
-    RouterLink,
-    MatButtonModule,
-    MatCardModule,
-    MatIconModule,
-    PageHeader,
-    LoadArea,
-  ],
+  imports: [NumberCard, PageHeader, LoadArea],
   templateUrl: './reputation-home.html',
-  styleUrl: './reputation-home.scss',
 })
 export class ReputationHome implements OnInit {
   private readonly api = inject(ReputationApi);

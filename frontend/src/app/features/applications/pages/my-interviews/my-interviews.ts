@@ -2,7 +2,6 @@ import { Component, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
 import { AuthService } from '@core/auth/auth.service';
 import { Role } from '@core/auth/roles';
@@ -24,7 +23,6 @@ import { OfferTitles } from '../../services/offer-titles';
     RouterLink,
     MatButtonModule,
     MatCardModule,
-    MatIconModule,
     MatTabsModule,
     PageHeader,
     EmptyState,

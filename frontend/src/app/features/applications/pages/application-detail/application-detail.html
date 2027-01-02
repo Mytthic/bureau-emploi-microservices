@@ -4,7 +4,6 @@
   icon="description"
 >
   <a matButton="outlined" [routerLink]="back"><mat-icon>arrow_back</mat-icon> Back</a>
-  <button matButton="outlined" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
   @if (application(); as a) {
     @if (isMine() && canEdit(a)) {
       <button matButton="tonal" (click)="edit(a)"><mat-icon>edit</mat-icon> {{ a.warned ? 'Correct' : 'Edit' }}</button>

@@ -80,6 +80,22 @@ export function salaryText({ salaryMin: min, salaryMax: max }: Pick<JobOffer, 's
   return `${text} TND per month`;
 }
 
+/** "Published today", "Published 2 days ago"... and the date after one month. */
+export function publishedText(publishedAt: string | null, now = new Date()): string {
+  if (!publishedAt) return '';
+  const date = new Date(publishedAt);
+  const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((midnight(now) - midnight(date)) / 86_400_000);
+  if (days <= 0) return 'Published today';
+  if (days === 1) return 'Published yesterday';
+  if (days <= 30) return `Published ${days} days ago`;
+  return `Published on ${date.toLocaleDateString('en-US', { dateStyle: 'medium' })}`;
+}
+
+/** Over: the candidates cannot apply any more. */
+export const isClosedOffer = ({ status }: Pick<JobOffer, 'status'>): boolean =>
+  status === 'CLOSED' || status === 'EXPIRED';
+
 export interface JobOfferHistory {
   id: string;
   oldStatus: JobOfferStatus | null;

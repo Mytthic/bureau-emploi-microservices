@@ -23,7 +23,7 @@
       <h2>About the job</h2>
       <p class="description">{{ job.description }}</p>
       @if (job.publishedAt) {
-        <p class="hint">Published on {{ job.publishedAt | date: 'mediumDate' }}</p>
+        <p class="hint">{{ publishedText(job.publishedAt) }}</p>
       }
     } @else if (closed()) {
       <app-empty-state

@@ -48,3 +48,8 @@ mat-card-title {
   overflow-wrap: anywhere;
   margin: 12px 0;
 }
+
+// On the line of the title, like the icon of the other cards.
+app-company-logo {
+  margin-bottom: 0;
+}

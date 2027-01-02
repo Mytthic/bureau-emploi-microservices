@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,8 +15,9 @@ import { CONTRACT_TYPES } from '@features/candidates/models/candidate.model';
 import { Loader } from '@features/reputation/services/loader';
 import { CompanyRatingLink, LoadArea } from '@features/reputation/ui';
 import { EmptyState, PageHeader } from '@shared/ui';
+import { CompanyLogo } from '../../components/company-logo/company-logo';
 import { OfferFacts } from '../../components/offer-facts/offer-facts';
-import { JobMatch, JobOffer } from '../../models/job.model';
+import { JobMatch, JobOffer, publishedText } from '../../models/job.model';
 import { JobsApi } from '../../services/jobs.api';
 
 /** /jobs, public: the open offers. A candidate also sees how many of the required skills they have. */
@@ -32,6 +33,7 @@ import { JobsApi } from '../../services/jobs.api';
     MatInputModule,
     MatSelectModule,
     ApplyButton,
+    CompanyLogo,
     CompanyRatingLink,
     OfferFacts,
     PageHeader,
@@ -46,6 +48,10 @@ export class JobList implements OnInit {
   private readonly apply = inject(Apply);
   private readonly isCandidate = inject(AuthService).hasRole(Role.CANDIDAT);
 
+  /** /jobs?q=...: the words typed in the search bar of the home page. */
+  readonly q = input<string>();
+
+  protected readonly publishedText = publishedText;
   protected readonly offers = new Loader<JobOffer[]>([]);
   protected readonly matches = signal<Record<string, JobMatch>>({});
   protected readonly search = signal('');
@@ -70,6 +76,7 @@ export class JobList implements OnInit {
   });
 
   ngOnInit(): void {
+    this.search.set(this.q() ?? '');
     this.load();
   }
 

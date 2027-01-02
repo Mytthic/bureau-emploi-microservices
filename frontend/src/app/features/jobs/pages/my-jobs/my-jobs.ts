@@ -1,10 +1,11 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTabsModule } from '@angular/material/tabs';
 import { Observable, catchError, of, throwError } from 'rxjs';
 import { ApplicationsApi } from '@features/applications/services/applications.api';
 import { Loader } from '@features/reputation/services/loader';
@@ -13,7 +14,7 @@ import { ConfirmService } from '@shared/services/confirm.service';
 import { NotificationService } from '@shared/services/notification.service';
 import { EmptyState, PageHeader, StatusBadge } from '@shared/ui';
 import { OfferFacts } from '../../components/offer-facts/offer-facts';
-import { JobOffer, JobOfferHistory, Recruiter } from '../../models/job.model';
+import { JobOffer, JobOfferHistory, Recruiter, isClosedOffer } from '../../models/job.model';
 import { JobsApi } from '../../services/jobs.api';
 
 /** /jobs/mine, RECRUTEUR: my company, my offers and what to do with each one. */
@@ -21,10 +22,12 @@ import { JobsApi } from '../../services/jobs.api';
   selector: 'app-my-jobs',
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     RouterLink,
     MatButtonModule,
     MatCardModule,
     MatIconModule,
+    MatTabsModule,
     OfferFacts,
     PageHeader,
     EmptyState,
@@ -43,6 +46,8 @@ export class MyJobs implements OnInit {
   /** null = the recruiter has not filled in the company yet. */
   protected readonly company = new Loader<Recruiter | null>(null);
   protected readonly offers = new Loader<JobOffer[]>([]);
+  protected readonly active = computed(() => this.offers.data().filter((o) => !isClosedOffer(o)));
+  protected readonly closed = computed(() => this.offers.data().filter(isClosedOffer));
   /** Number of applications of each offer. null = application-service does not answer. */
   protected readonly counts = signal<Record<string, number> | null>(null);
   protected readonly history = signal<{ offerId: string; entries: JobOfferHistory[] } | null>(null);

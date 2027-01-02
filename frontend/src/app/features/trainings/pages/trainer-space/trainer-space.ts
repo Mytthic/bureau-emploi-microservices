@@ -1,11 +1,12 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
+import { MatTabsModule } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
 import { Observable, forkJoin } from 'rxjs';
 import { ConfirmService } from '@shared/services/confirm.service';
@@ -17,6 +18,7 @@ import {
   Trainer,
   Training,
   TrainingSession,
+  isOpenSession,
   shownStatus,
   toneOf,
 } from '../../models/training.model';
@@ -27,11 +29,13 @@ import { TrainingsApi } from '../../services/trainings.api';
   selector: 'app-trainer-space',
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     RouterLink,
     MatButtonModule,
     MatCardModule,
     MatIconModule,
     MatTableModule,
+    MatTabsModule,
     PageHeader,
     EmptyState,
     LoadingState,
@@ -52,6 +56,12 @@ export class TrainerSpace implements OnInit {
   protected readonly profile = signal<Trainer | null>(null);
   protected readonly trainings = signal<Training[]>([]);
   protected readonly sessions = signal<TrainingSession[]>([]);
+
+  /** The tabs: what the trainer still works on, and the rest. */
+  protected readonly activeTrainings = computed(() => this.trainings().filter((t) => t.status !== 'ARCHIVED'));
+  protected readonly closedTrainings = computed(() => this.trainings().filter((t) => t.status === 'ARCHIVED'));
+  protected readonly activeSessions = computed(() => this.sessions().filter(isOpenSession));
+  protected readonly closedSessions = computed(() => this.sessions().filter((s) => !isOpenSession(s)));
 
   protected readonly trainingColumns = ['title', 'duration', 'status', 'actions'];
   protected readonly sessionColumns = ['training', 'dates', 'seats', 'status', 'actions'];

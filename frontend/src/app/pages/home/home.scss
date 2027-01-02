@@ -43,6 +43,46 @@
 .hero__roles {
   display: flex;
   gap: 8px;
+  margin-bottom: 20px;
+}
+
+/* The search bar of the visitors. */
+.search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 560px;
+  margin: 24px 0 16px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--mat-sys-on-surface-variant);
+
+  &:focus-within {
+    outline: 3px solid rgb(255 255 255 / 50%);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--mat-sys-on-surface);
+    font: var(--mat-sys-body-large);
+  }
+}
+
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-bottom: 24px;
+
+  strong {
+    font: var(--mat-sys-title-large);
+    font-weight: 700;
+  }
 }
 
 .hero__role {
@@ -92,34 +132,16 @@ h2 {
   }
 }
 
-.shortcut {
-  text-decoration: none;
-  color: inherit;
-  mat-card-content {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 16px;
-    font: var(--mat-sys-title-medium);
-  }
-  .shortcut__arrow {
-    margin-left: auto;
-    color: var(--mat-sys-outline);
-  }
-  mat-card {
-    height: 100%;
-    transition:
-      box-shadow 150ms,
-      transform 150ms;
-  }
-  &:hover mat-card {
-    box-shadow: var(--mat-sys-level2);
-    transform: translateY(-2px);
-    border-color: var(--mat-sys-primary);
-  }
+/* The text shrinks with the screen. */
+.hero > div {
+  flex: 1;
+  min-width: 0;
 }
 
 @media (max-width: 600px) {
+  .hero {
+    padding: 28px 20px;
+  }
   .hero__icon {
     display: none;
   }

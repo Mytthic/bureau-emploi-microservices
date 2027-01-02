@@ -73,6 +73,10 @@ export interface TrainingSession {
   meetingLink: string | null;
 }
 
+/** Planned or running: not completed, not cancelled. */
+export const isOpenSession = ({ status }: Pick<TrainingSession, 'status'>): boolean =>
+  status === 'SCHEDULED' || status === 'IN_PROGRESS';
+
 export type SessionRequest = Pick<
   TrainingSession,
   'startDate' | 'endDate' | 'capacity' | 'location' | 'mode' | 'meetingLink'

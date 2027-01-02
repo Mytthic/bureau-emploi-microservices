@@ -6,37 +6,21 @@
       : 'Company reviews, recommendations and help after being hired'
   "
   icon="handshake"
->
-  @if (isAgent) {
-    <button matButton="outlined" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
-  }
-</app-page-header>
+/>
 
 <app-load-area [loader]="dashboard" (retry)="load()" />
 
 @if (dashboard.ready()) {
   <div class="card-grid">
     @for (card of cards(); track card.title) {
-      <a
-        class="overview-card"
-        [routerLink]="card.route"
-        [queryParams]="card.filter ? { filter: card.filter } : {}"
-      >
-        <mat-card appearance="outlined">
-          <mat-card-content>
-            <div class="overview-card__top">
-              <mat-icon>{{ card.icon }}</mat-icon>
-              @if (card.count !== undefined) {
-                <span class="overview-card__count" [class.is-zero]="card.count === 0">
-                  {{ card.count }}
-                </span>
-              }
-            </div>
-            <h2 class="item-title">{{ card.title }}</h2>
-            <p>{{ card.text }}</p>
-          </mat-card-content>
-        </mat-card>
-      </a>
+      <app-number-card
+        [icon]="card.icon"
+        [title]="card.title"
+        [text]="card.text"
+        [count]="card.count"
+        [route]="card.route"
+        [params]="card.filter ? { filter: card.filter } : {}"
+      />
     }
   </div>
 }
