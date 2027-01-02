@@ -4,6 +4,7 @@ Exchange `bureau.exchange` (topic, durable, shared by the team). JSON messages, 
 
 | Event | Routing key | When |
 |---|---|---|
+| `TrainerDeactivated`, `TrainerActivated` | `trainer.deactivated`, `trainer.activated` | the admin closes or opens the profile of a trainer (only `trainerId`) |
 | `TrainingSubmitted` | `training.submitted` | a trainer sends a training to the admin (only the training and its trainer) |
 | `TrainingApproved`, `TrainingRejected` | `training.approved`, `training.rejected` | the decision of the admin |
 | `TrainingArchived` | `training.archived` | an admin archives the training of a trainer |

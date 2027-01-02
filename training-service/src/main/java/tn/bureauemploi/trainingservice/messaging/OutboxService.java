@@ -37,6 +37,16 @@ public class OutboxService {
 
 	// Each method = one event = one notification of user-service (MS0). The certificate also goes to MS1.
 
+	/** The admin opened or closed the profile of a trainer. */
+	public void trainerActive(Trainer trainer) {
+		EventType type = trainer.isActive() ? EventType.TRAINER_ACTIVATED : EventType.TRAINER_DEACTIVATED;
+		UUID eventId = UUID.randomUUID();
+		LocalDateTime now = LocalDateTime.now();
+		TrainingEvent event = new TrainingEvent(eventId, type.eventName(), now, null, null, null,
+				trainer.getKeycloakUserId(), null, null, null, null, null, null, null, null, null);
+		outbox.save(new OutboxEvent(eventId, trainer.getId(), type.eventName(), type.routingKey(), toJson(event), now));
+	}
+
 	/** The admin must read this training. */
 	public void trainingSubmitted(Training training) {
 		save(EventType.TRAINING_SUBMITTED, training);

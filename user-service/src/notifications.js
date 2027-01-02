@@ -27,19 +27,28 @@ const toCandidate = (icon, title, text, link) => (e) => ({ to: e.candidateId, ic
 const toRecruiter = (icon, title, text, link) => (e) => ({ to: e.recruiterId, icon, title, text, link });
 const toTrainer = (icon, title, text, link) => (e) => ({ to: e.trainerId, icon, title, text, link });
 const toAuthor = (icon, title, text, link) => (e) => ({ to: e.authorId, icon, title, text, link });
+const toAgent = (icon, title, text, link) => (e) => ({ to: e.agentId, icon, title, text, link });
 const toAgents = (icon, title, text, link) => () => ({ role: 'AGENT_MEDIATION', icon, title, text, link });
 const toAdmins = (icon, title, text, link) => () => ({ role: 'ADMIN', icon, title, text, link });
 
 // The pages of the website
 const application = (e) => `/applications/${e.applicationId}`;
 const session = (e) => `/trainings/sessions/${e.sessionId}`;
+const RECEIVED = '/applications/received';
 const MY_OFFERS = '/jobs/mine';
 const MY_TRAININGS = '/trainings/trainer';
 const MY_ENROLLMENTS = '/trainings/my-enrollments';
 const MY_REQUESTS = '/reputation/my-complaint-requests';
+const AGENT_PROFILE = '/reputation/agent-profile';
 const MY_REVIEWS = '/reputation/my-reviews';
 const COMPANY_REVIEWS = '/reputation/company-reviews';
 const RECOMMENDATIONS = '/reputation/recommendations';
+
+/** Comments written by application-service. */
+const INTERVIEW_PLANNED = 'Interview scheduled';
+const ACCOUNT_DELETED = 'Account deleted';
+/** After one of these, the recruiter does not expect anything from the candidate. */
+const FINISHED = ['ACCEPTED', 'REJECTED', 'WITHDRAWN'];
 
 /** A text or a link is a value, or a function of the event. */
 const RULES = {
@@ -49,6 +58,10 @@ const RULES = {
   ],
   'application.withdrawn': [
     toRecruiter('undo', 'Application withdrawn', (e) => `${candidate(e)} no longer applies to ${e.jobTitle ?? 'your job offer'}`, application),
+  ],
+  // The application no longer exists: the link opens the list. Without the name if the account is deleted
+  'application.deleted': [
+    toRecruiter('delete', 'Application deleted', (e) => `${e.comment === ACCOUNT_DELETED ? 'A candidate' : candidate(e)} no longer applies to ${e.jobTitle ?? 'your job offer'}`, RECEIVED),
   ],
   'application.under-review': [
     toCandidate('assignment_ind', 'Your application is under review', (e) => offerOf(e) || 'The recruiter is reading it', application),
@@ -96,6 +109,8 @@ const RULES = {
   'job.offer.expired': [toRecruiter('event_busy', 'Your job offer has expired', (e) => e.jobTitle, MY_OFFERS)],
 
   // ---------------------------------------------------------------- trainings (MS4)
+  'trainer.deactivated': [toTrainer('person_off', 'Your trainer profile is deactivated', 'Your trainings are hidden. Contact the administrator', MY_TRAININGS)],
+  'trainer.activated': [toTrainer('how_to_reg', 'Your trainer profile is active again', 'Your trainings are visible again', MY_TRAININGS)],
   'training.submitted': [toAdmins('school', 'New training to approve', training, '/trainings/admin')],
   'training.approved': [toTrainer('school', 'Your training was approved', training, MY_TRAININGS)],
   'training.rejected': [toTrainer('school', 'Your training was refused', (e) => `${training(e)}: read the reason`, MY_TRAININGS)],
@@ -131,8 +146,10 @@ const RULES = {
   ],
   'complaint.resolved': [toCandidate('support_agent', 'Your complaint is resolved', 'Read the result of the mediation', MY_REQUESTS)],
   'complaint.escalated': [toCandidate('gavel', 'Your complaint was sent to an authority', 'Read the explanation of the agent', MY_REQUESTS)],
+  'agent.deactivated': [toAgent('person_off', 'Your agent profile is deactivated', 'Contact the administrator', AGENT_PROFILE)],
+  'agent.activated': [toAgent('how_to_reg', 'Your agent profile is active again', 'You can handle cases again', AGENT_PROFILE)],
   'agent.cases-received': [
-    (e) => ({ to: e.agentId, icon: 'move_to_inbox', title: 'You received the cases of another agent', text: 'See your complaints and your follow-ups', link: '/reputation' }),
+    toAgent('move_to_inbox', 'You received the cases of another agent', 'See your complaints and your follow-ups', '/reputation'),
   ],
   'review.submitted': [toAgents('rate_review', 'New review to check', 'A candidate wrote about a company', '/reputation/review-moderation')],
   'review.disputed': [toAgents('flag', 'A company contests a review', 'Decide if it stays on the website', '/reputation/review-moderation')],
@@ -165,11 +182,11 @@ const RULES = {
 /** The queue of user-service receives these events. */
 export const KEYS = [...Object.keys(RULES), 'user.deleted'];
 
-/** Written by application-service when the recruiter plans an interview: "interview.scheduled" already tells the date. */
-const INTERVIEW_PLANNED = 'Interview scheduled';
 
 export function notificationsOf(key, event) {
+  // "interview.scheduled" already tells the date
   if (key === 'application.interviewing' && event.comment === INTERVIEW_PLANNED) return [];
+  if (key === 'application.deleted' && FINISHED.includes(event.oldStatus)) return [];
   const value = (field) => (typeof field === 'function' ? field(event) : field);
   return (RULES[key] ?? []).map((rule) => {
     const notification = rule(event);

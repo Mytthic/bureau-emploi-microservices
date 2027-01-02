@@ -52,15 +52,16 @@ one notification for each user in MongoDB. The rules are in `src/notifications.j
 | | a training: session changed, started or cancelled, result, certificate | `training.session-changed`, `.session-started`, `.session-cancelled`, `.completed`, `certificate.issued` |
 | | a request for help: read, refused, accepted, result | `complaint-request.taken`, `.rejected`, `complaint.opened`, `.resolved`, `.escalated` |
 | | the hire is confirmed; the decision about a review or a recommendation | `follow-up.confirmed`, `review.*`, `recommendation.*` |
-| **Recruiter** | a new or withdrawn application | `application.submitted`, `.withdrawn` |
+| **Recruiter** | a new, withdrawn or deleted application | `application.submitted`, `.withdrawn`, `.deleted` |
 | | the answer of the candidate about an interview | `interview.confirmed`, `.reschedule-requested`, `.cancelled` |
 | | the decision of the admin, an expired offer | `recruiter.verified`, `.rejected`, `job.offer.approved`, `.rejected`, `.expired` |
 | | a review about the company, the decision about a contested one, a recommendation they wrote | `review.published`, `.kept`, `.removed`, `recommendation.*` |
 | **Trainer** | the decision of the admin | `training.approved`, `.rejected`, `.archived` |
 | | a candidate enrolls or cancels, a session given by another trainer | `training.enrollment-created`, `.enrollment-cancelled`, `.session-assigned` |
+| | the admin deactivates or activates the profile | `trainer.deactivated`, `.activated` |
 | **Mediation agent** | a hire to confirm, a request for help | `application.accepted`, `complaint-request.submitted` |
 | | a review or a recommendation to check, or contested | `review.submitted`, `.disputed`, `recommendation.submitted`, `.disputed` |
-| | the cases of another agent | `agent.cases-received` |
+| | the cases of another agent; the admin deactivates or activates the profile | `agent.cases-received`, `.deactivated`, `.activated` |
 | **Admin** | a company to verify, an offer or a training to approve | `recruiter.submitted`, `job.offer.submitted`, `training.submitted` |
 
 Three rules: nobody is told what they have just done themselves; each notification opens the page where the person can act;

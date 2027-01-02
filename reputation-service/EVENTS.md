@@ -99,6 +99,7 @@ Confidential: it does not say who asked, nor why. user-service (MS0) receives it
 | `review.kept`, `.removed` | the decision about a contested review | the same |
 | `recommendation.submitted`, `.disputed` | a recommendation must be checked | none |
 | `recommendation.approved`, `.rejected`, `.kept`, `.removed` | the decision of the agent | `candidateId`, `authorId` |
+| `agent.deactivated`, `.activated` | the admin closes or opens the profile of an agent | `agentId` |
 | `agent.cases-received` | the admin gives the cases of an agent to another one | `agentId` |
 
 ```json

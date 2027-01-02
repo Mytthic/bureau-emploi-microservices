@@ -12,6 +12,7 @@ import tn.bureauemploi.trainingservice.entity.Trainer;
 import tn.bureauemploi.trainingservice.exception.ConflictException;
 import tn.bureauemploi.trainingservice.exception.NotFoundException;
 import tn.bureauemploi.trainingservice.mapper.TrainingMapper;
+import tn.bureauemploi.trainingservice.messaging.OutboxService;
 import tn.bureauemploi.trainingservice.repository.TrainerRepository;
 
 /** Trainer profiles. A FORMATEUR must have an ACTIVE profile before managing trainings. */
@@ -20,9 +21,11 @@ import tn.bureauemploi.trainingservice.repository.TrainerRepository;
 public class TrainerService {
 
 	private final TrainerRepository trainers;
+	private final OutboxService outbox;
 
-	public TrainerService(TrainerRepository trainers) {
+	public TrainerService(TrainerRepository trainers, OutboxService outbox) {
 		this.trainers = trainers;
+		this.outbox = outbox;
 	}
 
 	public TrainerResponse createMine(UUID keycloakUserId, TrainerRequest request) {
@@ -53,7 +56,10 @@ public class TrainerService {
 
 	public TrainerResponse setActive(UUID trainerId, boolean active) {
 		Trainer trainer = get(trainerId);
-		trainer.setActive(active);
+		if (trainer.isActive() != active) {
+			trainer.setActive(active);
+			outbox.trainerActive(trainer);
+		}
 		return TrainingMapper.toResponse(trainer);
 	}
 

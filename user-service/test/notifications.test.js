@@ -169,3 +169,14 @@ test('I can clear mine, but not one that has just arrived, and not the ones of t
   assert.deepEqual((await of(AHMED)).map((n) => n.title), ['Your application was not accepted']);
   assert.equal((await of(NADIA)).length, 1);
 });
+
+test('the recruiter knows that an application was deleted, if it was not finished', async () => {
+  const deleted = { ...application, oldStatus: 'SUBMITTED', comment: 'Deleted by the candidate' };
+  await service.handle('application.deleted', { ...deleted, eventId: 'd1' });
+  await service.handle('application.deleted', { ...deleted, eventId: 'd2', comment: 'Account deleted' });
+  await service.handle('application.deleted', { ...deleted, eventId: 'd3', oldStatus: 'REJECTED' });
+  assert.deepEqual((await of(SARAH)).map((n) => [n.text, n.link]), [
+    ['A candidate no longer applies to Java Developer', '/applications/received'],
+    ['Ahmed Candidat no longer applies to Java Developer', '/applications/received'],
+  ]);
+});

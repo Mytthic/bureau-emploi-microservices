@@ -76,7 +76,11 @@ public class AgentService {
 		if (active && !agent.isAccountActive()) {
 			throw new ConflictException("The account of this agent is closed or blocked");
 		}
-		agent.setActive(active);
+		if (agent.isActive() != active) {
+			agent.setActive(active);
+			events.publishEvent(ReputationEvent.forAgent(active ? "agent.activated" : "agent.deactivated",
+					agent.getKeycloakUserId()));
+		}
 		// no save() needed: inside a transaction, JPA saves the changes of a loaded entity automatically
 		return response(agent);
 	}

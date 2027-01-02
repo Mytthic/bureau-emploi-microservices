@@ -93,7 +93,7 @@ transaction as the change, then a scheduled job sends it. If RabbitMQ is stopped
 **A message received twice changes nothing**: for example, an accepted application opens only one follow-up.
 **A message that cannot be read** goes to a dead-letter queue in reputation-service.
 
-Other events are published for future needs, nobody listens to them yet: `candidate.*` (profile and CV), `application.deleted`,
+Other events are published for future needs, nobody listens to them yet: `candidate.*` (profile and CV),
 `job.offer.published`, `job.offer.closed`, `user.registered`.
 The JSON of the events: [application](../application-service/EVENTS.md), [training](../training-service/EVENTS.md),
 [reputation](../reputation-service/EVENTS.md), [user](../user-service/README.md).

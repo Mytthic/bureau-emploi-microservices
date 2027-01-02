@@ -102,4 +102,13 @@ class OutboxPublisherTest extends ApiTest {
 		expect(post("/api/trainings/" + mine + "/archive", mohamed), 200);
 		assertThat(eventsAbout(mine)).containsExactly("training.submitted");   // he knows what he did
 	}
+
+	@Test
+	void theTrainerKnowsThatTheProfileIsClosed() throws Exception {
+		String trainer = created(post("/api/trainers/me", mohamed, TRAINER));
+		for (boolean active : new boolean[] { false, false, true }) {   // twice the same: one event
+			expect(patch("/api/trainers/" + trainer + "/active", admin, "{\"active\":" + active + "}"), 200);
+		}
+		assertThat(eventsAbout(mohamed.id().toString())).containsExactly("trainer.deactivated", "trainer.activated");
+	}
 }

@@ -131,6 +131,10 @@ class ReputationEventsTest {
 		agents.transfer(UUID.randomUUID(), nadiaProfile, leilaProfile);
 		assertThat(keys()).containsExactly("follow-up.confirmed", "agent.cases-received");
 		assertThat(sent().get(1).agentId()).isEqualTo(leila);
+
+		agents.setActive(nadiaProfile, false);
+		agents.setActive(nadiaProfile, true);
+		assertThat(keys()).endsWith("agent.deactivated", "agent.activated");
 	}
 
 	/** Only ids on RabbitMQ, and the routing key is not repeated in the message. */
