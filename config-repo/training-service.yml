@@ -10,3 +10,12 @@ spring:
   datasource:
     # Each microservice has its own database (database-per-service pattern)
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/training_db
+
+# ---- Circuit breaker: one circuit for each service called with OpenFeign (rules: application.yml) ----
+resilience4j:
+  circuitbreaker:
+    instances:
+      candidate-service:
+        base-config: default
+      job-service:
+        base-config: default

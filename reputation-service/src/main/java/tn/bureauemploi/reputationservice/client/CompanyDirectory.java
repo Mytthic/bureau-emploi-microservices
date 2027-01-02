@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 import feign.FeignException;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import tn.bureauemploi.reputationservice.exception.NotFoundException;
 import tn.bureauemploi.reputationservice.exception.ServiceUnavailableException;
 
@@ -25,7 +26,7 @@ public class CompanyDirectory {
 		try {
 			return client.companies().stream().filter(c -> recruiterId.equals(c.recruiterId()))
 					.map(CompanyClient.Company::companyName).findFirst();
-		} catch (FeignException e) {
+		} catch (FeignException | CallNotPermittedException e) {
 			return Optional.empty();
 		}
 	}
@@ -35,7 +36,7 @@ public class CompanyDirectory {
 		boolean exists;
 		try {
 			exists = client.companies().stream().anyMatch(c -> recruiterId.equals(c.recruiterId()));
-		} catch (FeignException e) {
+		} catch (FeignException | CallNotPermittedException e) {
 			throw new ServiceUnavailableException("The list of companies is not available, try again later", e);
 		}
 		if (!exists) {

@@ -66,3 +66,12 @@ ms3:
   # (Jitsi Meet: free, nothing to install; the first person who joins logs in with Google, GitHub or Facebook). The recruiter can paste a Google Meet link instead.
   meeting:
     base-url: https://meet.jit.si
+
+# ---- Circuit breaker: one circuit for each service called with OpenFeign (rules: application.yml) ----
+resilience4j:
+  circuitbreaker:
+    instances:
+      job-service:
+        base-config: default
+      candidate-service:
+        base-config: default

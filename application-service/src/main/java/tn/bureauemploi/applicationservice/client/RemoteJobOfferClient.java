@@ -10,6 +10,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import feign.FeignException;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import tn.bureauemploi.applicationservice.client.JobServiceApi.JobOfferSummary;
 import tn.bureauemploi.applicationservice.exception.ServiceUnavailableException;
 
@@ -62,7 +63,7 @@ public class RemoteJobOfferClient implements JobOfferClient {
 	private List<JobOfferSummary> summaries(List<UUID> jobOfferIds) {
 		try {
 			return jobService.summaries(jobOfferIds);
-		} catch (FeignException e) {
+		} catch (FeignException | CallNotPermittedException e) {
 			throw new ServiceUnavailableException("The job offers are not available, try again later.", e);
 		}
 	}

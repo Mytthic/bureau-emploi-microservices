@@ -92,6 +92,16 @@
 			<artifactId>spring-cloud-starter-openfeign</artifactId>
 		</dependency>
 
+		<!-- Resilience4j: the circuit breaker of the OpenFeign calls (AOP reads the annotation @CircuitBreaker) -->
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-starter-circuitbreaker-resilience4j</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-aop</artifactId>
+		</dependency>
+
 		<!-- OpenAPI / Swagger UI: API documentation at http://localhost:8085/swagger-ui.html -->
 		<dependency>
 			<groupId>org.springdoc</groupId>

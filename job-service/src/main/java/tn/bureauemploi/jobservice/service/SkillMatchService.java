@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import feign.FeignException;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import tn.bureauemploi.jobservice.client.CandidateClient;
 import tn.bureauemploi.jobservice.dto.JobMatchResponse;
 import tn.bureauemploi.jobservice.entity.JobOffer;
@@ -37,7 +38,7 @@ public class SkillMatchService {
 					.collect(Collectors.toSet());
 		} catch (FeignException.NotFound e) {
 			return List.of();
-		} catch (FeignException e) {
+		} catch (FeignException | CallNotPermittedException e) {
 			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Your skills are not available, try again later");
 		}
 		return jobService.search(null, null, null).stream()

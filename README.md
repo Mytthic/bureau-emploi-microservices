@@ -50,6 +50,7 @@ are listed with a scenario to try in **[docs/architecture.md](docs/architecture.
 | Routing | Spring Cloud Gateway |
 | Security | Keycloak (OAuth2 / OpenID Connect, JWT) |
 | Sync communication | OpenFeign |
+| Fault tolerance | Resilience4j (circuit breaker of the OpenFeign calls) |
 | Async communication | RabbitMQ |
 | Database | PostgreSQL (Java services), MongoDB (user-service) |
 | API documentation | OpenAPI / Swagger, one page in the gateway |
@@ -212,6 +213,9 @@ docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d job-servi
 
 If an instance stops suddenly, the gateway sends a reading (`GET`) again to the other one (filter `Retry` in `config-repo/api-gateway.yml`).
 A writing is not sent again, because it could be done twice: the user sees an error and tries again.
+
+When a service does not answer, a **circuit breaker** (Resilience4j) stops the OpenFeign calls to it for 20 seconds, so the others do not
+wait for it. Grafana shows the state of each circuit. How it works and how to show it: [docs/architecture.md](docs/architecture.md#circuit-breaker-resilience4j).
 
 ### With Kubernetes
 

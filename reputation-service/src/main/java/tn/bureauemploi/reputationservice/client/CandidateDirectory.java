@@ -5,6 +5,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 import feign.FeignException;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import tn.bureauemploi.reputationservice.exception.NotFoundException;
 import tn.bureauemploi.reputationservice.exception.ServiceUnavailableException;
 
@@ -23,7 +24,7 @@ public class CandidateDirectory {
 		boolean exists;
 		try {
 			exists = client.names(candidateId).stream().anyMatch(c -> candidateId.equals(c.userId()));
-		} catch (FeignException e) {
+		} catch (FeignException | CallNotPermittedException e) {
 			throw new ServiceUnavailableException("The list of candidates is not available, try again later", e);
 		}
 		if (!exists) {

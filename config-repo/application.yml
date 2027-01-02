@@ -65,3 +65,20 @@ management:
     web:
       exposure:
         include: health,info,prometheus
+
+# ---- Circuit breaker (Resilience4j) of the OpenFeign calls, in the services that use it ----
+# CLOSED    = normal, the calls go through.
+# OPEN      = too many failures: no call for 20 s, the service answers at once with its plan B.
+# HALF_OPEN = after 20 s, 2 calls are tried. They work: CLOSED again. They fail: OPEN again.
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 10                  # look at the last 10 calls
+        minimum-number-of-calls: 5               # no decision before 5 calls
+        failure-rate-threshold: 50               # 50 % of failures or more: OPEN
+        wait-duration-in-open-state: 20s
+        automatic-transition-from-open-to-half-open-enabled: true
+        permitted-number-of-calls-in-half-open-state: 2
+        # an answer 4xx is not a failure: the other service works (404 = no dossier yet)
+        ignore-exceptions: feign.FeignException$FeignClientException

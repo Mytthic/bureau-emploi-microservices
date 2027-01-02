@@ -26,3 +26,12 @@ spring:
     listener:
       simple:
         default-requeue-rejected: false
+
+# ---- Circuit breaker: one circuit for each service called with OpenFeign (rules: application.yml) ----
+resilience4j:
+  circuitbreaker:
+    instances:
+      job-service:
+        base-config: default
+      candidate-service:
+        base-config: default

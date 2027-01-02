@@ -6,6 +6,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import feign.FeignException;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import tn.bureauemploi.trainingservice.exception.ServiceUnavailableException;
 
 /** Asks MS2 to compare the open offers with the dossier of the connected candidate. */
@@ -23,7 +24,7 @@ public class RemoteMissingSkills implements MissingSkills {
 	public List<List<String>> ofTheCandidate() {
 		try {
 			return client.matches().stream().map(JobClient.JobMatch::missing).toList();
-		} catch (FeignException e) {
+		} catch (FeignException | CallNotPermittedException e) {
 			throw new ServiceUnavailableException("The job offers cannot be read right now. Try again in a moment.", e);
 		}
 	}

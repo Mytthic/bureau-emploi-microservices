@@ -48,6 +48,32 @@ The service needs the answer now, to decide. The token of the user is forwarded,
 
 If the called service does not answer, the caller answers **503** with a clear message.
 
+### Circuit breaker (Resilience4j)
+
+Without it, each request would wait for a service that does not answer. The circuit breaker counts the failures and stops calling it for a moment.
+
+| State | Meaning |
+|---|---|
+| **CLOSED** | Normal: the calls go through |
+| **OPEN** | At least 5 calls, and half of them failed: no call for 20 seconds, the caller uses its plan B at once |
+| **HALF-OPEN** | After 20 seconds, 2 calls are tried: they work = CLOSED, they fail = OPEN again |
+
+- **Where:** `@CircuitBreaker(name = "...")` on each OpenFeign interface (package `client`). One circuit for each service called, 7 in total.
+- **The rules:** `config-repo/application.yml`, part `resilience4j`. An answer 4xx (for example 404, no dossier yet) is not a failure.
+- **Plan B:** the job offers are shown without "You match 2 of 3 skills"; a recommendation is saved without the name of the company;
+  for the other calls, a clear message "try again later". The code is in the `catch` of the classes of the table above.
+- **The test:** `job-service/.../client/CircuitBreakerTest`.
+
+**To show it**, with Grafana open (http://localhost:3000, *Circuit breakers*):
+
+1. Log in as `ahmed` and open *Job offers*: each offer says how many skills match.
+2. `docker pause candidate-service`: it is frozen, it does not answer anymore.
+3. Refresh the offers 6 times. They still open, without the skills. After about 15 seconds, `job-service → candidate-service` is **OPEN**.
+4. `docker unpause candidate-service`. After 20 seconds: **HALF-OPEN**. Refresh the offers 3 times: **CLOSED**, and the skills are back.
+
+If job-service also runs in Kubernetes, the requests are shared between the copies, and Grafana shows only the one of Docker Compose.
+For this demo, first run `kubectl scale deployment job-service --replicas=0` and wait 30 seconds (then `--replicas=2` at the end).
+
 **To show it:** log in as `ahmed` and open *Trainings*. The recommended trainings use two calls in a row: training → job (5), then
 job → candidate (3). Stop job-service (`docker compose stop job-service`) and apply to an offer that is already open in the browser:
 the message says that the job offers are not available. Then `docker compose start job-service`, and wait one minute.
