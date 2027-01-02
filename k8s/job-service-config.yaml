@@ -1,0 +1,32 @@
+# The settings of job-service in Kubernetes.
+# The rest of the project stays in Docker Compose. For Kubernetes it is "outside":
+# host.docker.internal = the PC, then the port written in docker/docker-compose.yml.
+#
+# The passwords are NOT here (this repository is public): they are in the Secret
+# "bureau-emploi-passwords", created from docker/.env (see README.md).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: job-service-config
+data:
+  CONFIG_SERVER_URL: http://host.docker.internal:8888
+  EUREKA_URL: http://host.docker.internal:8761/eureka/
+  POSTGRES_HOST: host.docker.internal
+  RABBITMQ_HOST: host.docker.internal
+  KEYCLOAK_URL: http://host.docker.internal:8180
+
+  # The address given to Eureka: the Service of Kubernetes, not one copy.
+  # So the gateway sends the requests to Kubernetes, which shares them between the copies.
+  EUREKA_INSTANCE_IP_ADDRESS: host.docker.internal
+  EUREKA_INSTANCE_NON_SECURE_PORT: "30082"
+
+  # job-service calls candidate-service (OpenFeign). The address in Eureka is inside
+  # Docker Compose, Kubernetes cannot reach it: we give the port on the PC.
+  spring.cloud.openfeign.client.config.candidate-service.url: http://host.docker.internal:8081
+
+  # Close the connection after each answer. Kubernetes chooses a copy for each new connection:
+  # without this line, the gateway keeps one connection open and always talks to the same copy.
+  SERVER_TOMCAT_MAX_KEEP_ALIVE_REQUESTS: "1"
+
+  TZ: Africa/Tunis
+  JAVA_TOOL_OPTIONS: -Xmx384m

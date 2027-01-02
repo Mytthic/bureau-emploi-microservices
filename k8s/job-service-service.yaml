@@ -1,0 +1,14 @@
+# One address for all the copies: the load balancing.
+# http://localhost:30082 (on the PC) -> one of the copies that are ready.
+apiVersion: v1
+kind: Service
+metadata:
+  name: job-service
+spec:
+  type: NodePort                     # opens a port on the PC
+  selector:
+    app: job-service                 # the copies that have this label
+  ports:
+    - port: 8082                     # the port inside Kubernetes
+      targetPort: 8082               # the port of the copy
+      nodePort: 30082                # the port on the PC

@@ -54,6 +54,7 @@ are listed with a scenario to try in **[docs/architecture.md](docs/architecture.
 | Database | PostgreSQL (Java services), MongoDB (user-service) |
 | API documentation | OpenAPI / Swagger, one page in the gateway |
 | Containers | Docker, Docker Compose |
+| Orchestration | Kubernetes (job-service) |
 | Continuous integration and delivery | GitHub Actions, GitHub Container Registry |
 | Monitoring | Prometheus, Grafana |
 | Frontend | Angular 22, Angular Material |
@@ -102,6 +103,7 @@ Started by Docker and shared by everyone:
 ├── frontend/             Angular website
 ├── docker/
 │   └── keycloak/realm/   Keycloak realm export (imported at startup)
+├── k8s/                  job-service in Kubernetes (2 copies)
 └── docs/                 architecture.md, Postman collection
 ```
 
@@ -210,6 +212,12 @@ docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d job-servi
 
 If an instance stops suddenly, the gateway sends a reading (`GET`) again to the other one (filter `Retry` in `config-repo/api-gateway.yml`).
 A writing is not sent again, because it could be done twice: the user sees an error and tries again.
+
+### With Kubernetes
+
+job-service can also run in Kubernetes with 2 copies, while the rest of the project stays in Docker Compose.
+Kubernetes shares the requests between the copies and replaces a copy that stops. The files, the commands and the demo
+are in **[k8s/README.md](k8s/README.md)**.
 
 ## Guides for each service
 

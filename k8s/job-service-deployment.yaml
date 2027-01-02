@@ -1,0 +1,48 @@
+# "I always want 2 copies of job-service."
+# Kubernetes starts them, checks them, and replaces a copy that stops.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: job-service
+spec:
+  replicas: 2                        # the number of copies (a copy = a "pod")
+  selector:
+    matchLabels:
+      app: job-service
+  template:                          # the model of each copy
+    metadata:
+      labels:
+        app: job-service
+    spec:
+      containers:
+        - name: job-service
+          # the image published by GitHub Actions at each push on main
+          image: ghcr.io/mytthic/bureau-emploi-job-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8082
+          envFrom:
+            - configMapRef:
+                name: job-service-config
+            - secretRef:
+                name: bureau-emploi-passwords
+          resources:
+            requests:                # reserved for the copy
+              cpu: 100m
+              memory: 384Mi
+            limits:                  # never more than this
+              memory: 768Mi
+
+          # Started? Java needs time: up to 5 minutes before Kubernetes gives up.
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8082 }
+            periodSeconds: 5
+            failureThreshold: 60
+          # Ready? If not, the copy receives no request.
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8082 }
+            periodSeconds: 5
+          # Alive? If not, Kubernetes restarts the copy.
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8082 }
+            periodSeconds: 10
